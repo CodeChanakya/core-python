@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grade Calculator | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 02 · Core Programming · Program 11 of 51</p>
+    <h1>Grade Calculator</h1>
+    <div class="tags">
+      <span class="tag">Beginner</span>
+      <span class="chip" style="background:#fff">if / elif / else</span>
+      <span class="chip" style="background:#fff">match</span>
+      <span class="chip" style="background:#fff">Conditions</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>Every report card is a set of decisions. Is 74 a B or a C? Does a student with 90 marks but 60% attendance still pass? What should the program do when someone types 105 out of 100?</p>
+        <p>The Grade Calculator turns marks into a letter, a grade point and a pass or fail, with one extra rule about attendance. It is a small program with many edges, which makes it the right place to learn how Python chooses between paths, and how to write the checks so that the edge values (exactly 40, exactly 90) land where you meant.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-11.svg"><img src="flows/program-11.svg" alt="Flow of Program 11, Grade Calculator, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A marking desk with a pile of papers: look at each mark, find which band it falls in, and stamp the paper with a letter and a pass or fail.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>The elif chain is an ordered decision list. match uses structural patterns (literals, types, sequences, guards), and case _ is the default. Test both sides of every boundary.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>A student, marks and attendance</b> (input): Six students, with numbers that sit on and next to the boundaries.</li><li><b>Refuse marks that cannot be real</b> (check): A chained comparison, 0 &lt;= marks &lt;= 100, raises ValueError before any grading.</li><li><b>Find the band</b> (check): if / elif / else from the top: the first true check wins, so the order matters.</li><li><b>Look up the grade point</b> (work): match compares the letter with five patterns and a catch-all.</li><li><b>A report card line</b> (result): Letter, point and verdict, with a note when attendance is the reason for a fail.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">A table of six students, then a tour of <code class="mono">match</code>.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/grade.py</b><span class="d">Four functions. Read <code class="mono">letter_grade</code> and <code class="mono">has_passed</code> first.</span></span></li>
+          <li><span class="badge">3</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">4</span><span><b>tests/test_grade.py</b><span class="d">Every boundary, each side of it.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/grade.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Turns marks into grades and decides who has passed.&quot;&quot;&quot;</span>
+
+PASS_MARKS = <span class="n">40</span>
+MIN_ATTENDANCE = <span class="n">75</span>  <span class="c"># percent</span>
+
+
+<span class="k">def</span> <span class="t">check_marks</span>(marks):
+    <span class="n">&quot;&quot;&quot;Refuse marks that cannot be real: below 0 or above 100.&quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="k">not</span> <span class="n">0</span> &lt;= marks &lt;= <span class="n">100</span>:        <span class="c"># a chained comparison, as in Program 7</span>
+        <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;marks must be between 0 and 100, not {marks}&quot;)
+
+
+<span class="k">def</span> <span class="t">letter_grade</span>(marks):
+    <span class="n">&quot;&quot;&quot;A, B, C, D or F. The checks run from the top, and the first true one wins.&quot;&quot;&quot;</span>
+    check_marks(marks)
+    <span class="k">if</span> marks &gt;= <span class="n">90</span>:
+        <span class="k">return</span> <span class="n">&quot;A&quot;</span>
+    <span class="k">elif</span> marks &gt;= <span class="n">75</span>:
+        <span class="k">return</span> <span class="n">&quot;B&quot;</span>
+    <span class="k">elif</span> marks &gt;= <span class="n">60</span>:
+        <span class="k">return</span> <span class="n">&quot;C&quot;</span>
+    <span class="k">elif</span> marks &gt;= PASS_MARKS:
+        <span class="k">return</span> <span class="n">&quot;D&quot;</span>
+    <span class="k">else</span>:
+        <span class="k">return</span> <span class="n">&quot;F&quot;</span>
+
+
+<span class="k">def</span> <span class="t">grade_point</span>(letter):
+    <span class="n">&quot;&quot;&quot;The grade point for a letter. `match` compares one value with several patterns.&quot;&quot;&quot;</span>
+    match letter:
+        case <span class="n">&quot;A&quot;</span>:
+            <span class="k">return</span> <span class="n">10</span>
+        case <span class="n">&quot;B&quot;</span>:
+            <span class="k">return</span> <span class="n">8</span>
+        case <span class="n">&quot;C&quot;</span>:
+            <span class="k">return</span> <span class="n">6</span>
+        case <span class="n">&quot;D&quot;</span>:
+            <span class="k">return</span> <span class="n">4</span>
+        case <span class="n">&quot;F&quot;</span>:
+            <span class="k">return</span> <span class="n">0</span>
+        case _:                       <span class="c"># the underscore matches anything that is left</span>
+            <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;unknown grade: {letter!r}&quot;)
+
+
+<span class="k">def</span> <span class="t">has_passed</span>(marks, attendance):
+    <span class="n">&quot;&quot;&quot;Passing needs both enough marks and enough attendance.&quot;&quot;&quot;</span>
+    check_marks(marks)
+    <span class="k">return</span> marks &gt;= PASS_MARKS <span class="k">and</span> attendance &gt;= MIN_ATTENDANCE
+
+
+<span class="k">def</span> <span class="t">result_text</span>(marks, attendance):
+    <span class="n">&quot;&quot;&quot;One line for a report card, such as &#x27;B (8) - Pass&#x27;.&quot;&quot;&quot;</span>
+    letter = letter_grade(marks)
+    verdict = <span class="n">&quot;Pass&quot;</span> <span class="k">if</span> has_passed(marks, attendance) <span class="k">else</span> <span class="n">&quot;Fail&quot;</span>   <span class="c"># a conditional expression</span>
+    <span class="k">if</span> marks &gt;= PASS_MARKS <span class="k">and</span> attendance &lt; MIN_ATTENDANCE:
+        verdict += <span class="n">&quot; (attendance too low)&quot;</span>
+    <span class="k">return</span> f&quot;{letter} ({grade_point(letter)}) - {verdict}&quot;</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;A report card for six students, then a tour of match.&quot;&quot;&quot;</span>
+<span class="k">from</span> grade <span class="k">import</span> letter_grade, result_text
+
+STUDENTS = [
+    (<span class="n">&quot;Asha&quot;</span>, <span class="n">92</span>, <span class="n">88</span>),
+    (<span class="n">&quot;Bilal&quot;</span>, <span class="n">75</span>, <span class="n">80</span>),
+    (<span class="n">&quot;Chitra&quot;</span>, <span class="n">59</span>, <span class="n">95</span>),
+    (<span class="n">&quot;Dev&quot;</span>, <span class="n">40</span>, <span class="n">75</span>),
+    (<span class="n">&quot;Esha&quot;</span>, <span class="n">39</span>, <span class="n">90</span>),
+    (<span class="n">&quot;Farid&quot;</span>, <span class="n">88</span>, <span class="n">60</span>),
+]
+
+
+<span class="k">def</span> <span class="t">describe</span>(value):
+    <span class="n">&quot;&quot;&quot;match can look at the shape of a value, not only at its contents.&quot;&quot;&quot;</span>
+    match value:
+        case <span class="n">0</span>:
+            <span class="k">return</span> <span class="n">&quot;zero&quot;</span>
+        case <span class="t">int</span>() | <span class="t">float</span>() <span class="k">if</span> value &lt; <span class="n">0</span>:
+            <span class="k">return</span> <span class="n">&quot;negative number&quot;</span>
+        case <span class="t">int</span>():
+            <span class="k">return</span> <span class="n">&quot;whole number&quot;</span>
+        case <span class="t">float</span>():
+            <span class="k">return</span> <span class="n">&quot;decimal number&quot;</span>
+        case <span class="n">&quot;&quot;</span> | <span class="k">None</span>:
+            <span class="k">return</span> <span class="n">&quot;nothing&quot;</span>
+        case <span class="t">str</span>():
+            <span class="k">return</span> <span class="n">&quot;text&quot;</span>
+        case [first, *_]:
+            <span class="k">return</span> f&quot;a list starting with {first!r}&quot;
+        case []:
+            <span class="k">return</span> <span class="n">&quot;an empty list&quot;</span>
+        case _:
+            <span class="k">return</span> <span class="n">&quot;something else&quot;</span>
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    print(f&quot;{<span class="n">&#x27;Name&#x27;</span>:&lt;8}{<span class="n">&#x27;Marks&#x27;</span>:&gt;6}{<span class="n">&#x27;Attend.&#x27;</span>:&gt;9}  Result&quot;)
+    <span class="k">for</span> name, marks, attendance <span class="k">in</span> STUDENTS:
+        print(f&quot;{name:&lt;8}{marks:&gt;6}{attendance:&gt;8}%  {result_text(marks, attendance)}&quot;)
+
+    print()
+    print(<span class="n">&quot;The edges of each band:&quot;</span>)
+    <span class="k">for</span> marks <span class="k">in</span> (<span class="n">100</span>, <span class="n">90</span>, <span class="n">89</span>, <span class="n">75</span>, <span class="n">74</span>, <span class="n">60</span>, <span class="n">59</span>, <span class="n">40</span>, <span class="n">39</span>, <span class="n">0</span>):
+        print(f&quot;  {marks:&gt;3} -&gt; {letter_grade(marks)}&quot;)
+
+    print()
+    print(<span class="n">&quot;match, looking at the shape of a value:&quot;</span>)
+    <span class="k">for</span> value <span class="k">in</span> (<span class="n">0</span>, -<span class="n">3</span>, <span class="n">7</span>, <span class="n">2.5</span>, <span class="n">&quot;&quot;</span>, <span class="n">&quot;hi&quot;</span>, [<span class="n">4</span>, <span class="n">5</span>], [], (<span class="n">1</span>, <span class="n">2</span>)):
+        print(f&quot;  {value!r:&lt;10} -&gt; {describe(value)}&quot;)
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+Name     Marks  Attend.  Result
+Asha        92      88%  A (10) - Pass
+Bilal       75      80%  B (8) - Pass
+Chitra      59      95%  D (4) - Pass
+Dev         40      75%  D (4) - Pass
+Esha        39      90%  F (0) - Fail
+Farid       88      60%  B (8) - Fail (attendance too low)
+
+The edges of each band:
+  100 -&gt; A
+   90 -&gt; A
+   89 -&gt; B
+   75 -&gt; B
+   74 -&gt; C
+   60 -&gt; C
+   59 -&gt; D
+   40 -&gt; D
+   39 -&gt; F
+    0 -&gt; F
+
+match, looking at the shape of a value:
+  0          -&gt; zero
+  -3         -&gt; negative number
+  7          -&gt; whole number
+  2.5        -&gt; decimal number
+  &#x27;&#x27;         -&gt; nothing
+  &#x27;hi&#x27;       -&gt; text
+  [4, 5]     -&gt; a list starting with 4
+  []         -&gt; an empty list
+  (1, 2)     -&gt; a list starting with 1
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 16 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Add two more students to <code class="mono">STUDENTS</code>, one exactly on a boundary, and read the result before you run it.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">is_leap_year(year)</code> using <code class="mono">if</code> / <code class="mono">elif</code> / <code class="mono">else</code>.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Change <code class="mono">PASS_MARKS</code> to 45 and predict which tests fail before you run them.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">plus_minus_grade(marks)</code>: B+ for the top three marks of a band, B- for the bottom three.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Add a rule: a student who is within two marks of passing, with 90% attendance or more, gets &quot;Grace pass&quot;. Write the tests first.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Write <code class="mono">fizzbuzz_word(number)</code> using <code class="mono">match</code> on a pair of booleans.</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: checks in the wrong order, <code class="mono">=</code> where <code class="mono">==</code> was meant, and <code class="mono">or</code> where <code class="mono">and</code> was meant. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">02-core-programming/11-grade-calculator</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-12.html"><span class="k2">Next</span><span class="v">12 Number Pattern Printer</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payment Methods | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 03 · Professional Python · Program 27 of 51</p>
+    <h1>Payment Methods</h1>
+    <div class="tags">
+      <span class="tag">Intermediate</span>
+      <span class="chip" style="background:#fff">Polymorphism</span>
+      <span class="chip" style="background:#fff">ABC</span>
+      <span class="chip" style="background:#fff">Duck typing</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>An online shop accepts cards, UPI, a wallet, and cash on delivery. The checkout code should not care which one the customer picked: it should say &quot;pay this amount&quot; and each method should do it in its own way. That is <b>polymorphism</b>: many classes, one way to call them.</p>
+        <p>To make it a promise instead of a hope, this program uses an <b>abstract base class</b>. <code class="mono">PaymentMethod</code> says &quot;every payment method must have a <code class="mono">name</code> and a <code class="mono">charge</code> method&quot; and refuses to be created without them. A shared <code class="mono">process</code> method checks the amount, adds the fee, charges, and returns a receipt, and only the parts that differ are left to the subclasses.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-27.svg"><img src="flows/program-27.svg" alt="Flow of Program 27, Payment Methods, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A shop till with one card reader slot: whatever you plug in must offer the same two buttons, so the cashier never needs to know what is behind them.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>ABCs enforce an interface at instantiation time through __abstractmethods__. The template-method pattern fixes an algorithm in the base class and defers steps to subclasses. Duck typing relies on behaviour, not inheritance, so ABCs and protocols document contracts without being required.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>An amount and a payment method</b> (input): Any object that answers process(amount).</li><li><b>The contract is checked early</b> (check): A subclass missing name or charge cannot even be created.</li><li><b>process runs the fixed steps</b> (work): validate, then fee, then charge, then a Receipt: the template method.</li><li><b>Each class fills in its own part</b> (store): A card adds 2% and a limit, UPI and wallet check a balance, cash adds a flat fee.</li><li><b>A receipt, or a PaymentError</b> (result): The checkout loop tries methods in order and never asks what kind each is.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Five ways to pay, a checkout that tries them in order, and the errors the base class gives.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/payments.py</b><span class="d">Read <code class="mono">PaymentMethod</code> first, especially <code class="mono">process</code>, then each subclass.</span></span></li>
+          <li><span class="badge">3</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">4</span><span><b>tests/test_payments.py</b><span class="d">Contract tests: one set of checks that every payment method must pass.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/payments.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Payment methods behind one interface.&quot;&quot;&quot;</span>
+<span class="k">from</span> abc <span class="k">import</span> ABC, abstractmethod
+<span class="k">from</span> collections <span class="k">import</span> namedtuple
+
+Receipt = namedtuple(<span class="n">&quot;Receipt&quot;</span>, [<span class="n">&quot;method&quot;</span>, <span class="n">&quot;amount&quot;</span>, <span class="n">&quot;fee&quot;</span>, <span class="n">&quot;total&quot;</span>])
+
+
+<span class="k">class</span> <span class="t">PaymentError</span>(<span class="t">Exception</span>):
+    <span class="n">&quot;&quot;&quot;The payment could not be made.&quot;&quot;&quot;</span>
+
+
+<span class="k">class</span> <span class="t">PaymentMethod</span>(ABC):
+    <span class="n">&quot;&quot;&quot;The contract. You cannot create a PaymentMethod directly: it only describes what the others must do.&quot;&quot;&quot;</span>
+
+    @property
+    @abstractmethod
+    <span class="k">def</span> <span class="t">name</span>(<span class="k">self</span>):
+        <span class="n">&quot;&quot;&quot;A short name for receipts. Every subclass must supply one.&quot;&quot;&quot;</span>
+
+    @abstractmethod
+    <span class="k">def</span> <span class="t">charge</span>(<span class="k">self</span>, total):
+        <span class="n">&quot;&quot;&quot;Take `total` rupees or raise PaymentError. Every subclass must supply this.&quot;&quot;&quot;</span>
+
+    <span class="c"># ----- shared behaviour, written once -----</span>
+    <span class="k">def</span> <span class="t">fee</span>(<span class="k">self</span>, amount):
+        <span class="n">&quot;&quot;&quot;The extra charge for using this method. The default is none; subclasses may override it.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="n">0</span>
+
+    <span class="k">def</span> <span class="t">validate</span>(<span class="k">self</span>, amount):
+        <span class="k">if</span> <span class="k">not</span> isinstance(amount, <span class="t">int</span>) <span class="k">or</span> isinstance(amount, <span class="t">bool</span>):
+            <span class="k">raise</span> PaymentError(<span class="n">&quot;the amount must be a whole number of rupees&quot;</span>)
+        <span class="k">if</span> amount &lt;= <span class="n">0</span>:
+            <span class="k">raise</span> PaymentError(<span class="n">&quot;the amount must be more than zero&quot;</span>)
+
+    <span class="k">def</span> <span class="t">process</span>(<span class="k">self</span>, amount):
+        <span class="n">&quot;&quot;&quot;The TEMPLATE METHOD: the steps are fixed here, and the subclasses fill in fee() and charge().&quot;&quot;&quot;</span>
+        <span class="k">self</span>.validate(amount)
+        fee = <span class="k">self</span>.fee(amount)
+        total = amount + fee
+        <span class="k">self</span>.charge(total)                  <span class="c"># the one step that differs most</span>
+        <span class="k">return</span> Receipt(<span class="k">self</span>.name, amount, fee, total)
+
+    <span class="k">def</span> <span class="t">__str__</span>(<span class="k">self</span>):
+        <span class="k">return</span> <span class="k">self</span>.name
+
+
+<span class="k">class</span> <span class="t">CreditCard</span>(PaymentMethod):
+    <span class="n">&quot;&quot;&quot;Stores only the last four digits and a limit. A real full card number must never be stored.&quot;&quot;&quot;</span>
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, last4, limit):
+        <span class="k">if</span> <span class="k">not</span> (isinstance(last4, <span class="t">str</span>) <span class="k">and</span> len(last4) == <span class="n">4</span> <span class="k">and</span> last4.isdigit()):
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;last4 must be exactly four digits&quot;</span>)
+        <span class="k">self</span>.last4 = last4
+        <span class="k">self</span>.limit = limit
+        <span class="k">self</span>.spent = <span class="n">0</span>
+
+    @property
+    <span class="k">def</span> <span class="t">name</span>(<span class="k">self</span>):
+        <span class="k">return</span> f&quot;card ending {<span class="k">self</span>.last4}&quot;
+
+    <span class="k">def</span> <span class="t">fee</span>(<span class="k">self</span>, amount):
+        <span class="k">return</span> amount * <span class="n">2</span> // <span class="n">100</span>            <span class="c"># 2%, rounded down</span>
+
+    <span class="k">def</span> <span class="t">charge</span>(<span class="k">self</span>, total):
+        <span class="k">if</span> <span class="k">self</span>.spent + total &gt; <span class="k">self</span>.limit:
+            <span class="k">raise</span> PaymentError(f&quot;{<span class="k">self</span>.name} would go over its limit&quot;)
+        <span class="k">self</span>.spent += total
+
+
+<span class="k">class</span> <span class="t">UPI</span>(PaymentMethod):
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, upi_id, balance):
+        name, at, bank = upi_id.partition(<span class="n">&quot;@&quot;</span>)
+        <span class="k">if</span> <span class="k">not</span> (name <span class="k">and</span> at <span class="k">and</span> bank):
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;a UPI id looks like name@bank&quot;</span>)
+        <span class="k">self</span>.upi_id = upi_id
+        <span class="k">self</span>.balance = balance
+
+    @property
+    <span class="k">def</span> <span class="t">name</span>(<span class="k">self</span>):
+        <span class="k">return</span> f&quot;UPI {<span class="k">self</span>.upi_id}&quot;
+
+    <span class="k">def</span> <span class="t">charge</span>(<span class="k">self</span>, total):
+        <span class="k">if</span> total &gt; <span class="k">self</span>.balance:
+            <span class="k">raise</span> PaymentError(f&quot;{<span class="k">self</span>.name} has too little balance&quot;)
+        <span class="k">self</span>.balance -= total
+
+
+<span class="k">class</span> <span class="t">Wallet</span>(PaymentMethod):
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, balance=<span class="n">0</span>):
+        <span class="k">self</span>.balance = balance
+
+    @property
+    <span class="k">def</span> <span class="t">name</span>(<span class="k">self</span>):
+        <span class="k">return</span> <span class="n">&quot;wallet&quot;</span>
+
+    <span class="k">def</span> <span class="t">charge</span>(<span class="k">self</span>, total):
+        <span class="k">if</span> total &gt; <span class="k">self</span>.balance:
+            <span class="k">raise</span> PaymentError(<span class="n">&quot;the wallet has too little balance&quot;</span>)
+        <span class="k">self</span>.balance -= total
+
+
+<span class="k">class</span> <span class="t">CashOnDelivery</span>(PaymentMethod):
+    <span class="n">&quot;&quot;&quot;No money moves now, so charge() has nothing to refuse. There is a flat handling fee of 40.&quot;&quot;&quot;</span>
+
+    @property
+    <span class="k">def</span> <span class="t">name</span>(<span class="k">self</span>):
+        <span class="k">return</span> <span class="n">&quot;cash on delivery&quot;</span>
+
+    <span class="k">def</span> <span class="t">fee</span>(<span class="k">self</span>, amount):
+        <span class="k">return</span> <span class="n">40</span>
+
+    <span class="k">def</span> <span class="t">charge</span>(<span class="k">self</span>, total):
+        <span class="k">pass</span>                                <span class="c"># the money is collected at the door</span>
+
+
+<span class="k">class</span> <span class="t">Voucher</span>:
+    <span class="n">&quot;&quot;&quot;NOT a PaymentMethod. It has the right methods anyway, and the checkout accepts it.
+    This is DUCK TYPING: if it walks like a duck and quacks like a duck, it is treated as a duck.&quot;&quot;&quot;</span>
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, code, value):
+        <span class="k">self</span>.code = code
+        <span class="k">self</span>.value = value
+
+    <span class="k">def</span> <span class="t">process</span>(<span class="k">self</span>, amount):
+        <span class="k">if</span> amount &gt; <span class="k">self</span>.value:
+            <span class="k">raise</span> PaymentError(f&quot;voucher {<span class="k">self</span>.code} covers only {<span class="k">self</span>.value}&quot;)
+        <span class="k">self</span>.value -= amount
+        <span class="k">return</span> Receipt(f&quot;voucher {<span class="k">self</span>.code}&quot;, amount, <span class="n">0</span>, amount)
+
+
+<span class="k">def</span> <span class="t">pay_first_that_works</span>(methods, amount):
+    <span class="n">&quot;&quot;&quot;Try each method in order. Returns (receipt, list of failure messages).
+    The loop never asks what KIND of method it has: every one answers process().&quot;&quot;&quot;</span>
+    failures = []
+    <span class="k">for</span> method <span class="k">in</span> methods:
+        <span class="k">try</span>:
+            <span class="k">return</span> method.process(amount), failures
+        <span class="k">except</span> PaymentError <span class="k">as</span> error:
+            failures.append(f&quot;{method}: {error}&quot;)
+    <span class="k">raise</span> PaymentError(<span class="n">&quot;; &quot;</span>.join(failures) <span class="k">or</span> <span class="n">&quot;no payment methods given&quot;</span>)
+
+
+<span class="k">def</span> <span class="t">total_fees</span>(methods, amount):
+    <span class="n">&quot;&quot;&quot;What each method would charge in fees for `amount`, as {name: fee}. Nothing is charged.&quot;&quot;&quot;</span>
+    <span class="k">return</span> {<span class="t">str</span>(method): method.fee(amount) <span class="k">for</span> method <span class="k">in</span> methods}</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Five ways to pay, a checkout that tries them in order, and the errors the base class gives.&quot;&quot;&quot;</span>
+<span class="k">from</span> payments <span class="k">import</span> (CashOnDelivery, CreditCard, PaymentError, PaymentMethod, UPI,
+                      Voucher, Wallet, pay_first_that_works, total_fees)
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    card = CreditCard(<span class="n">&quot;4417&quot;</span>, limit=<span class="n">5000</span>)
+    upi = UPI(<span class="n">&quot;asha@okbank&quot;</span>, balance=<span class="n">1200</span>)
+    wallet = Wallet(<span class="n">300</span>)
+    cod = CashOnDelivery()
+
+    print(<span class="n">&quot;One call, four behaviours: process(1000)&quot;</span>)
+    <span class="k">for</span> method <span class="k">in</span> (card, upi, wallet, cod):
+        <span class="k">try</span>:
+            print(f&quot;   {<span class="t">str</span>(method):&lt;24}&quot;, method.process(<span class="n">1000</span>))
+        <span class="k">except</span> PaymentError <span class="k">as</span> error:
+            print(f&quot;   {<span class="t">str</span>(method):&lt;24} refused: {error}&quot;)
+    print()
+
+    print(<span class="n">&quot;State after that: card spent&quot;</span>, card.spent, <span class="n">&quot;| UPI balance&quot;</span>, upi.balance,
+          <span class="n">&quot;| wallet&quot;</span>, wallet.balance)
+    print(<span class="n">&quot;Fees for 1000:&quot;</span>, total_fees([card, upi, wallet, cod], <span class="n">1000</span>))
+    print()
+
+    print(<span class="n">&quot;Checkout for 2000, trying methods in order:&quot;</span>)
+    receipt, failures = pay_first_that_works([wallet, upi, card], <span class="n">2000</span>)
+    <span class="k">for</span> line <span class="k">in</span> failures:
+        print(<span class="n">&quot;   failed:&quot;</span>, line)
+    print(<span class="n">&quot;   paid with:&quot;</span>, receipt.method, <span class="n">&quot;| total&quot;</span>, receipt.total)
+    print()
+
+    print(<span class="n">&quot;Duck typing: a Voucher is not a PaymentMethod...&quot;</span>)
+    voucher = Voucher(<span class="n">&quot;DIWALI&quot;</span>, <span class="n">500</span>)
+    print(<span class="n">&quot;   isinstance(voucher, PaymentMethod):&quot;</span>, isinstance(voucher, PaymentMethod))
+    receipt, failures = pay_first_that_works([voucher], <span class="n">300</span>)
+    print(<span class="n">&quot;   ...but the checkout accepts it:&quot;</span>, receipt)
+    print()
+
+    print(<span class="n">&quot;What the contract refuses:&quot;</span>)
+    <span class="k">for</span> label, action <span class="k">in</span> (
+        (<span class="n">&quot;PaymentMethod()&quot;</span>, <span class="k">lambda</span>: PaymentMethod()),
+        (<span class="n">&quot;CreditCard(&#x27;12&#x27;, 100)&quot;</span>, <span class="k">lambda</span>: CreditCard(<span class="n">&quot;12&quot;</span>, <span class="n">100</span>)),
+        (<span class="n">&quot;UPI(&#x27;no-at-sign&#x27;, 0)&quot;</span>, <span class="k">lambda</span>: UPI(<span class="n">&quot;no-at-sign&quot;</span>, <span class="n">0</span>)),
+    ):
+        <span class="k">try</span>:
+            action()
+        <span class="k">except</span> (<span class="t">TypeError</span>, <span class="t">ValueError</span>) <span class="k">as</span> error:
+            print(f&quot;   {label:&lt;22} -&gt; {<span class="t">type</span>(error).__name__}&quot;)
+    <span class="k">for</span> amount <span class="k">in</span> (<span class="n">0</span>, -<span class="n">50</span>, <span class="n">99.5</span>, <span class="k">True</span>):
+        <span class="k">try</span>:
+            wallet.process(amount)
+        <span class="k">except</span> PaymentError <span class="k">as</span> error:
+            print(f&quot;   process({amount!r:&lt;5}) -&gt; {error}&quot;)
+    print()
+
+    print(<span class="n">&quot;Abstract members of PaymentMethod:&quot;</span>, sorted(PaymentMethod.__abstractmethods__))
+    print(<span class="n">&quot;All four are PaymentMethods:&quot;</span>, all(isinstance(m, PaymentMethod) <span class="k">for</span> m <span class="k">in</span> (card, upi, wallet, cod)))
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+One call, four behaviours: process(1000)
+   card ending 4417         Receipt(method=&#x27;card ending 4417&#x27;, amount=1000, fee=20, total=1020)
+   UPI asha@okbank          Receipt(method=&#x27;UPI asha@okbank&#x27;, amount=1000, fee=0, total=1000)
+   wallet                   refused: the wallet has too little balance
+   cash on delivery         Receipt(method=&#x27;cash on delivery&#x27;, amount=1000, fee=40, total=1040)
+
+State after that: card spent 1020 | UPI balance 200 | wallet 300
+Fees for 1000: {&#x27;card ending 4417&#x27;: 20, &#x27;UPI asha@okbank&#x27;: 0, &#x27;wallet&#x27;: 0, &#x27;cash on delivery&#x27;: 40}
+
+Checkout for 2000, trying methods in order:
+   failed: wallet: the wallet has too little balance
+   failed: UPI asha@okbank: UPI asha@okbank has too little balance
+   paid with: card ending 4417 | total 2040
+
+Duck typing: a Voucher is not a PaymentMethod...
+   isinstance(voucher, PaymentMethod): False
+   ...but the checkout accepts it: Receipt(method=&#x27;voucher DIWALI&#x27;, amount=300, fee=0, total=300)
+
+What the contract refuses:
+   PaymentMethod()        -&gt; TypeError
+   CreditCard(&#x27;12&#x27;, 100)  -&gt; ValueError
+   UPI(&#x27;no-at-sign&#x27;, 0)   -&gt; ValueError
+   process(0    ) -&gt; the amount must be more than zero
+   process(-50  ) -&gt; the amount must be more than zero
+   process(99.5 ) -&gt; the amount must be a whole number of rupees
+   process(True ) -&gt; the amount must be a whole number of rupees
+
+Abstract members of PaymentMethod: [&#x27;charge&#x27;, &#x27;name&#x27;]
+All four are PaymentMethods: True
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 23 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Run <code class="mono">main.py</code>, then change the wallet balance to 5000. Which payments change and why?</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Print the fees of every method for amounts 100, 1000 and 10000. Which method is cheapest at each?</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">NetBanking(PaymentMethod)</code> with a flat fee of 10 and a balance. Run the contract tests against it.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">GiftCard</code> with a value that can be spent in several payments and never has a fee.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">cheapest_method(methods, amount)</code> returning the method with the lowest fee.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Add an abstract <code class="mono">refund(total)</code> to <code class="mono">PaymentMethod</code>. What breaks? Fix every class and add a contract test for it.</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: creating an abstract class, a subclass missing a method, and <code class="mono">@abstractmethod</code> without <code class="mono">ABC</code>. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">03-professional-python/27-payment-methods</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-28.html"><span class="k2">Next</span><span class="v">28 Project Setup with Virtual Environments</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

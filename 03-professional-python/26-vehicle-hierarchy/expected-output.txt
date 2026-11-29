@@ -1,0 +1,36 @@
+The fleet, each described in its own way:
+   2022 Maruti Swift (car, 4 wheels), 4 doors
+   2021 Tata Nexon (car, 4 wheels), 5 doors
+   2020 Royal Enfield Classic (motorcycle, 2 wheels)
+   2023 Bajaj Chetak (motorcycle, 2 wheels)
+   2019 Ashok Leyland Boss (truck, 6 wheels)
+   2024 Tata Tigor EV (electric car, 4 wheels), 4 doors, 26 kWh
+
+Rental cost for 3 days and for 7 days:
+   Swift        6,000   12,600
+   Nexon        6,000   12,600
+   Classic      2,400    5,600
+   Chetak       3,000    7,000
+   Boss        18,000   42,000
+   Tigor EV     7,950   16,800
+   total for 3 days: 43,350
+   cheapest for 3 days: Classic
+   by kind: {'car': 2, 'electric car': 1, 'motorcycle': 2, 'truck': 1}
+
+The chain above an ElectricCar: ElectricCar -> Car -> Vehicle -> object
+isinstance(tigor, ElectricCar): True
+isinstance(tigor, Car)        : True
+isinstance(tigor, Vehicle)    : True
+isinstance(tigor, Truck)      : False
+type(tigor) is Car            : False (type() ignores inheritance)
+issubclass(ElectricCar, Car)  : True
+
+Who defines what, for the ElectricCar:
+   age          comes from Vehicle
+   describe     comes from ElectricCar
+   rental_cost  comes from ElectricCar
+   wheels       comes from Vehicle
+   daily_rate   comes from ElectricCar
+
+Plain Vehicle says: 2000 Generic Thing (vehicle, 4 wheels)
+Class attributes: Vehicle 1000 | Car 2000 | Truck 5000

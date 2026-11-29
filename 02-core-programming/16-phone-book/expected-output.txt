@@ -1,0 +1,28 @@
+Contacts: 5
+Asha's entry: {'number': '98450 11111', 'city': 'Pune'}
+
+find('Bilal'): 98450 22222
+find('Zara'): None
+'Dev' in book: True | 'dev' in book: False
+
+Dev's new number: 98450 99999
+After rename: ['Anilkumar', 'Asha', 'Bilal', 'Chitra', 'Dev']
+Removed: {'number': '98450 22222', 'city': 'Delhi'}
+Removing again gives: None
+
+Search 'an': ['Anilkumar']
+By city:
+  Chennai ['Dev']
+  Pune    ['Asha', 'Chitra']
+  Unknown ['Anilkumar']
+Letter counts: [('A', 2), ('C', 1), ('D', 1)]
+
+Keys: ['Asha', 'Chitra', 'Dev', 'Anilkumar']
+Numbers: ['98450 11111', '98450 33333', '98450 99999', '98450 55555']
+Looping with items():
+  Asha      98450 11111
+  Chitra    98450 33333
+  Dev       98450 99999
+  Anilkumar 98450 55555
+
+Merged size: 5 | Asha is now in Goa

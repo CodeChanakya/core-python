@@ -1,0 +1,30 @@
+Name     Marks  Attend.  Result
+Asha        92      88%  A (10) - Pass
+Bilal       75      80%  B (8) - Pass
+Chitra      59      95%  D (4) - Pass
+Dev         40      75%  D (4) - Pass
+Esha        39      90%  F (0) - Fail
+Farid       88      60%  B (8) - Fail (attendance too low)
+
+The edges of each band:
+  100 -> A
+   90 -> A
+   89 -> B
+   75 -> B
+   74 -> C
+   60 -> C
+   59 -> D
+   40 -> D
+   39 -> F
+    0 -> F
+
+match, looking at the shape of a value:
+  0          -> zero
+  -3         -> negative number
+  7          -> whole number
+  2.5        -> decimal number
+  ''         -> nothing
+  'hi'       -> text
+  [4, 5]     -> a list starting with 4
+  []         -> an empty list
+  (1, 2)     -> a list starting with 1

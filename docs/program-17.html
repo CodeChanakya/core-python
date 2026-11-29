@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Cleaning with Comprehensions | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 02 · Core Programming · Program 17 of 51</p>
+    <h1>Data Cleaning with Comprehensions</h1>
+    <div class="tags">
+      <span class="tag">Intermediate</span>
+      <span class="chip" style="background:#fff">Comprehensions</span>
+      <span class="chip" style="background:#fff">Generators</span>
+      <span class="chip" style="background:#fff">Filtering</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>Real data is messy. A sign-up form gives you names with stray spaces, ages typed as text, blank rows, and the same email in three different cases. Cleaning it usually means &quot;go through the list, fix each item, keep the ones that are good&quot;. That pattern is so common that Python gave it a one-line form: the comprehension.</p>
+        <p>This program cleans a small, deliberately untidy set of sign-ups. Each step is written as a comprehension, and the notes show the same step as a loop so you can see they are one idea in two shapes. You also learn the rule that matters most: a comprehension is for building a collection, and when it stops fitting on one readable line, a loop is the better tool.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-17.svg"><img src="flows/program-17.svg" alt="Flow of Program 17, Data Cleaning with Comprehensions, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A kitchen sieve: pour in the mixed bag, let each item be fixed or rejected as it passes through, and catch the clean result below.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>A comprehension is an expression that builds a list, set or dict from an iterable with an optional filter. Several for clauses nest left to right. Generator expressions are lazy and single-use. Use a loop when there is logic that does not fit one clear line.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>Messy lists</b> (input): Names with spaces, ages as text, emails in mixed case.</li><li><b>Filter with if</b> (check): The if at the end of a comprehension keeps only the items that pass.</li><li><b>Transform each item</b> (work): The expression at the front (strip, title, int, lower) fixes what is kept.</li><li><b>Choose the brackets</b> (store): [ ] for a list, { } for a set or dict, ( ) for a generator.</li><li><b>Clean lists, sets and dicts</b> (result): Tidy names, whole numbers and unique emails.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Messy sign-ups go in, tidy data comes out, step by step.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/cleaning.py</b><span class="d">Each function is one comprehension. Read it next to its docstring.</span></span></li>
+          <li><span class="badge">3</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">4</span><span><b>tests/test_cleaning.py</b><span class="d">Messy inputs, empty inputs, and checks that the input is not changed.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/cleaning.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Cleaning messy sign-up data with comprehensions.&quot;&quot;&quot;</span>
+
+
+<span class="k">def</span> <span class="t">clean_names</span>(raw_names):
+    <span class="n">&quot;&quot;&quot;Strip spaces, fix the capitals and drop blanks.
+    The loop version of this function would take five lines.&quot;&quot;&quot;</span>
+    <span class="k">return</span> [name.strip().title() <span class="k">for</span> name <span class="k">in</span> raw_names <span class="k">if</span> name.strip()]
+
+
+<span class="k">def</span> <span class="t">to_ints</span>(texts):
+    <span class="n">&quot;&quot;&quot;Keep only the texts that are whole numbers, and convert them.&quot;&quot;&quot;</span>
+    <span class="k">return</span> [<span class="t">int</span>(text) <span class="k">for</span> text <span class="k">in</span> texts <span class="k">if</span> text.strip().isdigit()]
+
+
+<span class="k">def</span> <span class="t">adults</span>(ages, limit=<span class="n">18</span>):
+    <span class="n">&quot;&quot;&quot;Ages at or above the limit.&quot;&quot;&quot;</span>
+    <span class="k">return</span> [age <span class="k">for</span> age <span class="k">in</span> ages <span class="k">if</span> age &gt;= limit]
+
+
+<span class="k">def</span> <span class="t">age_labels</span>(ages, limit=<span class="n">18</span>):
+    <span class="n">&quot;&quot;&quot;A word for each age. The condition in the VALUE uses if/else, so there is no filter.&quot;&quot;&quot;</span>
+    <span class="k">return</span> [<span class="n">&quot;adult&quot;</span> <span class="k">if</span> age &gt;= limit <span class="k">else</span> <span class="n">&quot;minor&quot;</span> <span class="k">for</span> age <span class="k">in</span> ages]
+
+
+<span class="k">def</span> <span class="t">unique_emails</span>(raw_emails):
+    <span class="n">&quot;&quot;&quot;A set comprehension: lower-case, trimmed and with no repeats.&quot;&quot;&quot;</span>
+    <span class="k">return</span> {email.strip().lower() <span class="k">for</span> email <span class="k">in</span> raw_emails <span class="k">if</span> <span class="n">&quot;@&quot;</span> <span class="k">in</span> email}
+
+
+<span class="k">def</span> <span class="t">name_to_length</span>(names):
+    <span class="n">&quot;&quot;&quot;A dict comprehension: {name: number of letters}.&quot;&quot;&quot;</span>
+    <span class="k">return</span> {name: len(name) <span class="k">for</span> name <span class="k">in</span> names}
+
+
+<span class="k">def</span> <span class="t">squares</span>(numbers):
+    <span class="n">&quot;&quot;&quot;Each number squared.&quot;&quot;&quot;</span>
+    <span class="k">return</span> [n * n <span class="k">for</span> n <span class="k">in</span> numbers]
+
+
+<span class="k">def</span> <span class="t">flatten</span>(rows):
+    <span class="n">&quot;&quot;&quot;[[1, 2], [3]] -&gt; [1, 2, 3]. Two for clauses, read left to right like two nested loops.&quot;&quot;&quot;</span>
+    <span class="k">return</span> [item <span class="k">for</span> row <span class="k">in</span> rows <span class="k">for</span> item <span class="k">in</span> row]
+
+
+<span class="k">def</span> <span class="t">transpose</span>(matrix):
+    <span class="n">&quot;&quot;&quot;Rows become columns. A comprehension inside a comprehension.&quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="k">not</span> matrix:
+        <span class="k">return</span> []
+    <span class="k">return</span> [[row[i] <span class="k">for</span> row <span class="k">in</span> matrix] <span class="k">for</span> i <span class="k">in</span> <span class="t">range</span>(len(matrix[<span class="n">0</span>]))]
+
+
+<span class="k">def</span> <span class="t">total_age</span>(ages):
+    <span class="n">&quot;&quot;&quot;A generator expression: no list is built, the numbers are summed as they are produced.&quot;&quot;&quot;</span>
+    <span class="k">return</span> sum(age <span class="k">for</span> age <span class="k">in</span> ages)
+
+
+<span class="k">def</span> <span class="t">any_minor</span>(ages, limit=<span class="n">18</span>):
+    <span class="n">&quot;&quot;&quot;True if at least one age is below the limit. any() stops at the first True.&quot;&quot;&quot;</span>
+    <span class="k">return</span> any(age &lt; limit <span class="k">for</span> age <span class="k">in</span> ages)
+
+
+<span class="k">def</span> <span class="t">initials</span>(names):
+    <span class="n">&quot;&quot;&quot;&#x27;asha rao&#x27; -&gt; &#x27;AR&#x27;. A comprehension inside a comprehension keeps this to one expression.&quot;&quot;&quot;</span>
+    <span class="k">return</span> [<span class="n">&quot;&quot;</span>.join(word[<span class="n">0</span>] <span class="k">for</span> word <span class="k">in</span> name.split()).upper() <span class="k">for</span> name <span class="k">in</span> names]
+
+
+<span class="k">def</span> <span class="t">loop_version_of_clean_names</span>(raw_names):
+    <span class="n">&quot;&quot;&quot;The same as clean_names, written as a loop, to compare.&quot;&quot;&quot;</span>
+    result = []
+    <span class="k">for</span> name <span class="k">in</span> raw_names:
+        <span class="k">if</span> name.strip():
+            result.append(name.strip().title())
+    <span class="k">return</span> result</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Messy sign-ups go in, tidy data comes out.&quot;&quot;&quot;</span>
+<span class="k">import</span> cleaning
+
+RAW_NAMES = [<span class="n">&quot;  asha rao &quot;</span>, <span class="n">&quot;BILAL&quot;</span>, <span class="n">&quot;&quot;</span>, <span class="n">&quot;   &quot;</span>, <span class="n">&quot;chitra  nair&quot;</span>, <span class="n">&quot;dev&quot;</span>]
+RAW_AGES = [<span class="n">&quot;34&quot;</span>, <span class="n">&quot; 17&quot;</span>, <span class="n">&quot;abc&quot;</span>, <span class="n">&quot;&quot;</span>, <span class="n">&quot;21&quot;</span>, <span class="n">&quot;18&quot;</span>, <span class="n">&quot;-5&quot;</span>, <span class="n">&quot;9&quot;</span>]
+RAW_EMAILS = [<span class="n">&quot;Asha@Mail.com &quot;</span>, <span class="n">&quot;asha@mail.com&quot;</span>, <span class="n">&quot;BILAL@mail.com&quot;</span>, <span class="n">&quot;not-an-email&quot;</span>, <span class="n">&quot; dev@mail.com&quot;</span>]
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    names = cleaning.clean_names(RAW_NAMES)
+    print(<span class="n">&quot;Names:&quot;</span>, names)
+    print(<span class="n">&quot;Same result as the loop:&quot;</span>, names == cleaning.loop_version_of_clean_names(RAW_NAMES))
+    print(<span class="n">&quot;Initials:&quot;</span>, cleaning.initials(names))
+    print(<span class="n">&quot;Lengths:&quot;</span>, cleaning.name_to_length(names))
+    print()
+
+    ages = cleaning.to_ints(RAW_AGES)
+    print(<span class="n">&quot;Ages:&quot;</span>, ages)
+    print(<span class="n">&quot;Adults:&quot;</span>, cleaning.adults(ages))
+    print(<span class="n">&quot;Labels:&quot;</span>, cleaning.age_labels(ages))
+    print(<span class="n">&quot;Any minor?&quot;</span>, cleaning.any_minor(ages))
+    print(<span class="n">&quot;Total age:&quot;</span>, cleaning.total_age(ages))
+    print()
+
+    emails = cleaning.unique_emails(RAW_EMAILS)
+    print(<span class="n">&quot;Emails:&quot;</span>, sorted(emails))
+    print(<span class="n">&quot;Raw count:&quot;</span>, len(RAW_EMAILS), <span class="n">&quot;| clean count:&quot;</span>, len(emails))
+    print()
+
+    print(<span class="n">&quot;Squares of 1 to 5:&quot;</span>, cleaning.squares(<span class="t">range</span>(<span class="n">1</span>, <span class="n">6</span>)))
+    print(<span class="n">&quot;Flatten:&quot;</span>, cleaning.flatten([[<span class="n">1</span>, <span class="n">2</span>], [<span class="n">3</span>], [], [<span class="n">4</span>, <span class="n">5</span>]]))
+    print(<span class="n">&quot;Transpose:&quot;</span>, cleaning.transpose([[<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>], [<span class="n">4</span>, <span class="n">5</span>, <span class="n">6</span>]]))
+    print()
+
+    lazy = (n * n <span class="k">for</span> n <span class="k">in</span> <span class="t">range</span>(<span class="n">1</span>, <span class="n">4</span>))
+    print(<span class="n">&quot;A generator is not a list:&quot;</span>, <span class="t">type</span>(lazy).__name__)
+    print(<span class="n">&quot;Its values, once:&quot;</span>, <span class="t">list</span>(lazy))
+    print(<span class="n">&quot;Used up, so now:&quot;</span>, <span class="t">list</span>(lazy))
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+Names: [&#x27;Asha Rao&#x27;, &#x27;Bilal&#x27;, &#x27;Chitra  Nair&#x27;, &#x27;Dev&#x27;]
+Same result as the loop: True
+Initials: [&#x27;AR&#x27;, &#x27;B&#x27;, &#x27;CN&#x27;, &#x27;D&#x27;]
+Lengths: {&#x27;Asha Rao&#x27;: 8, &#x27;Bilal&#x27;: 5, &#x27;Chitra  Nair&#x27;: 12, &#x27;Dev&#x27;: 3}
+
+Ages: [34, 17, 21, 18, 9]
+Adults: [34, 21, 18]
+Labels: [&#x27;adult&#x27;, &#x27;minor&#x27;, &#x27;adult&#x27;, &#x27;adult&#x27;, &#x27;minor&#x27;]
+Any minor? True
+Total age: 99
+
+Emails: [&#x27;asha@mail.com&#x27;, &#x27;bilal@mail.com&#x27;, &#x27;dev@mail.com&#x27;]
+Raw count: 5 | clean count: 3
+
+Squares of 1 to 5: [1, 4, 9, 16, 25]
+Flatten: [1, 2, 3, 4, 5]
+Transpose: [[1, 4], [2, 5], [3, 6]]
+
+A generator is not a list: generator
+Its values, once: [1, 4, 9]
+Used up, so now: []
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 17 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">only_digits(text)</code> keeping just the digits of a string.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Turn <code class="mono">adults</code> into a loop, check the tests still pass, then turn it back.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">group_by_length(words)</code> returning <code class="mono">{length: [words]}</code>.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">cleaned_ages(raw)</code> that turns &quot;17 &quot; into 17 and drops everything that is not a positive whole number.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">pairs_that_sum(numbers, target)</code> with two <code class="mono">for</code> clauses.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Find a comprehension in this program that is better as a loop. Rewrite it and say why.</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: a comprehension variable used afterwards, a generator printed as if it were a list, and one bad item that stops the whole comprehension. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">02-core-programming/17-data-cleaning-comprehensions</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-18.html"><span class="k2">Next</span><span class="v">18 Reusable Tax Functions</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

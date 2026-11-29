@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bank Account | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 03 · Professional Python · Program 24 of 51</p>
+    <h1>Bank Account</h1>
+    <div class="tags">
+      <span class="tag">Intermediate</span>
+      <span class="chip" style="background:#fff">class</span>
+      <span class="chip" style="background:#fff">self / __init__</span>
+      <span class="chip" style="background:#fff">@property</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>A bank balance is a number, but a number alone is not safe. Nothing stops code from setting it to -50,000 or from withdrawing money that is not there. A <b>class</b> bundles the data (the balance) with the actions that are allowed on it (deposit, withdraw, transfer), and makes sure every action follows the rules.</p>
+        <p>The Bank Account is your first class. Each account knows its owner, its balance, a minimum it must keep, and a history of what happened. You can deposit, withdraw, transfer between accounts and print a statement, and the account refuses anything that would break its rules.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-24.svg"><img src="flows/program-24.svg" alt="Flow of Program 24, Bank Account, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A bank counter with a clerk behind glass: you cannot reach the vault, you hand over a slip, and the clerk checks the rules before touching any money.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>A class defines attributes and methods; __init__ initialises each instance, and self is the instance passed as the first argument. Class attributes are shared, instance attributes are not. Properties expose read-only state; encapsulation keeps invariants in one place.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>BankAccount(&quot;Asha&quot;, 1000)</b> (input): The class is the blueprint, and each call builds one object from it.</li><li><b>__init__ sets up the object</b> (work): self.owner, self._balance and a fresh self._history belong to this one account.</li><li><b>Methods check before they change</b> (check): deposit and withdraw refuse a bad amount, and withdraw also protects the minimum.</li><li><b>Read-only balance</b> (store): A property lets everyone read it; nothing can assign to it directly.</li><li><b>Statements and clear errors</b> (result): str for people, repr for programmers, and an error that carries its numbers.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Opens three accounts and runs a day of transactions.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/account.py</b><span class="d">Read <code class="mono">__init__</code> first, then <code class="mono">deposit</code>, <code class="mono">withdraw</code> and <code class="mono">transfer_to</code>.</span></span></li>
+          <li><span class="badge">3</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">4</span><span><b>tests/test_account.py</b><span class="d">Rules, errors, history and the difference between <code class="mono">__str__</code> and <code class="mono">__repr__</code>.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/account.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;A bank account that protects its own rules.&quot;&quot;&quot;</span>
+
+
+<span class="k">class</span> <span class="t">InsufficientFundsError</span>(<span class="t">Exception</span>):
+    <span class="n">&quot;&quot;&quot;Raised when a withdrawal would take the account below its minimum balance.&quot;&quot;&quot;</span>
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, needed, available):
+        super().__init__(f&quot;cannot withdraw {needed:.2f}: only {available:.2f} available&quot;)
+        <span class="k">self</span>.needed = needed              <span class="c"># extra data, so callers can react to the error</span>
+        <span class="k">self</span>.available = available
+
+
+<span class="k">class</span> <span class="t">BankAccount</span>:
+    <span class="n">&quot;&quot;&quot;One account. The class is the blueprint; each object made from it is one real account.&quot;&quot;&quot;</span>
+
+    bank_name = <span class="n">&quot;CodeChanakya Bank&quot;</span>       <span class="c"># a CLASS attribute: one value shared by every account</span>
+    accounts_opened = <span class="n">0</span>
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, owner, balance=<span class="n">0</span>, *, minimum=<span class="n">0</span>):
+        <span class="n">&quot;&quot;&quot;Runs when you write BankAccount(...). `self` is the new account being set up.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="k">not</span> owner.strip():
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;an account needs an owner&quot;</span>)
+        <span class="k">if</span> balance &lt; minimum:
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;the opening balance is below the minimum&quot;</span>)
+        <span class="k">self</span>.owner = owner.strip()        <span class="c"># INSTANCE attributes: each account has its own</span>
+        <span class="k">self</span>._balance = round(balance, <span class="n">2</span>) <span class="c"># the leading underscore means &quot;please do not set this directly&quot;</span>
+        <span class="k">self</span>.minimum = minimum
+        <span class="k">self</span>._history = []                <span class="c"># a new list for every account</span>
+        BankAccount.accounts_opened += <span class="n">1</span>
+
+    <span class="c"># ----- reading the balance, but not writing it directly -----</span>
+    @property
+    <span class="k">def</span> <span class="t">balance</span>(<span class="k">self</span>):
+        <span class="n">&quot;&quot;&quot;Read as account.balance (no brackets). There is no setter, so account.balance = 5 fails.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="k">self</span>._balance
+
+    @property
+    <span class="k">def</span> <span class="t">available</span>(<span class="k">self</span>):
+        <span class="n">&quot;&quot;&quot;How much can be withdrawn right now.&quot;&quot;&quot;</span>
+        <span class="k">return</span> round(<span class="k">self</span>._balance - <span class="k">self</span>.minimum, <span class="n">2</span>)
+
+    <span class="c"># ----- actions -----</span>
+    @staticmethod
+    <span class="k">def</span> <span class="t">is_valid_amount</span>(amount):
+        <span class="n">&quot;&quot;&quot;A staticmethod needs neither self nor cls: it is a plain helper that lives in the class.&quot;&quot;&quot;</span>
+        <span class="k">return</span> isinstance(amount, (<span class="t">int</span>, <span class="t">float</span>)) <span class="k">and</span> amount &gt; <span class="n">0</span>
+
+    <span class="k">def</span> <span class="t">deposit</span>(<span class="k">self</span>, amount):
+        <span class="n">&quot;&quot;&quot;Add money. Returns the new balance.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="k">not</span> <span class="k">self</span>.is_valid_amount(amount):
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;the amount must be more than zero&quot;</span>)
+        <span class="k">self</span>._balance = round(<span class="k">self</span>._balance + amount, <span class="n">2</span>)
+        <span class="k">self</span>._history.append((<span class="n">&quot;deposit&quot;</span>, amount, <span class="k">self</span>._balance))
+        <span class="k">return</span> <span class="k">self</span>._balance
+
+    <span class="k">def</span> <span class="t">withdraw</span>(<span class="k">self</span>, amount):
+        <span class="n">&quot;&quot;&quot;Take money out, but never below the minimum. Returns the new balance.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="k">not</span> <span class="k">self</span>.is_valid_amount(amount):
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;the amount must be more than zero&quot;</span>)
+        <span class="k">if</span> amount &gt; <span class="k">self</span>.available:
+            <span class="k">raise</span> InsufficientFundsError(amount, <span class="k">self</span>.available)
+        <span class="k">self</span>._balance = round(<span class="k">self</span>._balance - amount, <span class="n">2</span>)
+        <span class="k">self</span>._history.append((<span class="n">&quot;withdraw&quot;</span>, amount, <span class="k">self</span>._balance))
+        <span class="k">return</span> <span class="k">self</span>._balance
+
+    <span class="k">def</span> <span class="t">transfer_to</span>(<span class="k">self</span>, other, amount):
+        <span class="n">&quot;&quot;&quot;Move money to another account. If the withdrawal fails, nothing is deposited.&quot;&quot;&quot;</span>
+        <span class="k">self</span>.withdraw(amount)             <span class="c"># may raise: then the next line never runs</span>
+        other.deposit(amount)
+
+    <span class="k">def</span> <span class="t">add_interest</span>(<span class="k">self</span>, percent):
+        <span class="n">&quot;&quot;&quot;Add interest as a percentage of the balance. Returns the interest added.&quot;&quot;&quot;</span>
+        interest = round(<span class="k">self</span>._balance * percent / <span class="n">100</span>, <span class="n">2</span>)
+        <span class="k">if</span> interest &gt; <span class="n">0</span>:
+            <span class="k">self</span>.deposit(interest)
+        <span class="k">return</span> interest
+
+    <span class="k">def</span> <span class="t">statement</span>(<span class="k">self</span>):
+        <span class="n">&quot;&quot;&quot;A list of text lines: one per transaction, then the closing balance.&quot;&quot;&quot;</span>
+        lines = [f&quot;{kind:&lt;9}{amount:&gt;10.2f}{after:&gt;12.2f}&quot; <span class="k">for</span> kind, amount, after <span class="k">in</span> <span class="k">self</span>._history]
+        lines.append(f&quot;{<span class="n">&#x27;balance&#x27;</span>:&lt;9}{<span class="n">&#x27;&#x27;</span>:&gt;10}{<span class="k">self</span>._balance:&gt;12.2f}&quot;)
+        <span class="k">return</span> lines
+
+    <span class="k">def</span> <span class="t">transaction_count</span>(<span class="k">self</span>):
+        <span class="k">return</span> len(<span class="k">self</span>._history)
+
+    <span class="c"># ----- how the object describes itself -----</span>
+    <span class="k">def</span> <span class="t">__str__</span>(<span class="k">self</span>):
+        <span class="n">&quot;&quot;&quot;For people: what print(account) shows.&quot;&quot;&quot;</span>
+        <span class="k">return</span> f&quot;{<span class="k">self</span>.owner}: {<span class="k">self</span>._balance:.2f}&quot;
+
+    <span class="k">def</span> <span class="t">__repr__</span>(<span class="k">self</span>):
+        <span class="n">&quot;&quot;&quot;For programmers: unambiguous, and shown inside lists and in the console.&quot;&quot;&quot;</span>
+        <span class="k">return</span> f&quot;BankAccount({<span class="k">self</span>.owner!r}, {<span class="k">self</span>._balance}, minimum={<span class="k">self</span>.minimum})&quot;
+
+    <span class="k">def</span> <span class="t">__eq__</span>(<span class="k">self</span>, other):
+        <span class="n">&quot;&quot;&quot;Two accounts are equal when owner and balance match.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="k">not</span> isinstance(other, BankAccount):
+            <span class="k">return</span> <span class="t">NotImplemented</span>
+        <span class="k">return</span> (<span class="k">self</span>.owner, <span class="k">self</span>._balance) == (other.owner, other._balance)
+
+    __hash__ = <span class="k">None</span>                        <span class="c"># mutable objects that compare by value must not be dict keys</span>
+
+    <span class="c"># ----- another way to make an account -----</span>
+    @classmethod
+    <span class="k">def</span> <span class="t">from_text</span>(cls, text):
+        <span class="n">&quot;&quot;&quot;A classmethod gets the class itself as `cls`. Builds an account from &#x27;Asha:500&#x27;.&quot;&quot;&quot;</span>
+        owner, _, amount = text.partition(<span class="n">&quot;:&quot;</span>)
+        <span class="k">return</span> cls(owner, <span class="t">float</span>(amount <span class="k">or</span> <span class="n">0</span>))</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Opens three accounts and runs a day of transactions.&quot;&quot;&quot;</span>
+<span class="k">from</span> account <span class="k">import</span> BankAccount, InsufficientFundsError
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    asha = BankAccount(<span class="n">&quot;Asha&quot;</span>, <span class="n">1000</span>)
+    bilal = BankAccount(<span class="n">&quot;Bilal&quot;</span>, <span class="n">250</span>, minimum=<span class="n">100</span>)
+    chitra = BankAccount.from_text(<span class="n">&quot;Chitra:75.5&quot;</span>)
+
+    print(<span class="n">&quot;print(account):&quot;</span>, asha)
+    print(<span class="n">&quot;repr(account) :&quot;</span>, repr(bilal))
+    print(<span class="n">&quot;In a list     :&quot;</span>, [asha, chitra])
+    print(<span class="n">&quot;Bank name     :&quot;</span>, asha.bank_name, <span class="n">&quot;| same for all:&quot;</span>, asha.bank_name <span class="k">is</span> bilal.bank_name)
+    print(<span class="n">&quot;Accounts opened:&quot;</span>, BankAccount.accounts_opened)
+    print()
+
+    print(<span class="n">&quot;deposit 500   -&gt;&quot;</span>, asha.deposit(<span class="n">500</span>))
+    print(<span class="n">&quot;withdraw 200  -&gt;&quot;</span>, asha.withdraw(<span class="n">200</span>))
+    print(<span class="n">&quot;bilal can withdraw at most&quot;</span>, bilal.available, <span class="n">&quot;(minimum is&quot;</span>, bilal.minimum, <span class="n">&quot;)&quot;</span>)
+    <span class="k">try</span>:
+        bilal.withdraw(<span class="n">200</span>)
+    <span class="k">except</span> InsufficientFundsError <span class="k">as</span> error:
+        print(<span class="n">&quot;Refused:&quot;</span>, error)
+        print(<span class="n">&quot;   needed&quot;</span>, error.needed, <span class="n">&quot;but available&quot;</span>, error.available)
+    <span class="k">for</span> bad <span class="k">in</span> (<span class="n">0</span>, -<span class="n">5</span>, <span class="n">&quot;100&quot;</span>):
+        <span class="k">try</span>:
+            asha.deposit(bad)
+        <span class="k">except</span> <span class="t">ValueError</span> <span class="k">as</span> error:
+            print(f&quot;deposit({bad!r}) refused: {error}&quot;)
+    print()
+
+    asha.transfer_to(chitra, <span class="n">300</span>)
+    print(<span class="n">&quot;After Asha pays Chitra 300:&quot;</span>, asha, <span class="n">&quot;|&quot;</span>, chitra)
+    <span class="k">try</span>:
+        chitra.transfer_to(bilal, <span class="n">5000</span>)
+    <span class="k">except</span> InsufficientFundsError:
+        print(<span class="n">&quot;Chitra cannot send 5000. Bilal still has&quot;</span>, bilal.balance)
+    print(<span class="n">&quot;Interest at 5% on Asha:&quot;</span>, asha.add_interest(<span class="n">5</span>))
+    print()
+
+    print(<span class="n">&quot;Asha&#x27;s statement:&quot;</span>)
+    <span class="k">for</span> line <span class="k">in</span> asha.statement():
+        print(<span class="n">&quot;  &quot;</span>, line)
+    print()
+
+    print(<span class="n">&quot;Reading is allowed, writing is not:&quot;</span>)
+    print(<span class="n">&quot;   asha.balance =&quot;</span>, asha.balance)
+    <span class="k">try</span>:
+        asha.balance = <span class="n">1_000_000</span>
+    <span class="k">except</span> <span class="t">AttributeError</span> <span class="k">as</span> error:
+        print(<span class="n">&quot;   asha.balance = 1000000 -&gt;&quot;</span>, <span class="t">type</span>(error).__name__)
+    print(<span class="n">&quot;Equal accounts compare equal:&quot;</span>, BankAccount(<span class="n">&quot;Z&quot;</span>, <span class="n">5</span>) == BankAccount(<span class="n">&quot;Z&quot;</span>, <span class="n">5</span>))
+    print(<span class="n">&quot;Different objects, though:&quot;</span>, BankAccount(<span class="n">&quot;Z&quot;</span>, <span class="n">5</span>) <span class="k">is</span> BankAccount(<span class="n">&quot;Z&quot;</span>, <span class="n">5</span>))
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+print(account): Asha: 1000.00
+repr(account) : BankAccount(&#x27;Bilal&#x27;, 250, minimum=100)
+In a list     : [BankAccount(&#x27;Asha&#x27;, 1000, minimum=0), BankAccount(&#x27;Chitra&#x27;, 75.5, minimum=0)]
+Bank name     : CodeChanakya Bank | same for all: True
+Accounts opened: 3
+
+deposit 500   -&gt; 1500
+withdraw 200  -&gt; 1300
+bilal can withdraw at most 150 (minimum is 100 )
+Refused: cannot withdraw 200.00: only 150.00 available
+   needed 200 but available 150
+deposit(0) refused: the amount must be more than zero
+deposit(-5) refused: the amount must be more than zero
+deposit(&#x27;100&#x27;) refused: the amount must be more than zero
+
+After Asha pays Chitra 300: Asha: 1000.00 | Chitra: 375.50
+Chitra cannot send 5000. Bilal still has 250
+Interest at 5% on Asha: 50.0
+
+Asha&#x27;s statement:
+   deposit      500.00     1500.00
+   withdraw     200.00     1300.00
+   withdraw     300.00     1000.00
+   deposit       50.00     1050.00
+   balance                 1050.00
+
+Reading is allowed, writing is not:
+   asha.balance = 1050.0
+   asha.balance = 1000000 -&gt; AttributeError
+Equal accounts compare equal: True
+Different objects, though: False
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 27 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Open an account with a minimum of 500 and try to withdraw so that the balance would fall below it. Read the error message.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Add a <code class="mono">close()</code> method that returns the balance and sets it to zero. Write the test first.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">total_balance(accounts)</code> for a list of accounts.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">richest(accounts)</code> that returns <code class="mono">None</code> for an empty list.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write a subclass <code class="mono">SavingsAccount</code> that allows only a fixed number of withdrawals. Call <code class="mono">super().withdraw(...)</code> for the real work.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Add <code class="mono">__lt__</code> so that <code class="mono">sorted(accounts)</code> orders accounts by balance. Why must <code class="mono">__eq__</code> and <code class="mono">__lt__</code> agree?</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: a method without <code class="mono">self</code>, a list shared through the class, and writing to a read-only property. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">03-professional-python/24-bank-account</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-25.html"><span class="k2">Next</span><span class="v">25 Employee and Department</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

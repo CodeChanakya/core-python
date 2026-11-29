@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unique Visitors Tracker | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 02 · Core Programming · Program 15 of 51</p>
+    <h1>Unique Visitors Tracker</h1>
+    <div class="tags">
+      <span class="tag">Beginner</span>
+      <span class="chip" style="background:#fff">Sets</span>
+      <span class="chip" style="background:#fff">Union / intersection</span>
+      <span class="chip" style="background:#fff">No duplicates</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>A website had 1,200 page views today. How many different people was that? Counting views is easy. Counting people means never counting anyone twice, and that is exactly what a set does: it keeps one copy of each value and quietly ignores the rest.</p>
+        <p>The Unique Visitors Tracker keeps the visitors of three days as sets and answers the questions a site owner asks: who came on all three days, who is new today, who came on Monday but never came back, and who came on exactly one day.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-15.svg"><img src="flows/program-15.svg" alt="Flow of Program 15, Unique Visitors Tracker, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A guest book that refuses to write a name twice: sign in as often as you like, and the book shows each name once.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>A set is a hash table of unique, hashable items with average constant-time membership tests. Operators mirror mathematics: union, intersection, difference, symmetric difference and subset. Iteration order is not part of the contract.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>Visits as a list with repeats</b> (input): Seven visits on Monday, five different names.</li><li><b>set() removes repeats</b> (work): Each day becomes a set of different people.</li><li><b>Combine days with operators</b> (check): &amp; both, | either, - only the first, ^ exactly one of the two.</li><li><b>Sort before printing</b> (store): Sets have no order, so main.py prints sorted(...) for a fixed result.</li><li><b>Answers about the visitors</b> (result): Returning, new, lost, regulars and one-timers.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Three days of visits, with every set operation shown once.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/tracker.py</b><span class="d">Eight short functions. Each one is a single set operation.</span></span></li>
+          <li><span class="badge">3</span><span><b>expected-output.txt</b><span class="d">Sets are printed sorted, so the output is the same on every run.</span></span></li>
+          <li><span class="badge">4</span><span><b>tests/test_tracker.py</b><span class="d">Compares sets with <code class="mono">assertEqual</code>, which ignores order.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/tracker.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Visitors as sets: one copy of each name, no order, very fast to search.&quot;&quot;&quot;</span>
+
+
+<span class="k">def</span> <span class="t">unique</span>(visits):
+    <span class="n">&quot;&quot;&quot;Remove repeats from a list of visits. The order is lost: sets have none.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="t">set</span>(visits)
+
+
+<span class="k">def</span> <span class="t">returning</span>(first_day, later_day):
+    <span class="n">&quot;&quot;&quot;People who came on both days: the intersection.&quot;&quot;&quot;</span>
+    <span class="k">return</span> first_day &amp; later_day
+
+
+<span class="k">def</span> <span class="t">new_visitors</span>(today, before):
+    <span class="n">&quot;&quot;&quot;People here today who were not here before: the difference.&quot;&quot;&quot;</span>
+    <span class="k">return</span> today - before
+
+
+<span class="k">def</span> <span class="t">lost_visitors</span>(before, today):
+    <span class="n">&quot;&quot;&quot;People who were here before and are not here today.&quot;&quot;&quot;</span>
+    <span class="k">return</span> before - today
+
+
+<span class="k">def</span> <span class="t">ever_seen</span>(*days):
+    <span class="n">&quot;&quot;&quot;Everyone who came on any of the days: the union.&quot;&quot;&quot;</span>
+    seen = <span class="t">set</span>()
+    <span class="k">for</span> day <span class="k">in</span> days:
+        seen |= day                        <span class="c"># |= adds every item of `day` into `seen`</span>
+    <span class="k">return</span> seen
+
+
+<span class="k">def</span> <span class="t">came_every_day</span>(*days):
+    <span class="n">&quot;&quot;&quot;People who came on every day. With no days there is nobody to name, so the answer is empty.&quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="k">not</span> days:
+        <span class="k">return</span> <span class="t">set</span>()
+    result = <span class="t">set</span>(days[<span class="n">0</span>])                  <span class="c"># copy, so the first day is not changed</span>
+    <span class="k">for</span> day <span class="k">in</span> days[<span class="n">1</span>:]:
+        result &amp;= day
+    <span class="k">return</span> result
+
+
+<span class="k">def</span> <span class="t">came_on_one_side_only</span>(a, b):
+    <span class="n">&quot;&quot;&quot;In a or in b, but not in both: the symmetric difference.&quot;&quot;&quot;</span>
+    <span class="k">return</span> a ^ b
+
+
+<span class="k">def</span> <span class="t">came_exactly_once</span>(*days):
+    <span class="n">&quot;&quot;&quot;People who appear on exactly one of the days.&quot;&quot;&quot;</span>
+    counts = {}
+    <span class="k">for</span> day <span class="k">in</span> days:
+        <span class="k">for</span> person <span class="k">in</span> day:
+            counts[person] = counts.get(person, <span class="n">0</span>) + <span class="n">1</span>
+    <span class="k">return</span> {person <span class="k">for</span> person, seen <span class="k">in</span> counts.items() <span class="k">if</span> seen == <span class="n">1</span>}   <span class="c"># a set comprehension</span>
+
+
+<span class="k">def</span> <span class="t">is_regular</span>(person, *days):
+    <span class="n">&quot;&quot;&quot;True if the person came on every day.&quot;&quot;&quot;</span>
+    <span class="k">return</span> all(person <span class="k">in</span> day <span class="k">for</span> day <span class="k">in</span> days)
+
+
+<span class="k">def</span> <span class="t">all_of_group_came</span>(group, day):
+    <span class="n">&quot;&quot;&quot;True if everyone in `group` is in `day`: a subset test.&quot;&quot;&quot;</span>
+    <span class="k">return</span> group &lt;= day</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Three days of visits.&quot;&quot;&quot;</span>
+<span class="k">import</span> tracker
+
+MONDAY_VISITS = [<span class="n">&quot;asha&quot;</span>, <span class="n">&quot;bilal&quot;</span>, <span class="n">&quot;chitra&quot;</span>, <span class="n">&quot;asha&quot;</span>, <span class="n">&quot;dev&quot;</span>, <span class="n">&quot;bilal&quot;</span>, <span class="n">&quot;asha&quot;</span>]
+TUESDAY_VISITS = [<span class="n">&quot;asha&quot;</span>, <span class="n">&quot;esha&quot;</span>, <span class="n">&quot;dev&quot;</span>, <span class="n">&quot;farid&quot;</span>, <span class="n">&quot;esha&quot;</span>]
+WEDNESDAY_VISITS = [<span class="n">&quot;asha&quot;</span>, <span class="n">&quot;dev&quot;</span>, <span class="n">&quot;gita&quot;</span>, <span class="n">&quot;bilal&quot;</span>]
+
+
+<span class="k">def</span> <span class="t">show</span>(label, people):
+    print(f&quot;{label:&lt;28}{sorted(people)}&quot;)      <span class="c"># sorted() turns the set into a list in a fixed order</span>
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    print(<span class="n">&quot;Monday had&quot;</span>, len(MONDAY_VISITS), <span class="n">&quot;visits.&quot;</span>)
+    monday = tracker.unique(MONDAY_VISITS)
+    tuesday = tracker.unique(TUESDAY_VISITS)
+    wednesday = tracker.unique(WEDNESDAY_VISITS)
+    print(<span class="n">&quot;But only&quot;</span>, len(monday), <span class="n">&quot;different people.&quot;</span>)
+    print()
+
+    show(<span class="n">&quot;Monday:&quot;</span>, monday)
+    show(<span class="n">&quot;Tuesday:&quot;</span>, tuesday)
+    show(<span class="n">&quot;Wednesday:&quot;</span>, wednesday)
+    print()
+
+    show(<span class="n">&quot;Mon and Tue (&amp;):&quot;</span>, tracker.returning(monday, tuesday))
+    show(<span class="n">&quot;New on Tuesday (-):&quot;</span>, tracker.new_visitors(tuesday, monday))
+    show(<span class="n">&quot;Lost after Monday (-):&quot;</span>, tracker.lost_visitors(monday, tuesday))
+    show(<span class="n">&quot;Either day (|):&quot;</span>, monday | tuesday)
+    show(<span class="n">&quot;One day only (^):&quot;</span>, tracker.came_on_one_side_only(monday, tuesday))
+    print()
+
+    show(<span class="n">&quot;Ever seen:&quot;</span>, tracker.ever_seen(monday, tuesday, wednesday))
+    show(<span class="n">&quot;Came every day:&quot;</span>, tracker.came_every_day(monday, tuesday, wednesday))
+    show(<span class="n">&quot;Came exactly once:&quot;</span>, tracker.came_exactly_once(monday, tuesday, wednesday))
+    print(<span class="n">&quot;Is asha a regular?&quot;</span>, tracker.is_regular(<span class="n">&quot;asha&quot;</span>, monday, tuesday, wednesday))
+    print(<span class="n">&quot;Is bilal a regular?&quot;</span>, tracker.is_regular(<span class="n">&quot;bilal&quot;</span>, monday, tuesday, wednesday))
+    team = {<span class="n">&quot;asha&quot;</span>, <span class="n">&quot;dev&quot;</span>}
+    print(<span class="n">&quot;Did the whole team come on Wednesday?&quot;</span>, tracker.all_of_group_came(team, wednesday))
+    print()
+
+    visitors = <span class="t">set</span>()
+    visitors.add(<span class="n">&quot;zoya&quot;</span>)
+    visitors.add(<span class="n">&quot;zoya&quot;</span>)
+    print(<span class="n">&quot;Adding zoya twice leaves&quot;</span>, len(visitors), <span class="n">&quot;item.&quot;</span>)
+    visitors.discard(<span class="n">&quot;nobody&quot;</span>)                  <span class="c"># discard is quiet when the item is missing</span>
+    print(<span class="n">&quot;discard of a missing item: fine&quot;</span>)
+    print(<span class="n">&quot;An empty set is written set(), not {}:&quot;</span>, <span class="t">type</span>({}).__name__, <span class="t">type</span>(<span class="t">set</span>()).__name__)
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+Monday had 7 visits.
+But only 4 different people.
+
+Monday:                     [&#x27;asha&#x27;, &#x27;bilal&#x27;, &#x27;chitra&#x27;, &#x27;dev&#x27;]
+Tuesday:                    [&#x27;asha&#x27;, &#x27;dev&#x27;, &#x27;esha&#x27;, &#x27;farid&#x27;]
+Wednesday:                  [&#x27;asha&#x27;, &#x27;bilal&#x27;, &#x27;dev&#x27;, &#x27;gita&#x27;]
+
+Mon and Tue (&amp;):            [&#x27;asha&#x27;, &#x27;dev&#x27;]
+New on Tuesday (-):         [&#x27;esha&#x27;, &#x27;farid&#x27;]
+Lost after Monday (-):      [&#x27;bilal&#x27;, &#x27;chitra&#x27;]
+Either day (|):             [&#x27;asha&#x27;, &#x27;bilal&#x27;, &#x27;chitra&#x27;, &#x27;dev&#x27;, &#x27;esha&#x27;, &#x27;farid&#x27;]
+One day only (^):           [&#x27;bilal&#x27;, &#x27;chitra&#x27;, &#x27;esha&#x27;, &#x27;farid&#x27;]
+
+Ever seen:                  [&#x27;asha&#x27;, &#x27;bilal&#x27;, &#x27;chitra&#x27;, &#x27;dev&#x27;, &#x27;esha&#x27;, &#x27;farid&#x27;, &#x27;gita&#x27;]
+Came every day:             [&#x27;asha&#x27;, &#x27;dev&#x27;]
+Came exactly once:          [&#x27;chitra&#x27;, &#x27;esha&#x27;, &#x27;farid&#x27;, &#x27;gita&#x27;]
+Is asha a regular? True
+Is bilal a regular? False
+Did the whole team come on Wednesday? True
+
+Adding zoya twice leaves 1 item.
+discard of a missing item: fine
+An empty set is written set(), not {}: dict set
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 19 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Add a fourth day of visits and print who came on every day.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">first_duplicate(items)</code> that stops at the first repeat.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">common_to_all(lists)</code>, a sorted list of what every list has.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Print how many visitors each day had that no other day had.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">is_pangram(text)</code>: does it use every letter from a to z?</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Time <code class="mono">name in big_list</code> against <code class="mono">name in big_set</code> for 100,000 names and explain the difference.</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: <code class="mono">{}</code> taken for an empty set, a list inside a set, and <code class="mono">remove</code> on something that is not there. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">02-core-programming/15-unique-visitors-tracker</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-16.html"><span class="k2">Next</span><span class="v">16 Phone Book</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

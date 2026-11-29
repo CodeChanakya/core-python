@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone Book | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 02 · Core Programming · Program 16 of 51</p>
+    <h1>Phone Book</h1>
+    <div class="tags">
+      <span class="tag">Beginner</span>
+      <span class="chip" style="background:#fff">Dictionaries</span>
+      <span class="chip" style="background:#fff">get / items</span>
+      <span class="chip" style="background:#fff">Nested data</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>A list finds things by position: &quot;the third one&quot;. People do not think that way. You want &quot;Asha&#x27;s number&quot;, not &quot;item 3&quot;. A dictionary stores values under names (keys), so you ask for what you want and get it back at once.</p>
+        <p>The Phone Book adds, finds, renames and removes contacts, searches by part of a name, groups people by city, and counts how many contacts share a first letter. Along the way you meet the five things everyone trips on first: a missing key, <code class="mono">get</code>, changing a dict while looping, the order of keys, and what a dict can use as a key.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-16.svg"><img src="flows/program-16.svg" alt="Flow of Program 16, Phone Book, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A paper address book with tabs: you flip straight to the name you want instead of reading every page from the start.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>A dict maps hashable keys to values with average constant-time lookup and keeps insertion order. get, setdefault and pop with a default avoid KeyError. Nested dicts model records; dict comprehensions and ** merge build new dicts.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>Name, number and city</b> (input): Five contacts added one at a time.</li><li><b>Store under a key</b> (work): book[name] = {&quot;number&quot;: ..., &quot;city&quot;: ...} is a dictionary inside a dictionary.</li><li><b>Look up safely</b> (check): in and get() tell you whether a key exists before you rely on it.</li><li><b>Group and count</b> (store): setdefault builds lists per city and get(letter, 0) + 1 counts letters.</li><li><b>Lookups, groups and counts</b> (result): Printed in sorted order so the output is repeatable.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">A short session with a phone book.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/phonebook.py</b><span class="d">Eleven functions. Read <code class="mono">add_contact</code>, <code class="mono">find</code> and <code class="mono">by_city</code> first.</span></span></li>
+          <li><span class="badge">3</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">4</span><span><b>tests/test_phonebook.py</b><span class="d">Missing keys, duplicates and the original left alone.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/phonebook.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;A phone book held in a dictionary: name -&gt; contact details.&quot;&quot;&quot;</span>
+
+
+<span class="k">def</span> <span class="t">new_book</span>():
+    <span class="n">&quot;&quot;&quot;An empty phone book.&quot;&quot;&quot;</span>
+    <span class="k">return</span> {}
+
+
+<span class="k">def</span> <span class="t">add_contact</span>(book, name, number, city=<span class="n">&quot;Unknown&quot;</span>):
+    <span class="n">&quot;&quot;&quot;Add a contact. Refuses a name that is already there, so nobody is overwritten by accident.&quot;&quot;&quot;</span>
+    <span class="k">if</span> name <span class="k">in</span> book:                           <span class="c"># `in` on a dict tests the keys</span>
+        <span class="k">raise</span> <span class="t">KeyError</span>(f&quot;{name} is already in the phone book&quot;)
+    book[name] = {<span class="n">&quot;number&quot;</span>: number, <span class="n">&quot;city&quot;</span>: city}
+
+
+<span class="k">def</span> <span class="t">find</span>(book, name):
+    <span class="n">&quot;&quot;&quot;The number for a name, or None. get() never raises for a missing key.&quot;&quot;&quot;</span>
+    contact = book.get(name)
+    <span class="k">if</span> contact <span class="k">is</span> <span class="k">None</span>:
+        <span class="k">return</span> <span class="k">None</span>
+    <span class="k">return</span> contact[<span class="n">&quot;number&quot;</span>]
+
+
+<span class="k">def</span> <span class="t">update_number</span>(book, name, number):
+    <span class="n">&quot;&quot;&quot;Change a number. Raises KeyError if the name is not in the book.&quot;&quot;&quot;</span>
+    book[name][<span class="n">&quot;number&quot;</span>] = number              <span class="c"># book[name] raises KeyError when missing</span>
+
+
+<span class="k">def</span> <span class="t">rename</span>(book, old, new):
+    <span class="n">&quot;&quot;&quot;Move a contact to a new name. pop() removes the old key and hands back its value.&quot;&quot;&quot;</span>
+    <span class="k">if</span> new <span class="k">in</span> book:
+        <span class="k">raise</span> <span class="t">KeyError</span>(f&quot;{new} is already in the phone book&quot;)
+    book[new] = book.pop(old)
+
+
+<span class="k">def</span> <span class="t">remove</span>(book, name):
+    <span class="n">&quot;&quot;&quot;Delete a contact and return what was stored, or None when it was not there.&quot;&quot;&quot;</span>
+    <span class="k">return</span> book.pop(name, <span class="k">None</span>)                <span class="c"># the second argument is the default</span>
+
+
+<span class="k">def</span> <span class="t">search</span>(book, text):
+    <span class="n">&quot;&quot;&quot;Names that contain `text`, ignoring case, in alphabetical order.&quot;&quot;&quot;</span>
+    text = text.lower()
+    <span class="k">return</span> sorted(name <span class="k">for</span> name <span class="k">in</span> book <span class="k">if</span> text <span class="k">in</span> name.lower())
+
+
+<span class="k">def</span> <span class="t">by_city</span>(book):
+    <span class="n">&quot;&quot;&quot;Group names by city: {&#x27;Pune&#x27;: [&#x27;Asha&#x27;, &#x27;Dev&#x27;], ...} with each list sorted.&quot;&quot;&quot;</span>
+    groups = {}
+    <span class="k">for</span> name, details <span class="k">in</span> book.items():
+        groups.setdefault(details[<span class="n">&quot;city&quot;</span>], []).append(name)   <span class="c"># setdefault creates the list the first time</span>
+    <span class="k">for</span> names <span class="k">in</span> groups.values():
+        names.sort()
+    <span class="k">return</span> groups
+
+
+<span class="k">def</span> <span class="t">letter_counts</span>(book):
+    <span class="n">&quot;&quot;&quot;How many contacts start with each letter.&quot;&quot;&quot;</span>
+    counts = {}
+    <span class="k">for</span> name <span class="k">in</span> book:
+        letter = name[<span class="n">0</span>].upper()
+        counts[letter] = counts.get(letter, <span class="n">0</span>) + <span class="n">1</span>
+    <span class="k">return</span> counts
+
+
+<span class="k">def</span> <span class="t">merge</span>(first, second):
+    <span class="n">&quot;&quot;&quot;A new book with every contact from both. On a clash the second book wins.&quot;&quot;&quot;</span>
+    <span class="k">return</span> {**first, **second}                 <span class="c"># ** unpacks a dict into another</span>
+
+
+<span class="k">def</span> <span class="t">numbers_only</span>(book):
+    <span class="n">&quot;&quot;&quot;{name: number} without the other details.&quot;&quot;&quot;</span>
+    <span class="k">return</span> {name: details[<span class="n">&quot;number&quot;</span>] <span class="k">for</span> name, details <span class="k">in</span> book.items()}   <span class="c"># a dict comprehension</span></pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;A short session with a phone book.&quot;&quot;&quot;</span>
+<span class="k">import</span> phonebook <span class="k">as</span> pb
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    book = pb.new_book()
+    pb.add_contact(book, <span class="n">&quot;Asha&quot;</span>, <span class="n">&quot;98450 11111&quot;</span>, <span class="n">&quot;Pune&quot;</span>)
+    pb.add_contact(book, <span class="n">&quot;Bilal&quot;</span>, <span class="n">&quot;98450 22222&quot;</span>, <span class="n">&quot;Delhi&quot;</span>)
+    pb.add_contact(book, <span class="n">&quot;Chitra&quot;</span>, <span class="n">&quot;98450 33333&quot;</span>, <span class="n">&quot;Pune&quot;</span>)
+    pb.add_contact(book, <span class="n">&quot;Dev&quot;</span>, <span class="n">&quot;98450 44444&quot;</span>, <span class="n">&quot;Chennai&quot;</span>)
+    pb.add_contact(book, <span class="n">&quot;Anil&quot;</span>, <span class="n">&quot;98450 55555&quot;</span>)
+    print(<span class="n">&quot;Contacts:&quot;</span>, len(book))
+    print(<span class="n">&quot;Asha&#x27;s entry:&quot;</span>, book[<span class="n">&quot;Asha&quot;</span>])
+    print()
+
+    print(<span class="n">&quot;find(&#x27;Bilal&#x27;):&quot;</span>, pb.find(book, <span class="n">&quot;Bilal&quot;</span>))
+    print(<span class="n">&quot;find(&#x27;Zara&#x27;):&quot;</span>, pb.find(book, <span class="n">&quot;Zara&quot;</span>))
+    print(<span class="n">&quot;&#x27;Dev&#x27; in book:&quot;</span>, <span class="n">&quot;Dev&quot;</span> <span class="k">in</span> book, <span class="n">&quot;| &#x27;dev&#x27; in book:&quot;</span>, <span class="n">&quot;dev&quot;</span> <span class="k">in</span> book)
+    print()
+
+    pb.update_number(book, <span class="n">&quot;Dev&quot;</span>, <span class="n">&quot;98450 99999&quot;</span>)
+    print(<span class="n">&quot;Dev&#x27;s new number:&quot;</span>, pb.find(book, <span class="n">&quot;Dev&quot;</span>))
+    pb.rename(book, <span class="n">&quot;Anil&quot;</span>, <span class="n">&quot;Anilkumar&quot;</span>)
+    print(<span class="n">&quot;After rename:&quot;</span>, sorted(book))
+    gone = pb.remove(book, <span class="n">&quot;Bilal&quot;</span>)
+    print(<span class="n">&quot;Removed:&quot;</span>, gone)
+    print(<span class="n">&quot;Removing again gives:&quot;</span>, pb.remove(book, <span class="n">&quot;Bilal&quot;</span>))
+    print()
+
+    print(<span class="n">&quot;Search &#x27;an&#x27;:&quot;</span>, pb.search(book, <span class="n">&quot;an&quot;</span>))
+    print(<span class="n">&quot;By city:&quot;</span>)
+    <span class="k">for</span> city, names <span class="k">in</span> sorted(pb.by_city(book).items()):
+        print(f&quot;  {city:&lt;8}{names}&quot;)
+    print(<span class="n">&quot;Letter counts:&quot;</span>, sorted(pb.letter_counts(book).items()))
+    print()
+
+    print(<span class="n">&quot;Keys:&quot;</span>, <span class="t">list</span>(book.keys()))
+    print(<span class="n">&quot;Numbers:&quot;</span>, <span class="t">list</span>(pb.numbers_only(book).values()))
+    print(<span class="n">&quot;Looping with items():&quot;</span>)
+    <span class="k">for</span> name, details <span class="k">in</span> book.items():
+        print(f&quot;  {name:&lt;10}{details[<span class="n">&#x27;number&#x27;</span>]}&quot;)
+    print()
+
+    other = {<span class="n">&quot;Asha&quot;</span>: {<span class="n">&quot;number&quot;</span>: <span class="n">&quot;00000&quot;</span>, <span class="n">&quot;city&quot;</span>: <span class="n">&quot;Goa&quot;</span>}, <span class="n">&quot;Zoya&quot;</span>: {<span class="n">&quot;number&quot;</span>: <span class="n">&quot;11111&quot;</span>, <span class="n">&quot;city&quot;</span>: <span class="n">&quot;Goa&quot;</span>}}
+    merged = pb.merge(book, other)
+    print(<span class="n">&quot;Merged size:&quot;</span>, len(merged), <span class="n">&quot;| Asha is now in&quot;</span>, merged[<span class="n">&quot;Asha&quot;</span>][<span class="n">&quot;city&quot;</span>])
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+Contacts: 5
+Asha&#x27;s entry: {&#x27;number&#x27;: &#x27;98450 11111&#x27;, &#x27;city&#x27;: &#x27;Pune&#x27;}
+
+find(&#x27;Bilal&#x27;): 98450 22222
+find(&#x27;Zara&#x27;): None
+&#x27;Dev&#x27; in book: True | &#x27;dev&#x27; in book: False
+
+Dev&#x27;s new number: 98450 99999
+After rename: [&#x27;Anilkumar&#x27;, &#x27;Asha&#x27;, &#x27;Bilal&#x27;, &#x27;Chitra&#x27;, &#x27;Dev&#x27;]
+Removed: {&#x27;number&#x27;: &#x27;98450 22222&#x27;, &#x27;city&#x27;: &#x27;Delhi&#x27;}
+Removing again gives: None
+
+Search &#x27;an&#x27;: [&#x27;Anilkumar&#x27;]
+By city:
+  Chennai [&#x27;Dev&#x27;]
+  Pune    [&#x27;Asha&#x27;, &#x27;Chitra&#x27;]
+  Unknown [&#x27;Anilkumar&#x27;]
+Letter counts: [(&#x27;A&#x27;, 2), (&#x27;C&#x27;, 1), (&#x27;D&#x27;, 1)]
+
+Keys: [&#x27;Asha&#x27;, &#x27;Chitra&#x27;, &#x27;Dev&#x27;, &#x27;Anilkumar&#x27;]
+Numbers: [&#x27;98450 11111&#x27;, &#x27;98450 33333&#x27;, &#x27;98450 99999&#x27;, &#x27;98450 55555&#x27;]
+Looping with items():
+  Asha      98450 11111
+  Chitra    98450 33333
+  Dev       98450 99999
+  Anilkumar 98450 55555
+
+Merged size: 5 | Asha is now in Goa
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 18 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Add a contact with a number but no city and print the entry.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">word_counts(text)</code> that counts words ignoring case and punctuation.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Print the contacts in alphabetical order of their cities, and within a city in alphabetical order of names.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">invert(mapping)</code> that swaps keys and values, collecting repeated values into lists.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">most_common(counts)</code> that breaks ties alphabetically.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Save the book to JSON text with <code class="mono">json.dumps</code> and load it back with <code class="mono">json.loads</code>. Write a test that the round trip changes nothing.</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: a missing key, deleting from a dict while looping, and a list used as a key. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">02-core-programming/16-phone-book</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-17.html"><span class="k2">Next</span><span class="v">17 Data Cleaning with Comprehensions</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

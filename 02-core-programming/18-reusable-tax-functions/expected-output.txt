@@ -1,0 +1,30 @@
+Slab tax
+  income   250,000 -> tax       0.00
+  income   500,000 -> tax  10,000.00
+  income   800,000 -> tax  30,000.00
+  income 1,200,000 -> tax  90,000.00
+
+GST
+  default rate (18%): 180.0
+  rate 5%, by position: 50.0
+  rate 12%, by name: 120.0
+  price with GST: 1180.0
+  a bill of 1180 is 1000.0 plus 180.0 GST
+
+Take-home pay
+  gross 900000: 860000.0
+  with a 50000 bonus: 905000.0
+  with 100000 deductions: 770000.0
+
+Any number of arguments
+  total tax of three incomes: 40000.0
+   Asha: age=34, city=Pune
+   Dev: (no details)
+
+Defaults that are safe
+  first bill : ['pen']
+  second bill: ['book']
+  your own   : ['paper', 'ink']
+
+A function that calls itself
+  5! = 120 | 0! = 1

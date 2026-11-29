@@ -1,0 +1,30 @@
+Departments: ['Engineering', 'HR', 'Sales']
+Headcount: 6 | payroll: 435,000
+   Engineering (3 people, payroll 240,000)
+   HR (1 person, payroll 60,000)
+   Sales (2 people, payroll 135,000)
+
+Looking inside Engineering
+   people: 3 | Asha in it? True | Zed in it? False
+   names : ['Asha', 'Bilal', 'Chitra']
+   average salary: 80000.0
+   highest paid  : Asha (developer, 90,000)
+   by role       : {'developer': ['Asha', 'Bilal'], 'tester': ['Chitra']}
+   repr          : Employee('Chitra', 'tester', 70000)
+
+A 10% raise for Engineering costs 24,000 a month more
+   Asha now earns 99,000
+
+Chitra moved to Sales.
+   Same object in the new place? True
+   Engineering: 2 | Sales: 3
+   Company headcount is still 6
+
+Things that are refused:
+   duplicate : Dev is already in Sales
+   not found : Nobody is not in Engineering
+   no such department: no department called Legal
+   transfer clash: Esha is already in HR
+   Esha is still in Sales: True | headcount: 7
+
+An empty department: Legal (0 people, payroll 0) | highest paid: None

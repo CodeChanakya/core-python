@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vehicle Hierarchy | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 03 · Professional Python · Program 26 of 51</p>
+    <h1>Vehicle Hierarchy</h1>
+    <div class="tags">
+      <span class="tag">Intermediate</span>
+      <span class="chip" style="background:#fff">Inheritance</span>
+      <span class="chip" style="background:#fff">super()</span>
+      <span class="chip" style="background:#fff">Overriding</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>A car, a motorcycle and a truck have a lot in common: a brand, a model, a year, a daily rental rate, a way to describe themselves. Writing that three times means fixing every bug three times. <b>Inheritance</b> lets you write the common part once in a parent class, and make each child class say only what is different.</p>
+        <p>This program builds a rental-company vehicle family: <code class="mono">Vehicle</code> at the top; <code class="mono">Car</code>, <code class="mono">Motorcycle</code> and <code class="mono">Truck</code> below it; and <code class="mono">ElectricCar</code> below <code class="mono">Car</code>. Each child reuses what it inherits, changes what it must (<b>overriding</b>) and adds to what it inherits by calling the parent through <code class="mono">super()</code>.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-26.svg"><img src="flows/program-26.svg" alt="Flow of Program 26, Vehicle Hierarchy, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A family recipe book: grandmother writes the base recipe, each child copies it and changes only the spice, and sometimes a grandchild changes it again.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>A subclass inherits attributes and methods; the method resolution order (C3 linearisation) decides which definition wins. super() delegates along that order. Overrides should respect the parent&#x27;s contract (the Liskov substitution principle) so callers need not know the concrete class.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>A child class names its parent</b> (input): class Car(Vehicle): starts with everything Vehicle has.</li><li><b>Set up through the parent</b> (work): super().__init__(...) runs the parent&#x27;s setup before the child adds its own attributes.</li><li><b>Python searches the chain</b> (check): A method is looked for in the object&#x27;s class, then its parent, then its grandparent (the MRO).</li><li><b>Override or extend</b> (store): Same name replaces the parent&#x27;s method; super().method() reuses it and adds to it.</li><li><b>One loop, many behaviours</b> (result): describe_all and total_rental work on any vehicle without checking its class.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">A small fleet, priced and described, with the inheritance chain printed.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/vehicles.py</b><span class="d">Read <code class="mono">Vehicle</code>, then <code class="mono">Car</code>, then <code class="mono">ElectricCar</code> to see how a chain builds up.</span></span></li>
+          <li><span class="badge">3</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">4</span><span><b>tests/test_vehicles.py</b><span class="d">Tests for each class, and for how the classes relate to each other.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/vehicles.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;A rental company&#x27;s vehicles, built with inheritance.&quot;&quot;&quot;</span>
+
+
+<span class="k">class</span> <span class="t">Vehicle</span>:
+    <span class="n">&quot;&quot;&quot;The parent. Everything a vehicle has in common lives here.&quot;&quot;&quot;</span>
+
+    kind = <span class="n">&quot;vehicle&quot;</span>          <span class="c"># class attributes: children replace them with their own values</span>
+    wheels = <span class="n">4</span>
+    daily_rate = <span class="n">1000</span>         <span class="c"># rupees per day</span>
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, brand, model, year):
+        <span class="k">if</span> year &lt; <span class="n">1886</span>:
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;there were no vehicles before 1886&quot;</span>)
+        <span class="k">self</span>.brand = brand
+        <span class="k">self</span>.model = model
+        <span class="k">self</span>.year = year
+
+    <span class="k">def</span> <span class="t">age</span>(<span class="k">self</span>, current_year):
+        <span class="n">&quot;&quot;&quot;Years since it was made.&quot;&quot;&quot;</span>
+        <span class="k">return</span> current_year - <span class="k">self</span>.year
+
+    <span class="k">def</span> <span class="t">rental_cost</span>(<span class="k">self</span>, days):
+        <span class="n">&quot;&quot;&quot;The base price: rate times days. Children override this when their pricing differs.&quot;&quot;&quot;</span>
+        <span class="k">if</span> days &lt; <span class="n">1</span>:
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;rent for at least one day&quot;</span>)
+        <span class="k">return</span> <span class="k">self</span>.daily_rate * days
+
+    <span class="k">def</span> <span class="t">describe</span>(<span class="k">self</span>):
+        <span class="n">&quot;&quot;&quot;One line about the vehicle. Uses self.kind, so each child shows its own kind.&quot;&quot;&quot;</span>
+        <span class="k">return</span> f&quot;{<span class="k">self</span>.year} {<span class="k">self</span>.brand} {<span class="k">self</span>.model} ({<span class="k">self</span>.kind}, {<span class="k">self</span>.wheels} wheels)&quot;
+
+    <span class="k">def</span> <span class="t">__str__</span>(<span class="k">self</span>):
+        <span class="k">return</span> <span class="k">self</span>.describe()
+
+
+<span class="k">class</span> <span class="t">Car</span>(Vehicle):
+    <span class="n">&quot;&quot;&quot;A Car IS A Vehicle. It inherits __init__, age, describe and __str__ without writing them again.&quot;&quot;&quot;</span>
+
+    kind = <span class="n">&quot;car&quot;</span>
+    daily_rate = <span class="n">2000</span>
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, brand, model, year, doors=<span class="n">4</span>):
+        super().__init__(brand, model, year)      <span class="c"># let the parent set up brand, model and year</span>
+        <span class="k">self</span>.doors = doors                        <span class="c"># then add what only cars have</span>
+
+    <span class="k">def</span> <span class="t">rental_cost</span>(<span class="k">self</span>, days):
+        <span class="n">&quot;&quot;&quot;OVERRIDE: the same name, different rule. A week or more earns 10% off.&quot;&quot;&quot;</span>
+        total = super().rental_cost(days)         <span class="c"># reuse the parent&#x27;s checking and base price</span>
+        <span class="k">if</span> days &gt;= <span class="n">7</span>:
+            total = total * <span class="n">90</span> // <span class="n">100</span>
+        <span class="k">return</span> total
+
+    <span class="k">def</span> <span class="t">describe</span>(<span class="k">self</span>):
+        <span class="n">&quot;&quot;&quot;EXTEND: start with the parent&#x27;s text and add to it.&quot;&quot;&quot;</span>
+        <span class="k">return</span> super().describe() + f&quot;, {<span class="k">self</span>.doors} doors&quot;
+
+
+<span class="k">class</span> <span class="t">Motorcycle</span>(Vehicle):
+    kind = <span class="n">&quot;motorcycle&quot;</span>
+    wheels = <span class="n">2</span>
+    daily_rate = <span class="n">800</span>
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, brand, model, year, sidecar=<span class="k">False</span>):
+        super().__init__(brand, model, year)
+        <span class="k">self</span>.sidecar = sidecar
+
+    <span class="k">def</span> <span class="t">rental_cost</span>(<span class="k">self</span>, days):
+        <span class="n">&quot;&quot;&quot;A sidecar adds 200 rupees a day.&quot;&quot;&quot;</span>
+        extra = <span class="n">200</span> * days <span class="k">if</span> <span class="k">self</span>.sidecar <span class="k">else</span> <span class="n">0</span>
+        <span class="k">return</span> super().rental_cost(days) + extra
+
+
+<span class="k">class</span> <span class="t">Truck</span>(Vehicle):
+    kind = <span class="n">&quot;truck&quot;</span>
+    wheels = <span class="n">6</span>
+    daily_rate = <span class="n">5000</span>
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, brand, model, year, capacity_tons):
+        super().__init__(brand, model, year)
+        <span class="k">if</span> capacity_tons &lt;= <span class="n">0</span>:
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;a truck must carry something&quot;</span>)
+        <span class="k">self</span>.capacity_tons = capacity_tons
+
+    <span class="k">def</span> <span class="t">rental_cost</span>(<span class="k">self</span>, days):
+        <span class="n">&quot;&quot;&quot;Heavier trucks cost more: 100 rupees per ton per day on top of the base.&quot;&quot;&quot;</span>
+        <span class="k">return</span> super().rental_cost(days) + <span class="n">100</span> * <span class="k">self</span>.capacity_tons * days
+
+
+<span class="k">class</span> <span class="t">ElectricCar</span>(Car):
+    <span class="n">&quot;&quot;&quot;A child of a child. It inherits from Car, which inherits from Vehicle.&quot;&quot;&quot;</span>
+
+    kind = <span class="n">&quot;electric car&quot;</span>
+    daily_rate = <span class="n">2500</span>
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, brand, model, year, battery_kwh, doors=<span class="n">4</span>):
+        super().__init__(brand, model, year, doors)    <span class="c"># Car.__init__ will call Vehicle.__init__</span>
+        <span class="k">self</span>.battery_kwh = battery_kwh
+
+    <span class="k">def</span> <span class="t">rental_cost</span>(<span class="k">self</span>, days):
+        <span class="n">&quot;&quot;&quot;Charging is included: 150 rupees a day on top of the Car price (and its weekly discount).&quot;&quot;&quot;</span>
+        <span class="k">return</span> super().rental_cost(days) + <span class="n">150</span> * days
+
+    <span class="k">def</span> <span class="t">describe</span>(<span class="k">self</span>):
+        <span class="k">return</span> super().describe() + f&quot;, {<span class="k">self</span>.battery_kwh} kWh&quot;
+
+
+<span class="c"># ----- functions that work on ANY vehicle, whatever its class -----</span>
+
+<span class="k">def</span> <span class="t">describe_all</span>(vehicles):
+    <span class="n">&quot;&quot;&quot;One line each. Each object answers describe() in its own way.&quot;&quot;&quot;</span>
+    <span class="k">return</span> [vehicle.describe() <span class="k">for</span> vehicle <span class="k">in</span> vehicles]
+
+
+<span class="k">def</span> <span class="t">total_rental</span>(vehicles, days):
+    <span class="n">&quot;&quot;&quot;The cost of renting every vehicle for the same number of days.&quot;&quot;&quot;</span>
+    <span class="k">return</span> sum(vehicle.rental_cost(days) <span class="k">for</span> vehicle <span class="k">in</span> vehicles)
+
+
+<span class="k">def</span> <span class="t">count_by_kind</span>(vehicles):
+    <span class="n">&quot;&quot;&quot;{kind: how many}, sorted by kind.&quot;&quot;&quot;</span>
+    counts = {}
+    <span class="k">for</span> vehicle <span class="k">in</span> vehicles:
+        counts[vehicle.kind] = counts.get(vehicle.kind, <span class="n">0</span>) + <span class="n">1</span>
+    <span class="k">return</span> <span class="t">dict</span>(sorted(counts.items()))
+
+
+<span class="k">def</span> <span class="t">cheapest</span>(vehicles, days):
+    <span class="n">&quot;&quot;&quot;The vehicle with the lowest cost for `days`, or None for an empty list. The first wins a tie.&quot;&quot;&quot;</span>
+    best = <span class="k">None</span>
+    <span class="k">for</span> vehicle <span class="k">in</span> vehicles:
+        <span class="k">if</span> best <span class="k">is</span> <span class="k">None</span> <span class="k">or</span> vehicle.rental_cost(days) &lt; best.rental_cost(days):
+            best = vehicle
+    <span class="k">return</span> best</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;A small fleet, priced and described, with the inheritance chain printed.&quot;&quot;&quot;</span>
+<span class="k">from</span> vehicles <span class="k">import</span> (Car, ElectricCar, Motorcycle, Truck, Vehicle, cheapest,
+                      count_by_kind, describe_all, total_rental)
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    fleet = [
+        Car(<span class="n">&quot;Maruti&quot;</span>, <span class="n">&quot;Swift&quot;</span>, <span class="n">2022</span>),
+        Car(<span class="n">&quot;Tata&quot;</span>, <span class="n">&quot;Nexon&quot;</span>, <span class="n">2021</span>, doors=<span class="n">5</span>),
+        Motorcycle(<span class="n">&quot;Royal Enfield&quot;</span>, <span class="n">&quot;Classic&quot;</span>, <span class="n">2020</span>),
+        Motorcycle(<span class="n">&quot;Bajaj&quot;</span>, <span class="n">&quot;Chetak&quot;</span>, <span class="n">2023</span>, sidecar=<span class="k">True</span>),
+        Truck(<span class="n">&quot;Ashok Leyland&quot;</span>, <span class="n">&quot;Boss&quot;</span>, <span class="n">2019</span>, capacity_tons=<span class="n">10</span>),
+        ElectricCar(<span class="n">&quot;Tata&quot;</span>, <span class="n">&quot;Tigor EV&quot;</span>, <span class="n">2024</span>, battery_kwh=<span class="n">26</span>),
+    ]
+
+    print(<span class="n">&quot;The fleet, each described in its own way:&quot;</span>)
+    <span class="k">for</span> line <span class="k">in</span> describe_all(fleet):
+        print(<span class="n">&quot;  &quot;</span>, line)
+    print()
+
+    print(<span class="n">&quot;Rental cost for 3 days and for 7 days:&quot;</span>)
+    <span class="k">for</span> vehicle <span class="k">in</span> fleet:
+        print(f&quot;   {vehicle.model:&lt;10}{vehicle.rental_cost(<span class="n">3</span>):&gt;8,}{vehicle.rental_cost(<span class="n">7</span>):&gt;9,}&quot;)
+    print(<span class="n">&quot;   total for 3 days:&quot;</span>, f&quot;{total_rental(fleet, <span class="n">3</span>):,}&quot;)
+    print(<span class="n">&quot;   cheapest for 3 days:&quot;</span>, cheapest(fleet, <span class="n">3</span>).model)
+    print(<span class="n">&quot;   by kind:&quot;</span>, count_by_kind(fleet))
+    print()
+
+    tigor = fleet[-<span class="n">1</span>]
+    print(<span class="n">&quot;The chain above an ElectricCar:&quot;</span>, <span class="n">&quot; -&gt; &quot;</span>.join(cls.__name__ <span class="k">for</span> cls <span class="k">in</span> <span class="t">type</span>(tigor).__mro__))
+    print(<span class="n">&quot;isinstance(tigor, ElectricCar):&quot;</span>, isinstance(tigor, ElectricCar))
+    print(<span class="n">&quot;isinstance(tigor, Car)        :&quot;</span>, isinstance(tigor, Car))
+    print(<span class="n">&quot;isinstance(tigor, Vehicle)    :&quot;</span>, isinstance(tigor, Vehicle))
+    print(<span class="n">&quot;isinstance(tigor, Truck)      :&quot;</span>, isinstance(tigor, Truck))
+    print(<span class="n">&quot;type(tigor) is Car            :&quot;</span>, <span class="t">type</span>(tigor) <span class="k">is</span> Car, <span class="n">&quot;(type() ignores inheritance)&quot;</span>)
+    print(<span class="n">&quot;issubclass(ElectricCar, Car)  :&quot;</span>, issubclass(ElectricCar, Car))
+    print()
+
+    print(<span class="n">&quot;Who defines what, for the ElectricCar:&quot;</span>)
+    <span class="k">for</span> name <span class="k">in</span> (<span class="n">&quot;age&quot;</span>, <span class="n">&quot;describe&quot;</span>, <span class="n">&quot;rental_cost&quot;</span>, <span class="n">&quot;wheels&quot;</span>, <span class="n">&quot;daily_rate&quot;</span>):
+        owner = next(cls <span class="k">for</span> cls <span class="k">in</span> <span class="t">type</span>(tigor).__mro__ <span class="k">if</span> name <span class="k">in</span> vars(cls))
+        print(f&quot;   {name:&lt;12} comes from {owner.__name__}&quot;)
+    print()
+
+    print(<span class="n">&quot;Plain Vehicle says:&quot;</span>, Vehicle(<span class="n">&quot;Generic&quot;</span>, <span class="n">&quot;Thing&quot;</span>, <span class="n">2000</span>))
+    print(<span class="n">&quot;Class attributes: Vehicle&quot;</span>, Vehicle.daily_rate, <span class="n">&quot;| Car&quot;</span>, Car.daily_rate, <span class="n">&quot;| Truck&quot;</span>, Truck.daily_rate)
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+The fleet, each described in its own way:
+   2022 Maruti Swift (car, 4 wheels), 4 doors
+   2021 Tata Nexon (car, 4 wheels), 5 doors
+   2020 Royal Enfield Classic (motorcycle, 2 wheels)
+   2023 Bajaj Chetak (motorcycle, 2 wheels)
+   2019 Ashok Leyland Boss (truck, 6 wheels)
+   2024 Tata Tigor EV (electric car, 4 wheels), 4 doors, 26 kWh
+
+Rental cost for 3 days and for 7 days:
+   Swift        6,000   12,600
+   Nexon        6,000   12,600
+   Classic      2,400    5,600
+   Chetak       3,000    7,000
+   Boss        18,000   42,000
+   Tigor EV     7,950   16,800
+   total for 3 days: 43,350
+   cheapest for 3 days: Classic
+   by kind: {&#x27;car&#x27;: 2, &#x27;electric car&#x27;: 1, &#x27;motorcycle&#x27;: 2, &#x27;truck&#x27;: 1}
+
+The chain above an ElectricCar: ElectricCar -&gt; Car -&gt; Vehicle -&gt; object
+isinstance(tigor, ElectricCar): True
+isinstance(tigor, Car)        : True
+isinstance(tigor, Vehicle)    : True
+isinstance(tigor, Truck)      : False
+type(tigor) is Car            : False (type() ignores inheritance)
+issubclass(ElectricCar, Car)  : True
+
+Who defines what, for the ElectricCar:
+   age          comes from Vehicle
+   describe     comes from ElectricCar
+   rental_cost  comes from ElectricCar
+   wheels       comes from Vehicle
+   daily_rate   comes from ElectricCar
+
+Plain Vehicle says: 2000 Generic Thing (vehicle, 4 wheels)
+Class attributes: Vehicle 1000 | Car 2000 | Truck 5000
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 29 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Print <code class="mono">ElectricCar.__mro__</code> and say in words what Python does when you call <code class="mono">ev.age(2026)</code>.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">Bicycle(Vehicle)</code> with two wheels, a daily rate of 150 and a <code class="mono">gears</code> attribute.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Add a <code class="mono">Bus(Vehicle)</code> with <code class="mono">seats</code>, and make <code class="mono">rental_cost</code> charge 20 rupees per seat per day. Test it with the fleet functions.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">LuxuryCar(Car)</code> charging 50% more than a normal car, and keeping the weekly discount.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">oldest(vehicles, current_year)</code> returning the oldest vehicle.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Replace <code class="mono">isinstance</code> checks in your own code with polymorphism: give every vehicle a <code class="mono">needs_licence()</code> method instead of testing the class. Why is that better?</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: a child that never calls the parent&#x27;s <code class="mono">__init__</code>, <code class="mono">super</code> without brackets, and an override that changes the method&#x27;s parameters. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">03-professional-python/26-vehicle-hierarchy</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-27.html"><span class="k2">Next</span><span class="v">27 Payment Methods</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

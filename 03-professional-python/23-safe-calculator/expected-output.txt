@@ -1,0 +1,29 @@
+12 + 7          -> 12 + 7 = 19
+10 / 4          -> 10 / 4 = 2.5
+10 // 4         -> 10 // 4 = 2
+2 ** 10         -> 2 ** 10 = 1024
+7 % 3           -> 7 % 3 = 1
+8 / 0           -> cannot calculate: cannot divide by zero
+abc + 1         -> cannot read that: 'abc' is not a number
+5 ^ 2           -> cannot read that: unknown operator '^'
+3 +             -> cannot read that: write it as: number operator number
+sqrt 144        -> sqrt 144 = 12
+sqrt -4         -> cannot calculate: cannot take the square root of a negative number
+2 ** 100000000  -> cannot calculate: the exponent is too large
+10.0 ** 400     -> cannot calculate: the result is too large
+
+The order of events:
+  1 + 1    try > else > finally         ('ok', 2)
+  1 / 0    try > except > finally       ('failed', 'cannot divide by zero')
+
+The family of errors:
+   ParseError -> CalcError -> Exception -> BaseException
+   MathDomainError -> CalcError -> Exception -> BaseException
+   ParseError is a CalcError: True
+
+safe_divide(9, 3): 3.0
+safe_divide(9, 0): None | with a default: 0
+first_number(['x', '', '4.5', '9']): 4.5
+
+The error: cannot divide by zero
+Its cause : ZeroDivisionError - division by zero

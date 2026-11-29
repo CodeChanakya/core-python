@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Marks Analyzer | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 02 · Core Programming · Program 13 of 51</p>
+    <h1>Student Marks Analyzer</h1>
+    <div class="tags">
+      <span class="tag">Beginner</span>
+      <span class="chip" style="background:#fff">Lists</span>
+      <span class="chip" style="background:#fff">Slicing</span>
+      <span class="chip" style="background:#fff">sorted()</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>A teacher has twelve marks and three questions: what is the average, who did best, and who needs help? Ten separate variables would be silly. A list holds the whole class in one value, in order, and lets you ask questions about all of it.</p>
+        <p>The Student Marks Analyzer works on a list of marks and a list of names: totals, average, median, the top three, a ranking, a curve that adds marks without changing the original, and the edits (<code class="mono">append</code>, <code class="mono">insert</code>, <code class="mono">remove</code>, <code class="mono">pop</code>) that change a list in place.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-13.svg"><img src="flows/program-13.svg" alt="Flow of Program 13, Student Marks Analyzer, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A class register on a clipboard: one sheet holds every mark in order, and you can read it, copy it, or write on it.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>A list is a mutable sequence of references. Assignment binds a second name to the same object. Methods that mutate return None by convention. Slices copy shallowly. sorted is stable, which keeps ties in input order.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>Two lists, names and marks</b> (input): Eight students in the same order in both lists.</li><li><b>Read: index, slice, loop</b> (work): marks[0], marks[-1], marks[2:5], and for mark in marks.</li><li><b>Ask about the whole list</b> (check): sum, len, min, max and sorted give a total, an average and a median.</li><li><b>Change in place, or make a copy</b> (store): append, insert, pop and sort change the list. sorted and a comprehension return a new one.</li><li><b>A report of the class</b> (result): Ranking, curve, counts and edits, printed in order.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">One class of eight students, analysed step by step.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/analyzer.py</b><span class="d">Twelve small functions. Note which ones change the list and which return a new one.</span></span></li>
+          <li><span class="badge">3</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">4</span><span><b>tests/test_analyzer.py</b><span class="d">Includes tests that the input list is left alone.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/analyzer.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Working with a list of marks.&quot;&quot;&quot;</span>
+
+
+<span class="k">def</span> <span class="t">total</span>(marks):
+    <span class="n">&quot;&quot;&quot;Add the marks with a loop (the built-in sum does the same).&quot;&quot;&quot;</span>
+    result = <span class="n">0</span>
+    <span class="k">for</span> mark <span class="k">in</span> marks:
+        result += mark
+    <span class="k">return</span> result
+
+
+<span class="k">def</span> <span class="t">average</span>(marks):
+    <span class="n">&quot;&quot;&quot;The mean. An empty list has no average, so say so instead of dividing by zero.&quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="k">not</span> marks:                          <span class="c"># an empty list is falsy</span>
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;no marks to average&quot;</span>)
+    <span class="k">return</span> sum(marks) / len(marks)
+
+
+<span class="k">def</span> <span class="t">median</span>(marks):
+    <span class="n">&quot;&quot;&quot;The middle value of the sorted marks; the mean of the two middle ones for an even count.&quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="k">not</span> marks:
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;no marks&quot;</span>)
+    ordered = sorted(marks)                <span class="c"># sorted() returns a NEW list; marks is untouched</span>
+    middle = len(ordered) // <span class="n">2</span>
+    <span class="k">if</span> len(ordered) % <span class="n">2</span> == <span class="n">1</span>:
+        <span class="k">return</span> ordered[middle]
+    <span class="k">return</span> (ordered[middle - <span class="n">1</span>] + ordered[middle]) / <span class="n">2</span>
+
+
+<span class="k">def</span> <span class="t">best_and_worst</span>(names, marks):
+    <span class="n">&quot;&quot;&quot;Return ((name, mark) of the highest, (name, mark) of the lowest).&quot;&quot;&quot;</span>
+    high = marks.index(max(marks))         <span class="c"># index() finds the first position of a value</span>
+    low = marks.index(min(marks))
+    <span class="k">return</span> (names[high], marks[high]), (names[low], marks[low])
+
+
+<span class="k">def</span> <span class="t">top</span>(marks, count):
+    <span class="n">&quot;&quot;&quot;The `count` highest marks, highest first.&quot;&quot;&quot;</span>
+    <span class="k">return</span> sorted(marks, reverse=<span class="k">True</span>)[:count]      <span class="c"># a slice: the first `count` items</span>
+
+
+<span class="k">def</span> <span class="t">ranking</span>(names, marks):
+    <span class="n">&quot;&quot;&quot;Names with marks, best first. Equal marks keep their original order (the sort is stable).&quot;&quot;&quot;</span>
+    pairs = <span class="t">list</span>(zip(names, marks))
+    pairs.sort(key=<span class="k">lambda</span> pair: pair[<span class="n">1</span>], reverse=<span class="k">True</span>)   <span class="c"># sort() changes this list in place</span>
+    <span class="k">return</span> pairs
+
+
+<span class="k">def</span> <span class="t">above_average</span>(names, marks):
+    <span class="n">&quot;&quot;&quot;Names of students strictly above the class average.&quot;&quot;&quot;</span>
+    mean = average(marks)
+    result = []
+    <span class="k">for</span> name, mark <span class="k">in</span> zip(names, marks):
+        <span class="k">if</span> mark &gt; mean:
+            result.append(name)
+    <span class="k">return</span> result
+
+
+<span class="k">def</span> <span class="t">with_curve</span>(marks, bonus, cap=<span class="n">100</span>):
+    <span class="n">&quot;&quot;&quot;A new list with `bonus` added to each mark, never above `cap`. The original is not changed.&quot;&quot;&quot;</span>
+    curved = []
+    <span class="k">for</span> mark <span class="k">in</span> marks:
+        curved.append(min(mark + bonus, cap))
+    <span class="k">return</span> curved
+
+
+<span class="k">def</span> <span class="t">grade_counts</span>(marks):
+    <span class="n">&quot;&quot;&quot;How many marks fall in each band, as a list of four counts: 90+, 75-89, 40-74, below 40.&quot;&quot;&quot;</span>
+    counts = [<span class="n">0</span>, <span class="n">0</span>, <span class="n">0</span>, <span class="n">0</span>]
+    <span class="k">for</span> mark <span class="k">in</span> marks:
+        <span class="k">if</span> mark &gt;= <span class="n">90</span>:
+            counts[<span class="n">0</span>] += <span class="n">1</span>
+        <span class="k">elif</span> mark &gt;= <span class="n">75</span>:
+            counts[<span class="n">1</span>] += <span class="n">1</span>
+        <span class="k">elif</span> mark &gt;= <span class="n">40</span>:
+            counts[<span class="n">2</span>] += <span class="n">1</span>
+        <span class="k">else</span>:
+            counts[<span class="n">3</span>] += <span class="n">1</span>
+    <span class="k">return</span> counts
+
+
+<span class="k">def</span> <span class="t">add_late_mark</span>(marks, name_list, name, mark):
+    <span class="n">&quot;&quot;&quot;Changes both lists in place: the student goes on the end.&quot;&quot;&quot;</span>
+    name_list.append(name)
+    marks.append(mark)
+
+
+<span class="k">def</span> <span class="t">drop_student</span>(names, marks, name):
+    <span class="n">&quot;&quot;&quot;Remove a student from both lists, in place. Returns the mark that was removed.&quot;&quot;&quot;</span>
+    position = names.index(name)           <span class="c"># raises ValueError if the name is not there</span>
+    names.pop(position)                    <span class="c"># pop(i) removes and returns the item at i</span>
+    <span class="k">return</span> marks.pop(position)
+
+
+<span class="k">def</span> <span class="t">last_three</span>(marks):
+    <span class="n">&quot;&quot;&quot;The last three marks, using a negative slice.&quot;&quot;&quot;</span>
+    <span class="k">return</span> marks[-<span class="n">3</span>:]</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;One class of eight students, analysed step by step.&quot;&quot;&quot;</span>
+<span class="k">import</span> analyzer
+
+NAMES = [<span class="n">&quot;Asha&quot;</span>, <span class="n">&quot;Bilal&quot;</span>, <span class="n">&quot;Chitra&quot;</span>, <span class="n">&quot;Dev&quot;</span>, <span class="n">&quot;Esha&quot;</span>, <span class="n">&quot;Farid&quot;</span>, <span class="n">&quot;Gita&quot;</span>, <span class="n">&quot;Hari&quot;</span>]
+MARKS = [<span class="n">92</span>, <span class="n">75</span>, <span class="n">59</span>, <span class="n">40</span>, <span class="n">39</span>, <span class="n">88</span>, <span class="n">75</span>, <span class="n">67</span>]
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    names = <span class="t">list</span>(NAMES)          <span class="c"># list(...) makes a copy, so the constants stay as they are</span>
+    marks = <span class="t">list</span>(MARKS)
+
+    print(<span class="n">&quot;Marks:&quot;</span>, marks)
+    print(<span class="n">&quot;First and last:&quot;</span>, marks[<span class="n">0</span>], marks[-<span class="n">1</span>])
+    print(<span class="n">&quot;Middle three:&quot;</span>, marks[<span class="n">2</span>:<span class="n">5</span>])
+    print(<span class="n">&quot;Every second mark:&quot;</span>, marks[::<span class="n">2</span>])
+    print(<span class="n">&quot;Reversed:&quot;</span>, marks[::-<span class="n">1</span>])
+    print()
+
+    print(<span class="n">&quot;Total:&quot;</span>, analyzer.total(marks))
+    print(f&quot;Average: {analyzer.average(marks):.2f}&quot;)
+    print(<span class="n">&quot;Median:&quot;</span>, analyzer.median(marks))
+    print(<span class="n">&quot;Top three:&quot;</span>, analyzer.top(marks, <span class="n">3</span>))
+    print(<span class="n">&quot;Original unchanged:&quot;</span>, marks == MARKS)
+    print()
+
+    best, worst = analyzer.best_and_worst(names, marks)
+    print(<span class="n">&quot;Best:&quot;</span>, best)
+    print(<span class="n">&quot;Worst:&quot;</span>, worst)
+    print(<span class="n">&quot;Above average:&quot;</span>, analyzer.above_average(names, marks))
+    print(<span class="n">&quot;Counts (90+, 75-89, 40-74, &lt;40):&quot;</span>, analyzer.grade_counts(marks))
+    print()
+
+    print(<span class="n">&quot;Ranking:&quot;</span>)
+    <span class="k">for</span> place, (name, mark) <span class="k">in</span> enumerate(analyzer.ranking(names, marks), start=<span class="n">1</span>):
+        print(f&quot;  {place}. {name:&lt;7}{mark:&gt;4}&quot;)
+    print()
+
+    print(<span class="n">&quot;With a 5 mark curve:&quot;</span>, analyzer.with_curve(marks, <span class="n">5</span>))
+    print(<span class="n">&quot;Still the same:&quot;</span>, marks == MARKS)
+    print()
+
+    analyzer.add_late_mark(marks, names, <span class="n">&quot;Ishaan&quot;</span>, <span class="n">81</span>)
+    print(<span class="n">&quot;After a late student:&quot;</span>, len(marks), <span class="n">&quot;marks, last three&quot;</span>, analyzer.last_three(marks))
+    removed = analyzer.drop_student(names, marks, <span class="n">&quot;Dev&quot;</span>)
+    print(<span class="n">&quot;Dropped Dev, who had&quot;</span>, removed, <span class="n">&quot;- now&quot;</span>, len(marks), <span class="n">&quot;students&quot;</span>)
+    marks.insert(<span class="n">0</span>, <span class="n">100</span>)
+    print(<span class="n">&quot;insert(0, 100) puts a mark first:&quot;</span>, marks[:<span class="n">3</span>])
+    print(<span class="n">&quot;Is 59 in the list?&quot;</span>, <span class="n">59</span> <span class="k">in</span> marks, <span class="n">&quot;| how many 75s?&quot;</span>, marks.count(<span class="n">75</span>))
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+Marks: [92, 75, 59, 40, 39, 88, 75, 67]
+First and last: 92 67
+Middle three: [59, 40, 39]
+Every second mark: [92, 59, 39, 75]
+Reversed: [67, 75, 88, 39, 40, 59, 75, 92]
+
+Total: 535
+Average: 66.88
+Median: 71.0
+Top three: [92, 88, 75]
+Original unchanged: True
+
+Best: (&#x27;Asha&#x27;, 92)
+Worst: (&#x27;Esha&#x27;, 39)
+Above average: [&#x27;Asha&#x27;, &#x27;Bilal&#x27;, &#x27;Farid&#x27;, &#x27;Gita&#x27;, &#x27;Hari&#x27;]
+Counts (90+, 75-89, 40-74, &lt;40): [1, 3, 3, 1]
+
+Ranking:
+  1. Asha     92
+  2. Farid    88
+  3. Bilal    75
+  4. Gita     75
+  5. Hari     67
+  6. Chitra   59
+  7. Dev      40
+  8. Esha     39
+
+With a 5 mark curve: [97, 80, 64, 45, 44, 93, 80, 72]
+Still the same: True
+
+After a late student: 9 marks, last three [75, 67, 81]
+Dropped Dev, who had 40 - now 8 students
+insert(0, 100) puts a mark first: [100, 92, 75]
+Is 59 in the list? True | how many 75s? 2
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 17 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Print the marks of the last three students using a negative slice, and the marks at even positions using a step.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">second_highest(marks)</code> that ignores repeated marks and gives <code class="mono">None</code> if there is no second one.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">remove_all(marks, value)</code> returning a new list without that value. Do not remove from a list while looping over it.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Add <code class="mono">percent_passed(marks, pass_mark=40)</code> and a test for an empty list.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">moving_average(marks, window)</code>: the average of each run of <code class="mono">window</code> marks.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Write <code class="mono">histogram(marks)</code> that returns lines such as <code class="mono">90-99: ***</code>, one per ten-mark band.</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: an index past the end, two names for one list, and <code class="mono">sort()</code> assigned back to the list. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">02-core-programming/13-student-marks-analyzer</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-14.html"><span class="k2">Next</span><span class="v">14 Coordinate Planner</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

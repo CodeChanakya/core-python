@@ -1,0 +1,23 @@
+Monday had 7 visits.
+But only 4 different people.
+
+Monday:                     ['asha', 'bilal', 'chitra', 'dev']
+Tuesday:                    ['asha', 'dev', 'esha', 'farid']
+Wednesday:                  ['asha', 'bilal', 'dev', 'gita']
+
+Mon and Tue (&):            ['asha', 'dev']
+New on Tuesday (-):         ['esha', 'farid']
+Lost after Monday (-):      ['bilal', 'chitra']
+Either day (|):             ['asha', 'bilal', 'chitra', 'dev', 'esha', 'farid']
+One day only (^):           ['bilal', 'chitra', 'esha', 'farid']
+
+Ever seen:                  ['asha', 'bilal', 'chitra', 'dev', 'esha', 'farid', 'gita']
+Came every day:             ['asha', 'dev']
+Came exactly once:          ['chitra', 'esha', 'farid', 'gita']
+Is asha a regular? True
+Is bilal a regular? False
+Did the whole team come on Wednesday? True
+
+Adding zoya twice leaves 1 item.
+discard of a missing item: fine
+An empty set is written set(), not {}: dict set

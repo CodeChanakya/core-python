@@ -1,0 +1,18 @@
+1. Reading a global: 100
+2. Changing a global with `global`: 1 2
+   the module-level value is now 2
+3. Shadowing: (5, 100) -> local 5, global still 100
+4. A local name does not survive: 42 then NameError: name 'secret' is not defined
+
+5. Two counters, each with its own memory:
+    [1, 2, 3] [11, 12]
+6. A closure remembers its factor: 14 21
+7. A limiter: 1 0 then RuntimeError: limit reached
+8. A shared list: ['[app] start', '[app] work']
+
+9. The loop trap, wrong: [2, 2, 2]
+   the loop trap, fixed: [0, 1, 2]
+10. LEGB in one function: ('enclosing', 100, 3)
+    shadowing a built-in: not a function now | len still works: 3
+
+What a closure holds: 3 (the count of the first counter)

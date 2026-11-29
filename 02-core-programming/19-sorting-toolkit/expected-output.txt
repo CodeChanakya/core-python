@@ -1,0 +1,23 @@
+As entered:         ['Asha', 'bilal', 'Chitra', 'Dev', 'esha', 'Farid']
+By name (default):  ['Asha', 'Chitra', 'Dev', 'Farid', 'bilal', 'esha']
+By name, no case:   ['Asha', 'bilal', 'Chitra', 'Dev', 'esha', 'Farid']
+By age:             ['Chitra', 'Asha', 'esha', 'Dev', 'bilal', 'Farid']
+By marks, high first: ['Asha', 'Chitra', 'Farid', 'bilal', 'esha', 'Dev']
+Marks, then name:   ['Asha', 'Chitra', 'Farid', 'bilal', 'esha', 'Dev']
+Original unchanged: True
+
+Sort with itemgetter: ['Chitra', 'Asha', 'esha', 'Dev', 'bilal', 'Farid']
+Top three by marks: [('Asha', 92), ('Chitra', 92), ('Farid', 88)]
+
+Plain sort:         ['Apple', 'Cherry', 'banana', 'fig', 'kiwi', 'pear']
+Ignoring case:      ['Apple', 'banana', 'Cherry', 'fig', 'kiwi', 'pear']
+Length, then alpha: ['fig', 'kiwi', 'pear', 'Apple', 'Cherry', 'banana']
+
+A lambda is a function with no name: 42
+Apply three functions to 'Python': [6, 'PYTHON', 'nohtyP']
+compose(strip, upper)('  hi  '): 'HI'
+Squares of evens in 1..10: [4, 16, 36, 64, 100]
+Product of 1..5: 120
+
+bubble_sort [5, 2, 9, 1, 7, 3] -> [1, 2, 3, 5, 7, 9]
+with a key (descending by negating): [9, 7, 5, 3, 2, 1]

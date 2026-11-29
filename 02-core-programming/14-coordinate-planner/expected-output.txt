@@ -1,0 +1,23 @@
+Point: (3, 4) -> x is 3 and y is 4
+Type: tuple | length: 2
+Distance to the origin: 5.0
+Manhattan distance: 7
+Midpoint of the origin and (3, 4): (1.5, 2.0)
+Moved by (2, -1): (5, 3) | original: (3, 4)
+Axes swapped: (4, 3)
+
+Stops:
+  Library  at (3, 4)
+  Market   at (6, 8)
+  Station  at (1, 1)
+  Park     at (10, 2)
+Nearest to the origin: Station
+Walking all four in order: 27.66
+A Stop is still a tuple: Stop(name='Library', x=3, y=4) | first item: Library
+
+Bounding box: ((1, 1), (10, 8))
+First stop: Library | others: ['Market', 'Station', 'Park']
+Visits: [((1, 1), 2), ((2, 2), 1)]
+
+Swapped without a temporary variable: 2 1
+A one-item tuple needs a comma: (5,) | without it: int

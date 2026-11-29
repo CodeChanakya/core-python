@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reusable Tax Functions | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 02 · Core Programming · Program 18 of 51</p>
+    <h1>Reusable Tax Functions</h1>
+    <div class="tags">
+      <span class="tag">Intermediate</span>
+      <span class="chip" style="background:#fff">def / return</span>
+      <span class="chip" style="background:#fff">Defaults</span>
+      <span class="chip" style="background:#fff">*args / **kwargs</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>Tax, GST and take-home pay are calculated the same way for every customer. Copying the same twelve lines for each one is how a bug gets fixed in one place and left alive in three others. A function gives a piece of logic a name, takes its inputs as parameters and hands back an answer, so you write it once and call it as often as you like.</p>
+        <p>The Reusable Tax Functions program builds a small toolbox: income tax by slab, GST on a price, a bill split into base and tax, take-home pay with optional extras, and a few helpers that show how parameters work. The slab rates are made up for teaching and are <b>not</b> current tax law.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-18.svg"><img src="flows/program-18.svg" alt="Flow of Program 18, Reusable Tax Functions, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A vending machine: put in what it asks for, it does one job the same way every time, and a single item drops out.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>Parameters are local names bound to the arguments. Defaults are evaluated once at definition time. *args collects extras into a tuple, **kwargs into a dict, and a bare * makes later parameters keyword-only. Recursion needs a base case.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>Arguments for the parameters</b> (input): Positional, named, defaulted, or a variable number of them.</li><li><b>Match arguments to parameters</b> (check): Python fills required ones first, then defaults, and refuses a missing or surplus one.</li><li><b>Run the body</b> (work): slab_tax walks the slabs from lowest to highest, taxing each slice at its own rate.</li><li><b>Defaults made once</b> (store): A default value is created when def runs, so use None for anything mutable.</li><li><b>return hands back one value</b> (result): A number, a tuple or a string. No return means None.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Calls every function with simple numbers you can check by hand.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/tax.py</b><span class="d">Read <code class="mono">slab_tax</code> first, then <code class="mono">net_pay</code>, then the three <code class="mono">*args</code> / <code class="mono">**kwargs</code> helpers.</span></span></li>
+          <li><span class="badge">3</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">4</span><span><b>tests/test_tax.py</b><span class="d">Values worked out by hand, plus checks on defaults and keyword-only parameters.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/tax.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;A small toolbox of tax and pay functions. The rates are for teaching only, not real tax law.&quot;&quot;&quot;</span>
+
+<span class="c"># (upper limit of the slab, rate in percent). The last slab has no upper limit.</span>
+SLABS = [
+    (<span class="n">300_000</span>, <span class="n">0</span>),
+    (<span class="n">700_000</span>, <span class="n">5</span>),
+    (<span class="n">1_000_000</span>, <span class="n">10</span>),
+    (<span class="t">float</span>(<span class="n">&quot;inf&quot;</span>), <span class="n">20</span>),
+]
+
+
+<span class="k">def</span> <span class="t">slab_tax</span>(income, slabs=SLABS):
+    <span class="n">&quot;&quot;&quot;Income tax by slab: each part of the income is taxed at the rate of its own slab.&quot;&quot;&quot;</span>
+    <span class="k">if</span> income &lt; <span class="n">0</span>:
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;income cannot be negative&quot;</span>)
+    tax = <span class="n">0.0</span>
+    lower = <span class="n">0</span>
+    <span class="k">for</span> upper, rate <span class="k">in</span> slabs:
+        <span class="k">if</span> income &lt;= lower:
+            <span class="k">break</span>
+        taxable_here = min(income, upper) - lower
+        tax += taxable_here * rate / <span class="n">100</span>
+        lower = upper
+    <span class="k">return</span> round(tax, <span class="n">2</span>)
+
+
+<span class="k">def</span> <span class="t">gst_amount</span>(price, rate=<span class="n">18</span>):
+    <span class="n">&quot;&quot;&quot;The GST on a price. `rate=18` is a default: callers may leave it out.&quot;&quot;&quot;</span>
+    <span class="k">return</span> round(price * rate / <span class="n">100</span>, <span class="n">2</span>)
+
+
+<span class="k">def</span> <span class="t">price_with_gst</span>(price, rate=<span class="n">18</span>):
+    <span class="n">&quot;&quot;&quot;The price plus its GST.&quot;&quot;&quot;</span>
+    <span class="k">return</span> round(price + gst_amount(price, rate), <span class="n">2</span>)
+
+
+<span class="k">def</span> <span class="t">split_gst</span>(total, rate=<span class="n">18</span>):
+    <span class="n">&quot;&quot;&quot;A bill that already includes GST, split back into (base price, GST). Returns a tuple.&quot;&quot;&quot;</span>
+    base = round(total * <span class="n">100</span> / (<span class="n">100</span> + rate), <span class="n">2</span>)
+    <span class="k">return</span> base, round(total - base, <span class="n">2</span>)
+
+
+<span class="k">def</span> <span class="t">net_pay</span>(gross, *, bonus=<span class="n">0</span>, deductions=<span class="n">0</span>):
+    <span class="n">&quot;&quot;&quot;Take-home pay after tax. The * means bonus and deductions MUST be named when you call:
+    net_pay(900000, bonus=50000) is accepted, net_pay(900000, 50000) is not.&quot;&quot;&quot;</span>
+    taxable = gross + bonus - deductions
+    <span class="k">return</span> round(taxable - slab_tax(taxable), <span class="n">2</span>)
+
+
+<span class="k">def</span> <span class="t">total_tax</span>(*incomes):
+    <span class="n">&quot;&quot;&quot;Any number of incomes: *incomes collects them into a tuple.&quot;&quot;&quot;</span>
+    <span class="k">return</span> round(sum(slab_tax(income) <span class="k">for</span> income <span class="k">in</span> incomes), <span class="n">2</span>)
+
+
+<span class="k">def</span> <span class="t">describe</span>(name, **details):
+    <span class="n">&quot;&quot;&quot;Any number of name=value extras: **details collects them into a dict.&quot;&quot;&quot;</span>
+    parts = [f&quot;{key}={details[key]}&quot; <span class="k">for</span> key <span class="k">in</span> sorted(details)]
+    <span class="k">return</span> f&quot;{name}: &quot; + <span class="n">&quot;, &quot;</span>.join(parts) <span class="k">if</span> parts <span class="k">else</span> f&quot;{name}: (no details)&quot;
+
+
+<span class="k">def</span> <span class="t">add_to_bill</span>(item, bill=<span class="k">None</span>):
+    <span class="n">&quot;&quot;&quot;Add an item to a bill. The default is None, never [], because a default list would be shared by every call.&quot;&quot;&quot;</span>
+    <span class="k">if</span> bill <span class="k">is</span> <span class="k">None</span>:
+        bill = []
+    bill.append(item)
+    <span class="k">return</span> bill
+
+
+<span class="k">def</span> <span class="t">factorial</span>(n):
+    <span class="n">&quot;&quot;&quot;n! written as a function that calls itself. Every recursive function needs a way to stop.&quot;&quot;&quot;</span>
+    <span class="k">if</span> n &lt; <span class="n">0</span>:
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;factorial is not defined for negative numbers&quot;</span>)
+    <span class="k">if</span> n &lt;= <span class="n">1</span>:
+        <span class="k">return</span> <span class="n">1</span>
+    <span class="k">return</span> n * factorial(n - <span class="n">1</span>)</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Calls every function with numbers you can check by hand.&quot;&quot;&quot;</span>
+<span class="k">import</span> tax
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    print(<span class="n">&quot;Slab tax&quot;</span>)
+    <span class="k">for</span> income <span class="k">in</span> (<span class="n">250_000</span>, <span class="n">500_000</span>, <span class="n">800_000</span>, <span class="n">1_200_000</span>):
+        print(f&quot;  income {income:&gt;9,} -&gt; tax {tax.slab_tax(income):&gt;10,.2f}&quot;)
+    print()
+
+    print(<span class="n">&quot;GST&quot;</span>)
+    print(<span class="n">&quot;  default rate (18%):&quot;</span>, tax.gst_amount(<span class="n">1000</span>))
+    print(<span class="n">&quot;  rate 5%, by position:&quot;</span>, tax.gst_amount(<span class="n">1000</span>, <span class="n">5</span>))
+    print(<span class="n">&quot;  rate 12%, by name:&quot;</span>, tax.gst_amount(price=<span class="n">1000</span>, rate=<span class="n">12</span>))
+    print(<span class="n">&quot;  price with GST:&quot;</span>, tax.price_with_gst(<span class="n">1000</span>))
+    base, gst = tax.split_gst(<span class="n">1180</span>)
+    print(f&quot;  a bill of 1180 is {base} plus {gst} GST&quot;)
+    print()
+
+    print(<span class="n">&quot;Take-home pay&quot;</span>)
+    print(<span class="n">&quot;  gross 900000:&quot;</span>, tax.net_pay(<span class="n">900_000</span>))
+    print(<span class="n">&quot;  with a 50000 bonus:&quot;</span>, tax.net_pay(<span class="n">900_000</span>, bonus=<span class="n">50_000</span>))
+    print(<span class="n">&quot;  with 100000 deductions:&quot;</span>, tax.net_pay(<span class="n">900_000</span>, deductions=<span class="n">100_000</span>))
+    print()
+
+    print(<span class="n">&quot;Any number of arguments&quot;</span>)
+    print(<span class="n">&quot;  total tax of three incomes:&quot;</span>, tax.total_tax(<span class="n">250_000</span>, <span class="n">500_000</span>, <span class="n">800_000</span>))
+    print(<span class="n">&quot;  &quot;</span>, tax.describe(<span class="n">&quot;Asha&quot;</span>, city=<span class="n">&quot;Pune&quot;</span>, age=<span class="n">34</span>))
+    print(<span class="n">&quot;  &quot;</span>, tax.describe(<span class="n">&quot;Dev&quot;</span>))
+    print()
+
+    print(<span class="n">&quot;Defaults that are safe&quot;</span>)
+    print(<span class="n">&quot;  first bill :&quot;</span>, tax.add_to_bill(<span class="n">&quot;pen&quot;</span>))
+    print(<span class="n">&quot;  second bill:&quot;</span>, tax.add_to_bill(<span class="n">&quot;book&quot;</span>))
+    print(<span class="n">&quot;  your own   :&quot;</span>, tax.add_to_bill(<span class="n">&quot;ink&quot;</span>, [<span class="n">&quot;paper&quot;</span>]))
+    print()
+
+    print(<span class="n">&quot;A function that calls itself&quot;</span>)
+    print(<span class="n">&quot;  5! =&quot;</span>, tax.factorial(<span class="n">5</span>), <span class="n">&quot;| 0! =&quot;</span>, tax.factorial(<span class="n">0</span>))
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+Slab tax
+  income   250,000 -&gt; tax       0.00
+  income   500,000 -&gt; tax  10,000.00
+  income   800,000 -&gt; tax  30,000.00
+  income 1,200,000 -&gt; tax  90,000.00
+
+GST
+  default rate (18%): 180.0
+  rate 5%, by position: 50.0
+  rate 12%, by name: 120.0
+  price with GST: 1180.0
+  a bill of 1180 is 1000.0 plus 180.0 GST
+
+Take-home pay
+  gross 900000: 860000.0
+  with a 50000 bonus: 905000.0
+  with 100000 deductions: 770000.0
+
+Any number of arguments
+  total tax of three incomes: 40000.0
+   Asha: age=34, city=Pune
+   Dev: (no details)
+
+Defaults that are safe
+  first bill : [&#x27;pen&#x27;]
+  second bill: [&#x27;book&#x27;]
+  your own   : [&#x27;paper&#x27;, &#x27;ink&#x27;]
+
+A function that calls itself
+  5! = 120 | 0! = 1
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 24 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Call <code class="mono">gst_amount</code> three ways: position only, name only, and mixed. Predict each answer first.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">discount(price, percent=10, *, minimum=0)</code>.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Change <code class="mono">SLABS</code> to your own three slabs and work out one answer by hand before running it.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">average_of(*numbers)</code> that raises <code class="mono">ValueError</code> for no numbers.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Write <code class="mono">power(base, exponent)</code> that calls itself, with a stop condition for 0 and support for negative exponents.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Write a test that fails if someone changes <code class="mono">add_to_bill</code> back to <code class="mono">bill=[]</code>.</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: a missing argument, a list used as a default value, and a function that forgot <code class="mono">return</code>. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">02-core-programming/18-reusable-tax-functions</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-19.html"><span class="k2">Next</span><span class="v">19 Sorting Toolkit</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

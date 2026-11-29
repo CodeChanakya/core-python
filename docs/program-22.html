@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expense File Manager | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 03 · Professional Python · Program 22 of 51</p>
+    <h1>Expense File Manager</h1>
+    <div class="tags">
+      <span class="tag">Intermediate</span>
+      <span class="chip" style="background:#fff">open / with</span>
+      <span class="chip" style="background:#fff">csv &amp; json</span>
+      <span class="chip" style="background:#fff">pathlib</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>Variables vanish when a program ends. A file does not. To keep a list of expenses from one run to the next, the program has to write it to a file and read it back, and files bring their own problems: the file may not exist, a line may be half-written, a number may be typed as &quot;twelve&quot;, and a program that opens a file and forgets to close it can lose data.</p>
+        <p>The Expense File Manager saves expenses to a CSV file, appends new ones, reads them back while reporting the bad lines instead of crashing, totals them by category and month, and writes a JSON summary. Everything happens in a temporary folder, so running the program or its tests never touches your own files.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-22.svg"><img src="flows/program-22.svg" alt="Flow of Program 22, Expense File Manager, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A shoebox of receipts: open the box, write or read one receipt at a time, and always close the lid so nothing falls out.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>open returns a file object with a position; with closes it even after an error. csv needs newline=&quot;&quot; to handle line endings and quoted commas. pathlib.Path joins paths portably. tempfile gives isolated storage for tests, and encoding is always stated explicitly.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>An expense and a path</b> (input): make_expense checks the date, the category and the amount first.</li><li><b>Open with a mode</b> (work): &quot;w&quot; replaces, &quot;a&quot; adds to the end, &quot;r&quot; reads. with closes the file for you.</li><li><b>Read line by line, survive bad lines</b> (check): A bad date or amount is reported with its line number instead of stopping the program.</li><li><b>Summarise as JSON</b> (store): Totals per category and per month, saved with sorted keys so the file is the same every time.</li><li><b>Files that outlive the program</b> (result): main.py works in a temporary folder that is removed afterwards.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Builds a small expenses file in a temporary folder and shows what is inside.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/expenses.py</b><span class="d">Read <code class="mono">make_expense</code>, <code class="mono">write_expenses</code>, then <code class="mono">read_expenses</code>.</span></span></li>
+          <li><span class="badge">3</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">4</span><span><b>tests/test_expenses.py</b><span class="d">Every test makes its own temporary folder.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/expenses.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Saving and loading expenses as CSV, and a summary as JSON.&quot;&quot;&quot;</span>
+<span class="k">import</span> csv
+<span class="k">import</span> json
+<span class="k">from</span> datetime <span class="k">import</span> date
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+FIELDS = [<span class="n">&quot;date&quot;</span>, <span class="n">&quot;category&quot;</span>, <span class="n">&quot;amount&quot;</span>, <span class="n">&quot;note&quot;</span>]
+
+
+<span class="k">def</span> <span class="t">make_expense</span>(day, category, amount, note=<span class="n">&quot;&quot;</span>):
+    <span class="n">&quot;&quot;&quot;Check the pieces and return one expense as a dict. The date is written as YYYY-MM-DD.&quot;&quot;&quot;</span>
+    date.fromisoformat(day)                       <span class="c"># raises ValueError for a bad date</span>
+    <span class="k">if</span> <span class="k">not</span> category.strip():
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;category cannot be empty&quot;</span>)
+    <span class="k">if</span> amount &lt;= <span class="n">0</span>:
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;amount must be more than zero&quot;</span>)
+    <span class="k">return</span> {<span class="n">&quot;date&quot;</span>: day, <span class="n">&quot;category&quot;</span>: category.strip().lower(), <span class="n">&quot;amount&quot;</span>: round(amount, <span class="n">2</span>), <span class="n">&quot;note&quot;</span>: note}
+
+
+<span class="k">def</span> <span class="t">write_expenses</span>(path, expenses):
+    <span class="n">&quot;&quot;&quot;Write a whole file: a header line, then one line per expense. &#x27;w&#x27; replaces whatever was there.&quot;&quot;&quot;</span>
+    <span class="k">with</span> open(path, <span class="n">&quot;w&quot;</span>, newline=<span class="n">&quot;&quot;</span>, encoding=<span class="n">&quot;utf-8&quot;</span>) <span class="k">as</span> file:   <span class="c"># `with` closes the file for us</span>
+        writer = csv.DictWriter(file, fieldnames=FIELDS)
+        writer.writeheader()
+        writer.writerows(expenses)
+
+
+<span class="k">def</span> <span class="t">append_expense</span>(path, expense):
+    <span class="n">&quot;&quot;&quot;Add one expense to the end. The header is written only when the file is new or empty.&quot;&quot;&quot;</span>
+    path = Path(path)
+    is_new = <span class="k">not</span> path.exists() <span class="k">or</span> path.stat().st_size == <span class="n">0</span>
+    <span class="k">with</span> open(path, <span class="n">&quot;a&quot;</span>, newline=<span class="n">&quot;&quot;</span>, encoding=<span class="n">&quot;utf-8&quot;</span>) <span class="k">as</span> file:   <span class="c"># &#x27;a&#x27; keeps what is there</span>
+        writer = csv.DictWriter(file, fieldnames=FIELDS)
+        <span class="k">if</span> is_new:
+            writer.writeheader()
+        writer.writerow(expense)
+
+
+<span class="k">def</span> <span class="t">read_expenses</span>(path):
+    <span class="n">&quot;&quot;&quot;Read a file. Returns (good expenses, list of problems). A bad line is reported, not fatal.
+    A file that does not exist raises FileNotFoundError: the caller decides what that means.&quot;&quot;&quot;</span>
+    good, problems = [], []
+    <span class="k">with</span> open(path, newline=<span class="n">&quot;&quot;</span>, encoding=<span class="n">&quot;utf-8&quot;</span>) <span class="k">as</span> file:
+        reader = csv.DictReader(file)
+        <span class="k">for</span> line_number, row <span class="k">in</span> enumerate(reader, start=<span class="n">2</span>):      <span class="c"># line 1 is the header</span>
+            <span class="k">try</span>:
+                good.append(make_expense(row[<span class="n">&quot;date&quot;</span>], row[<span class="n">&quot;category&quot;</span>], <span class="t">float</span>(row[<span class="n">&quot;amount&quot;</span>]), row[<span class="n">&quot;note&quot;</span>] <span class="k">or</span> <span class="n">&quot;&quot;</span>))
+            <span class="k">except</span> (<span class="t">ValueError</span>, <span class="t">TypeError</span>, <span class="t">KeyError</span>) <span class="k">as</span> error:
+                problems.append(f&quot;line {line_number}: {error}&quot;)
+    <span class="k">return</span> good, problems
+
+
+<span class="k">def</span> <span class="t">read_or_empty</span>(path):
+    <span class="n">&quot;&quot;&quot;Like read_expenses, but a missing file counts as &#x27;no expenses yet&#x27;.&quot;&quot;&quot;</span>
+    <span class="k">try</span>:
+        <span class="k">return</span> read_expenses(path)
+    <span class="k">except</span> <span class="t">FileNotFoundError</span>:
+        <span class="k">return</span> [], []
+
+
+<span class="k">def</span> <span class="t">totals_by_category</span>(expenses):
+    <span class="n">&quot;&quot;&quot;{category: total}, in alphabetical order of category.&quot;&quot;&quot;</span>
+    totals = {}
+    <span class="k">for</span> expense <span class="k">in</span> expenses:
+        totals[expense[<span class="n">&quot;category&quot;</span>]] = round(totals.get(expense[<span class="n">&quot;category&quot;</span>], <span class="n">0</span>) + expense[<span class="n">&quot;amount&quot;</span>], <span class="n">2</span>)
+    <span class="k">return</span> <span class="t">dict</span>(sorted(totals.items()))
+
+
+<span class="k">def</span> <span class="t">month_total</span>(expenses, month):
+    <span class="n">&quot;&quot;&quot;The total for a month written &#x27;YYYY-MM&#x27;.&quot;&quot;&quot;</span>
+    <span class="k">return</span> round(sum(e[<span class="n">&quot;amount&quot;</span>] <span class="k">for</span> e <span class="k">in</span> expenses <span class="k">if</span> e[<span class="n">&quot;date&quot;</span>].startswith(month)), <span class="n">2</span>)
+
+
+<span class="k">def</span> <span class="t">save_summary</span>(path, expenses):
+    <span class="n">&quot;&quot;&quot;Write a JSON summary. sort_keys and indent make the file the same every time.&quot;&quot;&quot;</span>
+    summary = {<span class="n">&quot;count&quot;</span>: len(expenses), <span class="n">&quot;total&quot;</span>: round(sum(e[<span class="n">&quot;amount&quot;</span>] <span class="k">for</span> e <span class="k">in</span> expenses), <span class="n">2</span>),
+               <span class="n">&quot;by_category&quot;</span>: totals_by_category(expenses)}
+    Path(path).write_text(json.dumps(summary, indent=<span class="n">2</span>, sort_keys=<span class="k">True</span>) + <span class="n">&quot;\n&quot;</span>, encoding=<span class="n">&quot;utf-8&quot;</span>)
+    <span class="k">return</span> summary
+
+
+<span class="k">def</span> <span class="t">load_summary</span>(path):
+    <span class="n">&quot;&quot;&quot;Read the JSON summary back.&quot;&quot;&quot;</span>
+    <span class="k">return</span> json.loads(Path(path).read_text(encoding=<span class="n">&quot;utf-8&quot;</span>))
+
+
+<span class="k">def</span> <span class="t">count_lines</span>(path):
+    <span class="n">&quot;&quot;&quot;How many lines a text file has. Looping over the file reads one line at a time.&quot;&quot;&quot;</span>
+    <span class="k">with</span> open(path, encoding=<span class="n">&quot;utf-8&quot;</span>) <span class="k">as</span> file:
+        <span class="k">return</span> sum(<span class="n">1</span> <span class="k">for</span> _ <span class="k">in</span> file)</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Builds a small expenses file in a temporary folder and shows what is inside.&quot;&quot;&quot;</span>
+<span class="k">import</span> tempfile
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+<span class="k">import</span> expenses <span class="k">as</span> ex
+
+
+<span class="k">def</span> <span class="t">show_file</span>(path):
+    print(f&quot;--- {Path(path).name}&quot;)
+    print(Path(path).read_text(encoding=<span class="n">&quot;utf-8&quot;</span>).rstrip())
+    print()
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    <span class="k">with</span> tempfile.TemporaryDirectory() <span class="k">as</span> folder:       <span class="c"># the folder and its files vanish at the end</span>
+        csv_path = Path(folder) / <span class="n">&quot;expenses.csv&quot;</span>        <span class="c"># `/` joins path pieces on every operating system</span>
+
+        print(<span class="n">&quot;Does the file exist yet?&quot;</span>, csv_path.exists())
+        print(<span class="n">&quot;read_or_empty on a missing file:&quot;</span>, ex.read_or_empty(csv_path))
+        print()
+
+        first = [ex.make_expense(<span class="n">&quot;2026-03-02&quot;</span>, <span class="n">&quot;Food&quot;</span>, <span class="n">250.5</span>, <span class="n">&quot;lunch&quot;</span>),
+                 ex.make_expense(<span class="n">&quot;2026-03-05&quot;</span>, <span class="n">&quot;Travel&quot;</span>, <span class="n">1200</span>, <span class="n">&quot;train&quot;</span>),
+                 ex.make_expense(<span class="n">&quot;2026-03-09&quot;</span>, <span class="n">&quot;Food&quot;</span>, <span class="n">99.99</span>, <span class="n">&quot;snacks&quot;</span>)]
+        ex.write_expenses(csv_path, first)
+        ex.append_expense(csv_path, ex.make_expense(<span class="n">&quot;2026-04-01&quot;</span>, <span class="n">&quot;Rent&quot;</span>, <span class="n">15000</span>, <span class="n">&quot;April, paid early&quot;</span>))
+        show_file(csv_path)
+
+        <span class="c"># Simulate a file that someone edited by hand and broke.</span>
+        <span class="k">with</span> open(csv_path, <span class="n">&quot;a&quot;</span>, encoding=<span class="n">&quot;utf-8&quot;</span>) <span class="k">as</span> file:
+            file.write(<span class="n">&quot;2026-04-31,food,10,no such day\n&quot;</span>)
+            file.write(<span class="n">&quot;2026-04-02,food,twelve,not a number\n&quot;</span>)
+            file.write(<span class="n">&quot;2026-04-03,,40,no category\n&quot;</span>)
+
+        good, problems = ex.read_expenses(csv_path)
+        print(<span class="n">&quot;Read&quot;</span>, len(good), <span class="n">&quot;good lines and&quot;</span>, len(problems), <span class="n">&quot;problems:&quot;</span>)
+        <span class="k">for</span> problem <span class="k">in</span> problems:
+            print(<span class="n">&quot;  &quot;</span>, problem)
+        print(<span class="n">&quot;Lines in the file, header included:&quot;</span>, ex.count_lines(csv_path))
+        print()
+
+        print(<span class="n">&quot;Totals by category:&quot;</span>, ex.totals_by_category(good))
+        print(<span class="n">&quot;March total:&quot;</span>, ex.month_total(good, <span class="n">&quot;2026-03&quot;</span>))
+        print(<span class="n">&quot;April total:&quot;</span>, ex.month_total(good, <span class="n">&quot;2026-04&quot;</span>))
+        print()
+
+        json_path = Path(folder) / <span class="n">&quot;summary.json&quot;</span>
+        ex.save_summary(json_path, good)
+        show_file(json_path)
+        print(<span class="n">&quot;Round trip equal:&quot;</span>, ex.load_summary(json_path) == {<span class="n">&quot;count&quot;</span>: <span class="n">4</span>, <span class="n">&quot;total&quot;</span>: <span class="n">16550.49</span>,
+                                                                 <span class="n">&quot;by_category&quot;</span>: ex.totals_by_category(good)})
+
+        print(<span class="n">&quot;Files in the folder:&quot;</span>, sorted(p.name <span class="k">for</span> p <span class="k">in</span> Path(folder).iterdir()))
+    print(<span class="n">&quot;After the with block the folder exists:&quot;</span>, Path(folder).exists())
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+Does the file exist yet? False
+read_or_empty on a missing file: ([], [])
+
+--- expenses.csv
+date,category,amount,note
+2026-03-02,food,250.5,lunch
+2026-03-05,travel,1200,train
+2026-03-09,food,99.99,snacks
+2026-04-01,rent,15000,&quot;April, paid early&quot;
+
+Read 4 good lines and 3 problems:
+   line 6: day is out of range for month
+   line 7: could not convert string to float: &#x27;twelve&#x27;
+   line 8: category cannot be empty
+Lines in the file, header included: 8
+
+Totals by category: {&#x27;food&#x27;: 350.49, &#x27;rent&#x27;: 15000.0, &#x27;travel&#x27;: 1200.0}
+March total: 1550.49
+April total: 15000.0
+
+--- summary.json
+{
+  &quot;by_category&quot;: {
+    &quot;food&quot;: 350.49,
+    &quot;rent&quot;: 15000.0,
+    &quot;travel&quot;: 1200.0
+  },
+  &quot;count&quot;: 4,
+  &quot;total&quot;: 16550.49
+}
+
+Round trip equal: True
+Files in the folder: [&#x27;expenses.csv&#x27;, &#x27;summary.json&#x27;]
+After the with block the folder exists: False
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 21 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Append one more expense and print the file. How many header lines does it have?</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">count_words(path)</code> for any text file.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Add a <code class="mono">delete_by_category(path, category)</code> function that rewrites the file without that category. Write the test first.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">copy_without_blank_lines(source, target)</code>.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">last_lines(path, count)</code>.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Make <code class="mono">read_expenses</code> also report a duplicate line (same date, category and amount) as a problem.</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: a missing file, writing to a file opened for reading, and reading the same open file twice. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">03-professional-python/22-expense-file-manager</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-23.html"><span class="k2">Next</span><span class="v">23 Safe Calculator</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project Setup with Virtual Environments | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 03 · Professional Python · Program 28 of 51</p>
+    <h1>Project Setup with Virtual Environments</h1>
+    <div class="tags">
+      <span class="tag">Intermediate</span>
+      <span class="chip" style="background:#fff">venv</span>
+      <span class="chip" style="background:#fff">pip</span>
+      <span class="chip" style="background:#fff">requirements.txt</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>Project A needs <code class="mono">requests</code> version 2.31. Project B needs 2.19. Install both into the one Python on your computer and one of them breaks. A <b>virtual environment</b> gives each project its own private folder of installed packages, so projects never fight, and anyone can rebuild yours from a short text file called <code class="mono">requirements.txt</code>.</p>
+        <p>This closing project of Phase 3 builds the tools around that workflow, using only the standard library so it needs no network. It reads and checks a <code class="mono">requirements.txt</code> (including version rules), compares versions the correct way, creates a real virtual environment with <code class="mono">venv</code>, scaffolds a new project folder, and prints the exact activation command for each operating system. The README shows the real <code class="mono">pip</code> commands you will use day to day.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-28.svg"><img src="flows/program-28.svg" alt="Flow of Program 28, Project Setup with Virtual Environments, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A workshop bench per project: each bench has its own tools in drawers, a card on the wall lists exactly which tools are needed, and a new person can rebuild the bench from that card alone.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>A virtual environment is a directory with a pyvenv.cfg that points at a base interpreter and its own site-packages, so installs are isolated. requirements.txt records dependencies with PEP 440-style specifiers; pins make builds repeatable. Versions are compared as integer tuples, never as strings.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>A requirements.txt</b> (input): Names with optional version rules, comments and a few mistakes.</li><li><b>Parse and report problems</b> (check): Each line is read on its own, so one bad line does not hide the others.</li><li><b>Compare versions as numbers</b> (work): (1, 10) is newer than (1, 9), which the text &quot;1.10&quot; would get wrong.</li><li><b>A private environment per project</b> (store): venv makes a folder with its own Python and packages, kept out of Git.</li><li><b>A project anyone can rebuild</b> (result): scaffold writes the README, the requirements and .gitignore; activation is one command.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Sets up a whole project in a temporary folder, from scaffold to virtual environment.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/projectsetup/requirements.py</b><span class="d">Parsing, version comparison and checking. This is the largest module.</span></span></li>
+          <li><span class="badge">3</span><span><b>src/projectsetup/envtools.py</b><span class="d">Creating and inspecting a virtual environment.</span></span></li>
+          <li><span class="badge">4</span><span><b>src/projectsetup/scaffold.py</b><span class="d">Creating a project folder with the files every project needs.</span></span></li>
+          <li><span class="badge">5</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">6</span><span><b>tests/test_projectsetup.py</b><span class="d">Includes tests that really create a virtual environment.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/projectsetup/requirements.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Reading requirements.txt lines and checking versions.&quot;&quot;&quot;</span>
+<span class="k">import</span> re
+<span class="k">from</span> collections <span class="k">import</span> namedtuple
+
+Requirement = namedtuple(<span class="n">&quot;Requirement&quot;</span>, [<span class="n">&quot;name&quot;</span>, <span class="n">&quot;operator&quot;</span>, <span class="n">&quot;version&quot;</span>])
+
+OPERATORS = (<span class="n">&quot;==&quot;</span>, <span class="n">&quot;!=&quot;</span>, <span class="n">&quot;&gt;=&quot;</span>, <span class="n">&quot;&lt;=&quot;</span>, <span class="n">&quot;~=&quot;</span>, <span class="n">&quot;&gt;&quot;</span>, <span class="n">&quot;&lt;&quot;</span>)      <span class="c"># two-character operators are listed first</span>
+LINE = re.compile(<span class="n">r&quot;^([A-Za-z0-9][A-Za-z0-9._-]*)\s*(==|!=|&gt;=|&lt;=|~=|&gt;|&lt;)?\s*([0-9][0-9A-Za-z.]*)?$&quot;</span>)
+
+
+<span class="k">def</span> <span class="t">normalise_name</span>(name):
+    <span class="n">&quot;&quot;&quot;Package names ignore case and treat &#x27;-&#x27;, &#x27;_&#x27; and &#x27;.&#x27; alike: &#x27;Flask_SQLAlchemy&#x27; == &#x27;flask-sqlalchemy&#x27;.&quot;&quot;&quot;</span>
+    <span class="k">return</span> re.sub(<span class="n">r&quot;[-_.]+&quot;</span>, <span class="n">&quot;-&quot;</span>, name).lower()
+
+
+<span class="k">def</span> <span class="t">version_tuple</span>(text):
+    <span class="n">&quot;&quot;&quot;&#x27;1.10.2&#x27; -&gt; (1, 10, 2). Numbers compare as numbers; the text &#x27;1.10&#x27; &lt; &#x27;1.9&#x27; would be wrong.&quot;&quot;&quot;</span>
+    parts = []
+    <span class="k">for</span> piece <span class="k">in</span> text.split(<span class="n">&quot;.&quot;</span>):
+        <span class="k">if</span> <span class="k">not</span> piece.isdigit():
+            <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;not a plain version number: {text!r}&quot;)
+        parts.append(<span class="t">int</span>(piece))
+    <span class="k">return</span> <span class="t">tuple</span>(parts)
+
+
+<span class="k">def</span> <span class="t">parse_line</span>(line):
+    <span class="n">&quot;&quot;&quot;One line of requirements.txt. Returns a Requirement, or None for a blank line or a comment.&quot;&quot;&quot;</span>
+    line = line.split(<span class="n">&quot;#&quot;</span>, <span class="n">1</span>)[<span class="n">0</span>].strip()                   <span class="c"># drop comments, including ones after a requirement</span>
+    <span class="k">if</span> <span class="k">not</span> line:
+        <span class="k">return</span> <span class="k">None</span>
+    match = LINE.match(line)
+    <span class="k">if</span> <span class="k">not</span> match:
+        <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;cannot understand {line!r}&quot;)
+    name, operator, version = match.groups()
+    <span class="k">if</span> (operator <span class="k">is</span> <span class="k">None</span>) != (version <span class="k">is</span> <span class="k">None</span>):
+        <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;{line!r} needs both an operator and a version&quot;)
+    <span class="k">return</span> Requirement(normalise_name(name), operator, version)
+
+
+<span class="k">def</span> <span class="t">parse_text</span>(text):
+    <span class="n">&quot;&quot;&quot;Parse a whole file. Returns (requirements, problems); a bad line is reported, not fatal.&quot;&quot;&quot;</span>
+    found, problems, seen = [], [], <span class="t">set</span>()
+    <span class="k">for</span> number, line <span class="k">in</span> enumerate(text.splitlines(), start=<span class="n">1</span>):
+        <span class="k">try</span>:
+            requirement = parse_line(line)
+        <span class="k">except</span> <span class="t">ValueError</span> <span class="k">as</span> error:
+            problems.append(f&quot;line {number}: {error}&quot;)
+            <span class="k">continue</span>
+        <span class="k">if</span> requirement <span class="k">is</span> <span class="k">None</span>:
+            <span class="k">continue</span>
+        <span class="k">if</span> requirement.name <span class="k">in</span> seen:
+            problems.append(f&quot;line {number}: {requirement.name} is listed twice&quot;)
+            <span class="k">continue</span>
+        seen.add(requirement.name)
+        found.append(requirement)
+    <span class="k">return</span> found, problems
+
+
+<span class="k">def</span> <span class="t">unpinned</span>(requirements):
+    <span class="n">&quot;&quot;&quot;Names that are not pinned to an exact version with &#x27;==&#x27;. These can change under you.&quot;&quot;&quot;</span>
+    <span class="k">return</span> sorted(r.name <span class="k">for</span> r <span class="k">in</span> requirements <span class="k">if</span> r.operator != <span class="n">&quot;==&quot;</span>)
+
+
+<span class="k">def</span> <span class="t">to_text</span>(requirements):
+    <span class="n">&quot;&quot;&quot;Back to file text, sorted by name so that the file is the same every time.&quot;&quot;&quot;</span>
+    lines = []
+    <span class="k">for</span> r <span class="k">in</span> sorted(requirements, key=<span class="k">lambda</span> r: r.name):
+        lines.append(r.name <span class="k">if</span> r.operator <span class="k">is</span> <span class="k">None</span> <span class="k">else</span> f&quot;{r.name}{r.operator}{r.version}&quot;)
+    <span class="k">return</span> <span class="n">&quot;\n&quot;</span>.join(lines) + (<span class="n">&quot;\n&quot;</span> <span class="k">if</span> lines <span class="k">else</span> <span class="n">&quot;&quot;</span>)
+
+
+<span class="k">def</span> <span class="t">satisfies</span>(requirement, installed):
+    <span class="n">&quot;&quot;&quot;Does the installed version text meet the requirement?&quot;&quot;&quot;</span>
+    <span class="k">if</span> requirement.operator <span class="k">is</span> <span class="k">None</span>:
+        <span class="k">return</span> <span class="k">True</span>
+    have, want = version_tuple(installed), version_tuple(requirement.version)
+    size = max(len(have), len(want))
+    have += (<span class="n">0</span>,) * (size - len(have))                       <span class="c"># 1.2 and 1.2.0 are the same version</span>
+    padded = want + (<span class="n">0</span>,) * (size - len(want))
+    operator = requirement.operator
+    <span class="k">if</span> operator == <span class="n">&quot;==&quot;</span>:
+        <span class="k">return</span> have == padded
+    <span class="k">if</span> operator == <span class="n">&quot;!=&quot;</span>:
+        <span class="k">return</span> have != padded
+    <span class="k">if</span> operator == <span class="n">&quot;&gt;=&quot;</span>:
+        <span class="k">return</span> have &gt;= padded
+    <span class="k">if</span> operator == <span class="n">&quot;&lt;=&quot;</span>:
+        <span class="k">return</span> have &lt;= padded
+    <span class="k">if</span> operator == <span class="n">&quot;&gt;&quot;</span>:
+        <span class="k">return</span> have &gt; padded
+    <span class="k">if</span> operator == <span class="n">&quot;&lt;&quot;</span>:
+        <span class="k">return</span> have &lt; padded
+    <span class="c"># &quot;~=&quot; means &quot;compatible with&quot;: at least this version, but the same series (~=1.4.2 -&gt; &gt;=1.4.2 and &lt;1.5)</span>
+    <span class="k">if</span> len(want) &lt; <span class="n">2</span>:
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;~= needs a version with at least two parts&quot;</span>)
+    series = want[:-<span class="n">1</span>]
+    <span class="k">return</span> have &gt;= padded <span class="k">and</span> have[:len(series)] == series
+
+
+<span class="k">def</span> <span class="t">check_installed</span>(requirements, installed):
+    <span class="n">&quot;&quot;&quot;Compare requirements with {name: version}. Returns (missing, wrong), each a sorted list of text.&quot;&quot;&quot;</span>
+    missing, wrong = [], []
+    <span class="k">for</span> r <span class="k">in</span> requirements:
+        <span class="k">if</span> r.name <span class="k">not</span> <span class="k">in</span> installed:
+            missing.append(r.name)
+        <span class="k">elif</span> <span class="k">not</span> satisfies(r, installed[r.name]):
+            wrong.append(f&quot;{r.name} {installed[r.name]} does not meet {r.operator}{r.version}&quot;)
+    <span class="k">return</span> sorted(missing), sorted(wrong)</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/projectsetup/envtools.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Creating and inspecting a virtual environment, using the standard venv module.&quot;&quot;&quot;</span>
+<span class="k">import</span> sys
+<span class="k">import</span> venv
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+
+<span class="k">def</span> <span class="t">create_venv</span>(path):
+    <span class="n">&quot;&quot;&quot;Create a virtual environment at `path`. with_pip=False keeps it fast and needs no network.
+    Real projects usually leave pip on: `python -m venv .venv` does that for you.&quot;&quot;&quot;</span>
+    path = Path(path)
+    <span class="k">if</span> path.exists() <span class="k">and</span> any(path.iterdir()):
+        <span class="k">raise</span> <span class="t">FileExistsError</span>(f&quot;{path} already exists and is not empty&quot;)
+    venv.EnvBuilder(with_pip=<span class="k">False</span>, clear=<span class="k">False</span>).create(path)
+    <span class="k">return</span> path
+
+
+<span class="k">def</span> <span class="t">is_venv</span>(path):
+    <span class="n">&quot;&quot;&quot;A folder is a virtual environment when it contains a pyvenv.cfg file.&quot;&quot;&quot;</span>
+    <span class="k">return</span> (Path(path) / <span class="n">&quot;pyvenv.cfg&quot;</span>).is_file()
+
+
+<span class="k">def</span> <span class="t">read_config</span>(path):
+    <span class="n">&quot;&quot;&quot;pyvenv.cfg is plain &#x27;key = value&#x27; lines. Returns them as a dict.&quot;&quot;&quot;</span>
+    config = {}
+    <span class="k">for</span> line <span class="k">in</span> (Path(path) / <span class="n">&quot;pyvenv.cfg&quot;</span>).read_text(encoding=<span class="n">&quot;utf-8&quot;</span>).splitlines():
+        key, equals, value = line.partition(<span class="n">&quot;=&quot;</span>)
+        <span class="k">if</span> equals:
+            config[key.strip()] = value.strip()
+    <span class="k">return</span> config
+
+
+<span class="k">def</span> <span class="t">python_in</span>(path, windows=<span class="k">None</span>):
+    <span class="n">&quot;&quot;&quot;Where the environment&#x27;s own Python is. Windows uses Scripts/python.exe; others use bin/python.&quot;&quot;&quot;</span>
+    <span class="k">if</span> windows <span class="k">is</span> <span class="k">None</span>:
+        windows = sys.platform == <span class="n">&quot;win32&quot;</span>
+    folder, name = (<span class="n">&quot;Scripts&quot;</span>, <span class="n">&quot;python.exe&quot;</span>) <span class="k">if</span> windows <span class="k">else</span> (<span class="n">&quot;bin&quot;</span>, <span class="n">&quot;python&quot;</span>)
+    <span class="k">return</span> Path(path) / folder / name
+
+
+<span class="k">def</span> <span class="t">in_virtualenv</span>(prefix=<span class="k">None</span>, base_prefix=<span class="k">None</span>):
+    <span class="n">&quot;&quot;&quot;True when Python is running inside a virtual environment: its prefix differs from the base one.&quot;&quot;&quot;</span>
+    prefix = sys.prefix <span class="k">if</span> prefix <span class="k">is</span> <span class="k">None</span> <span class="k">else</span> prefix
+    base_prefix = sys.base_prefix <span class="k">if</span> base_prefix <span class="k">is</span> <span class="k">None</span> <span class="k">else</span> base_prefix
+    <span class="k">return</span> prefix != base_prefix
+
+
+<span class="k">def</span> <span class="t">activation_command</span>(path, shell=<span class="n">&quot;bash&quot;</span>):
+    <span class="n">&quot;&quot;&quot;The command a person types to activate the environment. Names the right file for each shell.&quot;&quot;&quot;</span>
+    path = <span class="t">str</span>(path)
+    <span class="k">if</span> shell <span class="k">in</span> (<span class="n">&quot;bash&quot;</span>, <span class="n">&quot;zsh&quot;</span>):
+        <span class="k">return</span> f&quot;source {path}/bin/activate&quot;
+    <span class="k">if</span> shell == <span class="n">&quot;fish&quot;</span>:
+        <span class="k">return</span> f&quot;source {path}/bin/activate.fish&quot;
+    <span class="k">if</span> shell == <span class="n">&quot;powershell&quot;</span>:
+        <span class="k">return</span> f&quot;{path}\\Scripts\\Activate.ps1&quot;
+    <span class="k">if</span> shell == <span class="n">&quot;cmd&quot;</span>:
+        <span class="k">return</span> f&quot;{path}\\Scripts\\activate.bat&quot;
+    <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;unknown shell: {shell!r}&quot;)</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/projectsetup/scaffold.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Creating the folder layout every Python project starts with.&quot;&quot;&quot;</span>
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+GITIGNORE = <span class="n">&quot;&quot;&quot;.venv/
+__pycache__/
+*.pyc
+.env
+&quot;&quot;&quot;</span>
+
+
+<span class="k">def</span> <span class="t">create_project</span>(root, name, requirements_text=<span class="n">&quot;&quot;</span>):
+    <span class="n">&quot;&quot;&quot;Create `root/name` with src, tests, README, requirements.txt and .gitignore.
+    Returns the sorted list of files created, relative to the project folder.&quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="k">not</span> name.isidentifier() <span class="k">or</span> name != name.lower():
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;a project name must be lower case and usable as a Python name, like &#x27;budget_app&#x27;&quot;</span>)
+    project = Path(root) / name
+    <span class="k">if</span> project.exists() <span class="k">and</span> any(project.iterdir()):
+        <span class="k">raise</span> <span class="t">FileExistsError</span>(f&quot;{project} already exists and is not empty&quot;)
+
+    files = {
+        <span class="n">&quot;README.md&quot;</span>: f&quot;# {name}\n\nDescribe what {name} does.\n\n## Set up\n\n```\npython -m venv .venv\npip install -r requirements.txt\n```\n&quot;,
+        <span class="n">&quot;requirements.txt&quot;</span>: requirements_text,
+        <span class="n">&quot;.gitignore&quot;</span>: GITIGNORE,
+        f&quot;src/{name}/__init__.py&quot;: f&#x27;&quot;&quot;&quot;{name}.&quot;&quot;&quot;\n&#x27;,
+        <span class="n">&quot;tests/test_smoke.py&quot;</span>: f&quot;import unittest\n\nimport {name}\n\n\nclass SmokeTest(unittest.TestCase):\n&quot;
+                               f&quot;    def test_imports(self):\n        self.assertTrue({name}.__doc__)\n&quot;,
+    }
+    <span class="k">for</span> relative, text <span class="k">in</span> files.items():
+        target = project / relative
+        target.parent.mkdir(parents=<span class="k">True</span>, exist_ok=<span class="k">True</span>)
+        target.write_text(text, encoding=<span class="n">&quot;utf-8&quot;</span>)
+    <span class="k">return</span> sorted(files)</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Sets up a whole project in a temporary folder, from scaffold to virtual environment.&quot;&quot;&quot;</span>
+<span class="k">import</span> tempfile
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+<span class="k">import</span> projectsetup <span class="k">as</span> ps
+
+REQUIREMENTS = <span class="n">&quot;&quot;&quot;\
+# web
+requests==2.31.0
+Flask_SQLAlchemy&gt;=3.0      # name written with an underscore
+pytest~=8.1.0
+rich
+flask-sqlalchemy==3.1.1
+numpy&gt;&gt;1.0
+&quot;&quot;&quot;</span>
+
+INSTALLED = {<span class="n">&quot;requests&quot;</span>: <span class="n">&quot;2.31.0&quot;</span>, <span class="n">&quot;flask-sqlalchemy&quot;</span>: <span class="n">&quot;2.5.1&quot;</span>, <span class="n">&quot;pytest&quot;</span>: <span class="n">&quot;8.1.7&quot;</span>}
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    print(<span class="n">&quot;1. Reading requirements.txt&quot;</span>)
+    found, problems = ps.parse_text(REQUIREMENTS)
+    <span class="k">for</span> r <span class="k">in</span> found:
+        print(f&quot;   {r.name:&lt;18} {r.operator <span class="k">or</span> <span class="n">&#x27;(any)&#x27;</span>:&lt;7} {r.version <span class="k">or</span> <span class="n">&#x27;&#x27;</span>}&quot;.rstrip())
+    <span class="k">for</span> problem <span class="k">in</span> problems:
+        print(<span class="n">&quot;   problem:&quot;</span>, problem)
+    print(<span class="n">&quot;   not pinned to an exact version:&quot;</span>, ps.unpinned(found))
+    print()
+
+    print(<span class="n">&quot;2. Versions are numbers, not text&quot;</span>)
+    print(<span class="n">&quot;   &#x27;1.10&#x27; &lt; &#x27;1.9&#x27; as text   :&quot;</span>, <span class="n">&quot;1.10&quot;</span> &lt; <span class="n">&quot;1.9&quot;</span>, <span class="n">&quot;(wrong)&quot;</span>)
+    print(<span class="n">&quot;   (1, 10) &lt; (1, 9) as tuple:&quot;</span>, ps.version_tuple(<span class="n">&quot;1.10&quot;</span>) &lt; ps.version_tuple(<span class="n">&quot;1.9&quot;</span>), <span class="n">&quot;(right)&quot;</span>)
+    <span class="k">for</span> text, installed <span class="k">in</span> ((<span class="n">&quot;pytest~=8.1.0&quot;</span>, <span class="n">&quot;8.1.7&quot;</span>), (<span class="n">&quot;pytest~=8.1.0&quot;</span>, <span class="n">&quot;8.2.0&quot;</span>), (<span class="n">&quot;rich&gt;=13&quot;</span>, <span class="n">&quot;13.0&quot;</span>)):
+        r = ps.parse_line(text)
+        print(f&quot;   {text:&lt;16} with {installed:&lt;7} -&gt; {ps.satisfies(r, installed)}&quot;)
+    print()
+
+    print(<span class="n">&quot;3. Does the installed set match?&quot;</span>)
+    missing, wrong = ps.check_installed(found, INSTALLED)
+    print(<span class="n">&quot;   missing:&quot;</span>, missing)
+    <span class="k">for</span> line <span class="k">in</span> wrong:
+        print(<span class="n">&quot;   wrong  :&quot;</span>, line)
+    print()
+
+    <span class="k">with</span> tempfile.TemporaryDirectory() <span class="k">as</span> folder:
+        print(<span class="n">&quot;4. Scaffolding a project&quot;</span>)
+        created = ps.create_project(folder, <span class="n">&quot;budget_app&quot;</span>, ps.to_text(found))
+        <span class="k">for</span> name <span class="k">in</span> created:
+            print(<span class="n">&quot;   created&quot;</span>, name)
+        project = Path(folder) / <span class="n">&quot;budget_app&quot;</span>
+        print(<span class="n">&quot;   requirements.txt now holds:&quot;</span>)
+        <span class="k">for</span> line <span class="k">in</span> (project / <span class="n">&quot;requirements.txt&quot;</span>).read_text(encoding=<span class="n">&quot;utf-8&quot;</span>).splitlines():
+            print(<span class="n">&quot;     &quot;</span>, line)
+        print()
+
+        print(<span class="n">&quot;5. Creating a virtual environment&quot;</span>)
+        env = ps.create_venv(project / <span class="n">&quot;.venv&quot;</span>)
+        print(<span class="n">&quot;   is it a virtual environment?&quot;</span>, ps.is_venv(env))
+        print(<span class="n">&quot;   is the project folder one?  &quot;</span>, ps.is_venv(project))
+        config = ps.read_config(env)
+        print(<span class="n">&quot;   pyvenv.cfg has the keys we expect:&quot;</span>, {<span class="n">&quot;home&quot;</span>, <span class="n">&quot;include-system-site-packages&quot;</span>, <span class="n">&quot;version&quot;</span>} &lt;= <span class="t">set</span>(config))
+        print(<span class="n">&quot;   system packages visible?&quot;</span>, config[<span class="n">&quot;include-system-site-packages&quot;</span>])
+        print(<span class="n">&quot;   its Python exists:&quot;</span>, ps.python_in(env).exists())
+        <span class="k">try</span>:
+            ps.create_venv(env)
+        <span class="k">except</span> <span class="t">FileExistsError</span>:
+            print(<span class="n">&quot;   creating it again is refused&quot;</span>)
+        print()
+
+    print(<span class="n">&quot;6. Activating, written for each shell&quot;</span>)
+    <span class="k">for</span> shell <span class="k">in</span> (<span class="n">&quot;bash&quot;</span>, <span class="n">&quot;fish&quot;</span>, <span class="n">&quot;powershell&quot;</span>, <span class="n">&quot;cmd&quot;</span>):
+        print(f&quot;   {shell:&lt;11}{ps.activation_command(<span class="n">&#x27;.venv&#x27;</span>, shell)}&quot;)
+    print()
+
+    print(<span class="n">&quot;7. Are we inside one right now?&quot;</span>)
+    print(<span class="n">&quot;   prefix /usr, base /usr             -&gt; inside one?&quot;</span>, ps.in_virtualenv(<span class="n">&quot;/usr&quot;</span>, <span class="n">&quot;/usr&quot;</span>))
+    print(<span class="n">&quot;   prefix /work/app/.venv, base /usr  -&gt; inside one?&quot;</span>, ps.in_virtualenv(<span class="n">&quot;/work/app/.venv&quot;</span>, <span class="n">&quot;/usr&quot;</span>))
+    print(<span class="n">&quot;   (main.py does not print the answer for this very run: it depends on how you started it)&quot;</span>)
+    print(<span class="n">&quot;After the with block the folder is gone:&quot;</span>, <span class="k">not</span> Path(folder).exists())
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+1. Reading requirements.txt
+   requests           ==      2.31.0
+   flask-sqlalchemy   &gt;=      3.0
+   pytest             ~=      8.1.0
+   rich               (any)
+   problem: line 6: flask-sqlalchemy is listed twice
+   problem: line 7: cannot understand &#x27;numpy&gt;&gt;1.0&#x27;
+   not pinned to an exact version: [&#x27;flask-sqlalchemy&#x27;, &#x27;pytest&#x27;, &#x27;rich&#x27;]
+
+2. Versions are numbers, not text
+   &#x27;1.10&#x27; &lt; &#x27;1.9&#x27; as text   : True (wrong)
+   (1, 10) &lt; (1, 9) as tuple: False (right)
+   pytest~=8.1.0    with 8.1.7   -&gt; True
+   pytest~=8.1.0    with 8.2.0   -&gt; False
+   rich&gt;=13         with 13.0    -&gt; True
+
+3. Does the installed set match?
+   missing: [&#x27;rich&#x27;]
+   wrong  : flask-sqlalchemy 2.5.1 does not meet &gt;=3.0
+
+4. Scaffolding a project
+   created .gitignore
+   created README.md
+   created requirements.txt
+   created src/budget_app/__init__.py
+   created tests/test_smoke.py
+   requirements.txt now holds:
+      flask-sqlalchemy&gt;=3.0
+      pytest~=8.1.0
+      requests==2.31.0
+      rich
+
+5. Creating a virtual environment
+   is it a virtual environment? True
+   is the project folder one?   False
+   pyvenv.cfg has the keys we expect: True
+   system packages visible? false
+   its Python exists: True
+   creating it again is refused
+
+6. Activating, written for each shell
+   bash       source .venv/bin/activate
+   fish       source .venv/bin/activate.fish
+   powershell .venv\Scripts\Activate.ps1
+   cmd        .venv\Scripts\activate.bat
+
+7. Are we inside one right now?
+   prefix /usr, base /usr             -&gt; inside one? False
+   prefix /work/app/.venv, base /usr  -&gt; inside one? True
+   (main.py does not print the answer for this very run: it depends on how you started it)
+After the with block the folder is gone: True
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 32 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Change <code class="mono">REQUIREMENTS</code> in <code class="mono">main.py</code> so that <code class="mono">Flask_SQLAlchemy&gt;=3.0</code> becomes <code class="mono">==3.0.5</code>. Which output lines change?</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">newest(versions)</code> returning the highest version text, compared as numbers.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">pin_all(requirements, installed)</code> that pins everything that is installed to its installed version.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Add a rule to <code class="mono">parse_line</code> for lines that start with <code class="mono">-r</code> (an include of another file), and report them as &quot;not supported&quot; instead of a bad line.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">merge_requirements(first, second)</code> where the second text wins on a clash.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Follow the README&#x27;s real <code class="mono">pip</code> steps on your own computer: create <code class="mono">.venv</code>, activate it, install a package, run <code class="mono">pip freeze</code>, and read the result with <code class="mono">parse_text</code>.</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: a package that is not installed, version numbers compared as text, and a path inside an environment that does not exist. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">03-professional-python/28-project-setup-virtualenv</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="index.html#programs"><span class="k2">Next</span><span class="v">29 Lazy Number Streams (coming soon)</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

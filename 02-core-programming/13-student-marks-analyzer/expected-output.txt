@@ -1,0 +1,34 @@
+Marks: [92, 75, 59, 40, 39, 88, 75, 67]
+First and last: 92 67
+Middle three: [59, 40, 39]
+Every second mark: [92, 59, 39, 75]
+Reversed: [67, 75, 88, 39, 40, 59, 75, 92]
+
+Total: 535
+Average: 66.88
+Median: 71.0
+Top three: [92, 88, 75]
+Original unchanged: True
+
+Best: ('Asha', 92)
+Worst: ('Esha', 39)
+Above average: ['Asha', 'Bilal', 'Farid', 'Gita', 'Hari']
+Counts (90+, 75-89, 40-74, <40): [1, 3, 3, 1]
+
+Ranking:
+  1. Asha     92
+  2. Farid    88
+  3. Bilal    75
+  4. Gita     75
+  5. Hari     67
+  6. Chitra   59
+  7. Dev      40
+  8. Esha     39
+
+With a 5 mark curve: [97, 80, 64, 45, 44, 93, 80, 72]
+Still the same: True
+
+After a late student: 9 marks, last three [75, 67, 81]
+Dropped Dev, who had 40 - now 8 students
+insert(0, 100) puts a mark first: [100, 92, 75]
+Is 59 in the list? True | how many 75s? 2

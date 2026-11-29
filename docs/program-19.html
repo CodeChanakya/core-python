@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sorting Toolkit | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 02 · Core Programming · Program 19 of 51</p>
+    <h1>Sorting Toolkit</h1>
+    <div class="tags">
+      <span class="tag">Intermediate</span>
+      <span class="chip" style="background:#fff">lambda</span>
+      <span class="chip" style="background:#fff">key=</span>
+      <span class="chip" style="background:#fff">Functions as values</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>Almost every program sorts something: students by marks, files by size, products by price, then by name when the prices tie. Python can sort anything, but it needs one thing from you: <b>what to compare</b>. You supply that as a small function, and because it is usually one short line, Python gives you <code class="mono">lambda</code> for writing it in place.</p>
+        <p>The Sorting Toolkit sorts a class register by one field and by several, sorts text without caring about capitals, passes functions into other functions, and then writes a bubble sort by hand so you can see what <code class="mono">sorted</code> saves you from.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-19.svg"><img src="flows/program-19.svg" alt="Flow of Program 19, Sorting Toolkit, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A librarian shelving books: you do not tell her where each book goes, you only tell her what to look at on the spine, and she arranges the lot.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>sorted is a stable Timsort that calls the key function once per item. A lambda is an anonymous single-expression function. Functions are first-class objects, so they can be passed, returned and stored. A tuple key sorts on several fields.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>A list and a rule</b> (input): Six students, and key= saying which field to compare.</li><li><b>Write the rule as a function</b> (work): lambda r: r[&quot;marks&quot;] is a nameless one-expression function.</li><li><b>Python calls the rule on every item</b> (check): sorted computes each key once and orders the items by those keys.</li><li><b>Combine rules with a tuple</b> (store): (-marks, name) sorts by marks high to low, then by name.</li><li><b>A new sorted list</b> (result): The original is untouched. Ties keep their input order.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">A register of six students sorted six different ways.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/toolkit.py</b><span class="d">Read the sort helpers first, then <code class="mono">apply_all</code>, then <code class="mono">bubble_sort</code>.</span></span></li>
+          <li><span class="badge">3</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">4</span><span><b>tests/test_toolkit.py</b><span class="d">Ties, empty lists, and a check that the input is not reordered.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/toolkit.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Sorting, and passing functions around.&quot;&quot;&quot;</span>
+<span class="k">from</span> functools <span class="k">import</span> reduce
+<span class="k">from</span> operator <span class="k">import</span> itemgetter
+
+
+<span class="k">def</span> <span class="t">sort_by</span>(records, field, reverse=<span class="k">False</span>):
+    <span class="n">&quot;&quot;&quot;Sort a list of dicts by one field. Returns a new list.&quot;&quot;&quot;</span>
+    <span class="k">return</span> sorted(records, key=<span class="k">lambda</span> record: record[field], reverse=reverse)
+
+
+<span class="k">def</span> <span class="t">sort_by_field_fast</span>(records, field):
+    <span class="n">&quot;&quot;&quot;The same as sort_by, using itemgetter instead of a lambda.&quot;&quot;&quot;</span>
+    <span class="k">return</span> sorted(records, key=itemgetter(field))
+
+
+<span class="k">def</span> <span class="t">best_first_then_name</span>(records):
+    <span class="n">&quot;&quot;&quot;Highest marks first; students with equal marks in alphabetical order.
+    The minus sign flips the marks so one ascending sort does both jobs.&quot;&quot;&quot;</span>
+    <span class="k">return</span> sorted(records, key=<span class="k">lambda</span> r: (-r[<span class="n">&quot;marks&quot;</span>], r[<span class="n">&quot;name&quot;</span>]))
+
+
+<span class="k">def</span> <span class="t">sort_words</span>(words):
+    <span class="n">&quot;&quot;&quot;Alphabetical order that ignores capitals, so &#x27;apple&#x27; comes before &#x27;Banana&#x27;.&quot;&quot;&quot;</span>
+    <span class="k">return</span> sorted(words, key=<span class="t">str</span>.lower)           <span class="c"># a method used as the key function</span>
+
+
+<span class="k">def</span> <span class="t">sort_by_length_then_alpha</span>(words):
+    <span class="n">&quot;&quot;&quot;Shortest first; words of equal length alphabetically.&quot;&quot;&quot;</span>
+    <span class="k">return</span> sorted(words, key=<span class="k">lambda</span> w: (len(w), w))
+
+
+<span class="k">def</span> <span class="t">top_n</span>(items, n, key):
+    <span class="n">&quot;&quot;&quot;The n largest items by `key`.&quot;&quot;&quot;</span>
+    <span class="k">return</span> sorted(items, key=key, reverse=<span class="k">True</span>)[:n]
+
+
+<span class="k">def</span> <span class="t">apply_all</span>(functions, value):
+    <span class="n">&quot;&quot;&quot;Call each function on the same value. Functions are values like any other.&quot;&quot;&quot;</span>
+    <span class="k">return</span> [function(value) <span class="k">for</span> function <span class="k">in</span> functions]
+
+
+<span class="k">def</span> <span class="t">compose</span>(first, second):
+    <span class="n">&quot;&quot;&quot;A new function that runs `first` and then `second` on its result.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="k">lambda</span> value: second(first(value))
+
+
+<span class="k">def</span> <span class="t">squares_of_evens</span>(numbers):
+    <span class="n">&quot;&quot;&quot;map and filter with lambda. A comprehension (Program 17) does the same.&quot;&quot;&quot;</span>
+    evens = filter(<span class="k">lambda</span> n: n % <span class="n">2</span> == <span class="n">0</span>, numbers)
+    <span class="k">return</span> <span class="t">list</span>(map(<span class="k">lambda</span> n: n * n, evens))
+
+
+<span class="k">def</span> <span class="t">product</span>(numbers):
+    <span class="n">&quot;&quot;&quot;Multiply all the numbers together. reduce folds a list into one value.&quot;&quot;&quot;</span>
+    <span class="k">return</span> reduce(<span class="k">lambda</span> total, n: total * n, numbers, <span class="n">1</span>)
+
+
+<span class="k">def</span> <span class="t">bubble_sort</span>(items, key=<span class="k">None</span>):
+    <span class="n">&quot;&quot;&quot;Sort by repeatedly swapping neighbours that are in the wrong order. Returns a new list.
+    Fine for learning, slow for big lists. sorted() is far faster and does the same job.&quot;&quot;&quot;</span>
+    <span class="k">if</span> key <span class="k">is</span> <span class="k">None</span>:
+        key = <span class="k">lambda</span> value: value                  <span class="c"># by default compare the items themselves</span>
+    result = <span class="t">list</span>(items)                           <span class="c"># copy, so the input is not changed</span>
+    <span class="k">for</span> end <span class="k">in</span> <span class="t">range</span>(len(result) - <span class="n">1</span>, <span class="n">0</span>, -<span class="n">1</span>):
+        swapped = <span class="k">False</span>
+        <span class="k">for</span> i <span class="k">in</span> <span class="t">range</span>(end):
+            <span class="k">if</span> key(result[i]) &gt; key(result[i + <span class="n">1</span>]):
+                result[i], result[i + <span class="n">1</span>] = result[i + <span class="n">1</span>], result[i]
+                swapped = <span class="k">True</span>
+        <span class="k">if</span> <span class="k">not</span> swapped:                            <span class="c"># a clean pass means the list is sorted</span>
+            <span class="k">break</span>
+    <span class="k">return</span> result</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;A register of six students sorted six different ways.&quot;&quot;&quot;</span>
+<span class="k">import</span> toolkit
+
+REGISTER = [
+    {<span class="n">&quot;name&quot;</span>: <span class="n">&quot;Asha&quot;</span>, <span class="n">&quot;marks&quot;</span>: <span class="n">92</span>, <span class="n">&quot;age&quot;</span>: <span class="n">20</span>},
+    {<span class="n">&quot;name&quot;</span>: <span class="n">&quot;bilal&quot;</span>, <span class="n">&quot;marks&quot;</span>: <span class="n">75</span>, <span class="n">&quot;age&quot;</span>: <span class="n">22</span>},
+    {<span class="n">&quot;name&quot;</span>: <span class="n">&quot;Chitra&quot;</span>, <span class="n">&quot;marks&quot;</span>: <span class="n">92</span>, <span class="n">&quot;age&quot;</span>: <span class="n">19</span>},
+    {<span class="n">&quot;name&quot;</span>: <span class="n">&quot;Dev&quot;</span>, <span class="n">&quot;marks&quot;</span>: <span class="n">40</span>, <span class="n">&quot;age&quot;</span>: <span class="n">21</span>},
+    {<span class="n">&quot;name&quot;</span>: <span class="n">&quot;esha&quot;</span>, <span class="n">&quot;marks&quot;</span>: <span class="n">75</span>, <span class="n">&quot;age&quot;</span>: <span class="n">20</span>},
+    {<span class="n">&quot;name&quot;</span>: <span class="n">&quot;Farid&quot;</span>, <span class="n">&quot;marks&quot;</span>: <span class="n">88</span>, <span class="n">&quot;age&quot;</span>: <span class="n">23</span>},
+]
+
+
+<span class="k">def</span> <span class="t">names</span>(records):
+    <span class="k">return</span> [record[<span class="n">&quot;name&quot;</span>] <span class="k">for</span> record <span class="k">in</span> records]
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    print(<span class="n">&quot;As entered:        &quot;</span>, names(REGISTER))
+    print(<span class="n">&quot;By name (default): &quot;</span>, names(toolkit.sort_by(REGISTER, <span class="n">&quot;name&quot;</span>)))
+    print(<span class="n">&quot;By name, no case:  &quot;</span>, sorted((r[<span class="n">&quot;name&quot;</span>] <span class="k">for</span> r <span class="k">in</span> REGISTER), key=<span class="t">str</span>.lower))
+    print(<span class="n">&quot;By age:            &quot;</span>, names(toolkit.sort_by(REGISTER, <span class="n">&quot;age&quot;</span>)))
+    print(<span class="n">&quot;By marks, high first:&quot;</span>, names(toolkit.sort_by(REGISTER, <span class="n">&quot;marks&quot;</span>, reverse=<span class="k">True</span>)))
+    print(<span class="n">&quot;Marks, then name:  &quot;</span>, names(toolkit.best_first_then_name(REGISTER)))
+    print(<span class="n">&quot;Original unchanged:&quot;</span>, names(REGISTER) == [<span class="n">&quot;Asha&quot;</span>, <span class="n">&quot;bilal&quot;</span>, <span class="n">&quot;Chitra&quot;</span>, <span class="n">&quot;Dev&quot;</span>, <span class="n">&quot;esha&quot;</span>, <span class="n">&quot;Farid&quot;</span>])
+    print()
+
+    print(<span class="n">&quot;Sort with itemgetter:&quot;</span>, names(toolkit.sort_by_field_fast(REGISTER, <span class="n">&quot;age&quot;</span>)))
+    top = toolkit.top_n(REGISTER, <span class="n">3</span>, key=<span class="k">lambda</span> r: r[<span class="n">&quot;marks&quot;</span>])
+    print(<span class="n">&quot;Top three by marks:&quot;</span>, [(r[<span class="n">&quot;name&quot;</span>], r[<span class="n">&quot;marks&quot;</span>]) <span class="k">for</span> r <span class="k">in</span> top])
+    print()
+
+    words = [<span class="n">&quot;pear&quot;</span>, <span class="n">&quot;Apple&quot;</span>, <span class="n">&quot;fig&quot;</span>, <span class="n">&quot;banana&quot;</span>, <span class="n">&quot;Cherry&quot;</span>, <span class="n">&quot;kiwi&quot;</span>]
+    print(<span class="n">&quot;Plain sort:        &quot;</span>, sorted(words))
+    print(<span class="n">&quot;Ignoring case:     &quot;</span>, toolkit.sort_words(words))
+    print(<span class="n">&quot;Length, then alpha:&quot;</span>, toolkit.sort_by_length_then_alpha(words))
+    print()
+
+    print(<span class="n">&quot;A lambda is a function with no name:&quot;</span>, (<span class="k">lambda</span> x: x + <span class="n">1</span>)(<span class="n">41</span>))
+    print(<span class="n">&quot;Apply three functions to &#x27;Python&#x27;:&quot;</span>,
+          toolkit.apply_all([len, <span class="t">str</span>.upper, <span class="k">lambda</span> s: s[::-<span class="n">1</span>]], <span class="n">&quot;Python&quot;</span>))
+    shout = toolkit.compose(<span class="t">str</span>.strip, <span class="t">str</span>.upper)
+    print(<span class="n">&quot;compose(strip, upper)(&#x27;  hi  &#x27;):&quot;</span>, repr(shout(<span class="n">&quot;  hi  &quot;</span>)))
+    print(<span class="n">&quot;Squares of evens in 1..10:&quot;</span>, toolkit.squares_of_evens(<span class="t">range</span>(<span class="n">1</span>, <span class="n">11</span>)))
+    print(<span class="n">&quot;Product of 1..5:&quot;</span>, toolkit.product(<span class="t">range</span>(<span class="n">1</span>, <span class="n">6</span>)))
+    print()
+
+    data = [<span class="n">5</span>, <span class="n">2</span>, <span class="n">9</span>, <span class="n">1</span>, <span class="n">7</span>, <span class="n">3</span>]
+    print(<span class="n">&quot;bubble_sort&quot;</span>, data, <span class="n">&quot;-&gt;&quot;</span>, toolkit.bubble_sort(data))
+    print(<span class="n">&quot;with a key (descending by negating):&quot;</span>, toolkit.bubble_sort(data, key=<span class="k">lambda</span> n: -n))
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+As entered:         [&#x27;Asha&#x27;, &#x27;bilal&#x27;, &#x27;Chitra&#x27;, &#x27;Dev&#x27;, &#x27;esha&#x27;, &#x27;Farid&#x27;]
+By name (default):  [&#x27;Asha&#x27;, &#x27;Chitra&#x27;, &#x27;Dev&#x27;, &#x27;Farid&#x27;, &#x27;bilal&#x27;, &#x27;esha&#x27;]
+By name, no case:   [&#x27;Asha&#x27;, &#x27;bilal&#x27;, &#x27;Chitra&#x27;, &#x27;Dev&#x27;, &#x27;esha&#x27;, &#x27;Farid&#x27;]
+By age:             [&#x27;Chitra&#x27;, &#x27;Asha&#x27;, &#x27;esha&#x27;, &#x27;Dev&#x27;, &#x27;bilal&#x27;, &#x27;Farid&#x27;]
+By marks, high first: [&#x27;Asha&#x27;, &#x27;Chitra&#x27;, &#x27;Farid&#x27;, &#x27;bilal&#x27;, &#x27;esha&#x27;, &#x27;Dev&#x27;]
+Marks, then name:   [&#x27;Asha&#x27;, &#x27;Chitra&#x27;, &#x27;Farid&#x27;, &#x27;bilal&#x27;, &#x27;esha&#x27;, &#x27;Dev&#x27;]
+Original unchanged: True
+
+Sort with itemgetter: [&#x27;Chitra&#x27;, &#x27;Asha&#x27;, &#x27;esha&#x27;, &#x27;Dev&#x27;, &#x27;bilal&#x27;, &#x27;Farid&#x27;]
+Top three by marks: [(&#x27;Asha&#x27;, 92), (&#x27;Chitra&#x27;, 92), (&#x27;Farid&#x27;, 88)]
+
+Plain sort:         [&#x27;Apple&#x27;, &#x27;Cherry&#x27;, &#x27;banana&#x27;, &#x27;fig&#x27;, &#x27;kiwi&#x27;, &#x27;pear&#x27;]
+Ignoring case:      [&#x27;Apple&#x27;, &#x27;banana&#x27;, &#x27;Cherry&#x27;, &#x27;fig&#x27;, &#x27;kiwi&#x27;, &#x27;pear&#x27;]
+Length, then alpha: [&#x27;fig&#x27;, &#x27;kiwi&#x27;, &#x27;pear&#x27;, &#x27;Apple&#x27;, &#x27;Cherry&#x27;, &#x27;banana&#x27;]
+
+A lambda is a function with no name: 42
+Apply three functions to &#x27;Python&#x27;: [6, &#x27;PYTHON&#x27;, &#x27;nohtyP&#x27;]
+compose(strip, upper)(&#x27;  hi  &#x27;): &#x27;HI&#x27;
+Squares of evens in 1..10: [4, 16, 36, 64, 100]
+Product of 1..5: 120
+
+bubble_sort [5, 2, 9, 1, 7, 3] -&gt; [1, 2, 3, 5, 7, 9]
+with a key (descending by negating): [9, 7, 5, 3, 2, 1]
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 22 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Sort the register by age, oldest first, and print only the names.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">sort_by_last_letter(words)</code> using a lambda.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">sort_by_two_fields(records, first, second)</code>.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Sort the register by marks high to low, then age low to high.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">selection_sort(items)</code> and test it against <code class="mono">sorted</code> on several lists.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Add a <code class="mono">reverse</code> option to <code class="mono">bubble_sort</code>, and add a test that equal items keep their order.</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: sorting mixed types, <code class="mono">return</code> inside a lambda, and calling the key function instead of passing it. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">02-core-programming/19-sorting-toolkit</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-20.html"><span class="k2">Next</span><span class="v">20 Scope and Closures Lab</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

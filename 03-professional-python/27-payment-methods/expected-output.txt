@@ -1,0 +1,29 @@
+One call, four behaviours: process(1000)
+   card ending 4417         Receipt(method='card ending 4417', amount=1000, fee=20, total=1020)
+   UPI asha@okbank          Receipt(method='UPI asha@okbank', amount=1000, fee=0, total=1000)
+   wallet                   refused: the wallet has too little balance
+   cash on delivery         Receipt(method='cash on delivery', amount=1000, fee=40, total=1040)
+
+State after that: card spent 1020 | UPI balance 200 | wallet 300
+Fees for 1000: {'card ending 4417': 20, 'UPI asha@okbank': 0, 'wallet': 0, 'cash on delivery': 40}
+
+Checkout for 2000, trying methods in order:
+   failed: wallet: the wallet has too little balance
+   failed: UPI asha@okbank: UPI asha@okbank has too little balance
+   paid with: card ending 4417 | total 2040
+
+Duck typing: a Voucher is not a PaymentMethod...
+   isinstance(voucher, PaymentMethod): False
+   ...but the checkout accepts it: Receipt(method='voucher DIWALI', amount=300, fee=0, total=300)
+
+What the contract refuses:
+   PaymentMethod()        -> TypeError
+   CreditCard('12', 100)  -> ValueError
+   UPI('no-at-sign', 0)   -> ValueError
+   process(0    ) -> the amount must be more than zero
+   process(-50  ) -> the amount must be more than zero
+   process(99.5 ) -> the amount must be a whole number of rupees
+   process(True ) -> the amount must be a whole number of rupees
+
+Abstract members of PaymentMethod: ['charge', 'name']
+All four are PaymentMethods: True
