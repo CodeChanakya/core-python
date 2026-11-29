@@ -1,0 +1,11 @@
+# day, memo, amount, from, to
+2026-06-01, Salary, 2500.00, employer, bank
+2026-06-02, Rent, 900.00, bank, landlord
+2026-06-03, Groceries, 84.35, bank, shop
+2026-06-05, Coffee beans, 12.5, bank, shop
+2026-06-09, Groceries, 61.20, bank, shop
+2026-06-10, Book, 18.999, bank, shop
+not a transaction
+2026-13-01, Bad date, 5, bank, shop
+2026-06-12, Bonus, ten, employer, bank
+2026-06-15, Refund, 25.00, shop, bank

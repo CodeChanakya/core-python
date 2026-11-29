@@ -1,0 +1,4 @@
+# Tools for Phase 6 and later. Install once: python3 -m pip install -r requirements-dev.txt
+pytest>=8
+mypy>=1.11
+ruff>=0.6

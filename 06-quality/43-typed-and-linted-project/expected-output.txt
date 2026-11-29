@@ -1,0 +1,49 @@
+1. Loading typed transactions
+    loaded 7, refused 3
+    line 8: expected 5 fields, found 1
+    line 9: '2026-13-01' is not a date like 2026-06-15
+    line 10: 'ten' is not an amount
+
+2. The statement
+    2026-06-01  Salary        $2,500.00  employer -> bank
+    2026-06-02  Rent            $900.00  bank -> landlord
+    2026-06-03  Groceries        $84.35  bank -> shop
+    2026-06-05  Coffee beans     $12.50  bank -> shop
+    2026-06-09  Groceries        $61.20  bank -> shop
+    2026-06-10  Book             $19.00  bank -> shop
+    2026-06-15  Refund           $25.00  shop -> bank
+
+    bank         $1,447.95
+    employer   ($2,500.00)
+    landlord       $900.00
+    shop           $152.05
+
+3. Questions that may have no answer return None
+    find('bonus')  : None
+    find('rent')   : Rent -> $900.00
+
+4. mypy --strict on the ledger package
+    (no findings)
+
+5. mypy on samples/bad_types.py (path:line code)
+    samples/bad_types.py:10 return-value
+    samples/bad_types.py:19 union-attr
+    samples/bad_types.py:23 arg-type
+    samples/bad_types.py:24 assignment
+    samples/bad_types.py:25 attr-defined
+    samples/bad_types.py:26 call-arg
+
+6. ruff on samples/bad_style.py
+    samples/bad_style.py:1 F401
+    samples/bad_style.py:2 F401
+    samples/bad_style.py:3 F403
+    samples/bad_style.py:6 B006
+    samples/bad_style.py:8 F841
+    samples/bad_style.py:9 E711
+
+7. ruff on the ledger package
+    (no findings)
+
+8. Type hints are not checked when the program runs
+    parse_amount(12) fails only because of what the function does with it: AttributeError
+    mypy would have refused that line before the program ever started

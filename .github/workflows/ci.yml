@@ -16,9 +16,28 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
+      - name: Install the test and quality tools (Phase 6 and later)
+        run: python -m pip install -r requirements-dev.txt
       - name: Compare every program's output with expected-output.txt
         run: bash scripts/check-all.sh --check
-      - name: Run every program's unit tests
+      - name: Run every program's tests
         run: bash scripts/check-all.sh --test
       - name: Run the tests of every solution
         run: bash scripts/check-all.sh --solutions
+
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install the quality tools
+        run: python -m pip install -r requirements-dev.txt
+      - name: ruff on Programs 41 and 42 (source and tests)
+        run: python -m ruff check 06-quality/41-*/src 06-quality/41-*/tests 06-quality/42-*/src 06-quality/42-*/tests
+      - name: ruff and mypy --strict on Program 43 (it carries its own settings)
+        working-directory: 06-quality/43-typed-and-linted-project
+        run: |
+          python -m ruff check src tests
+          python -m mypy --config-file pyproject.toml src/ledger src/qualitygate

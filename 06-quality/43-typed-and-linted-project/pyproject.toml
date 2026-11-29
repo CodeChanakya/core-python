@@ -1,0 +1,22 @@
+[tool.mypy]
+python_version = "3.12"
+strict = true                  # every function needs hints; no hidden Any; no unused ignores
+warn_unreachable = true
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+src = ["src"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",      # pycodestyle: layout and whitespace
+    "F",           # pyflakes: unused imports and variables, undefined names
+    "I",           # isort: import order
+    "B",           # bugbear: likely bugs such as mutable default arguments
+    "UP",          # pyupgrade: old syntax that has a newer form
+    "SIM",         # simplify: needlessly long ways of writing something
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["ledger", "qualitygate"]
