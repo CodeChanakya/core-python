@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resource Manager | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 04 · Pythonic Python · Program 31 of 51</p>
+    <h1>Resource Manager</h1>
+    <div class="tags">
+      <span class="tag">Intermediate</span>
+      <span class="chip" style="background:#fff">with</span>
+      <span class="chip" style="background:#fff">__enter__ / __exit__</span>
+      <span class="chip" style="background:#fff">contextlib</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>Some things must be given back: a file must be closed, a lock released, a connection returned, a half-written change undone. The usual way to forget is an error in the middle: the code after it never runs, so the cleanup never happens. <code class="mono">with</code> is Python&#x27;s promise that the cleanup runs <b>no matter how</b> the block ends.</p>
+        <p>The Resource Manager builds that promise four ways: a class with <code class="mono">__enter__</code> and <code class="mono">__exit__</code>, a generator with <code class="mono">@contextmanager</code>, a transaction that undoes its changes when something fails, and a safe file writer that never leaves a half-written file behind. Each is tested with an error thrown into the middle on purpose.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-31.svg"><img src="flows/program-31.svg" alt="Flow of Program 31, Resource Manager, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>Borrowing a library book with a due-date stamp: you take it out, read it, and however your afternoon goes, the book goes back to the shelf before the library closes.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>The with statement calls __enter__, runs the body, then __exit__(type, value, tb) in every case, including exceptions and early returns. A truthy return suppresses the exception. contextlib.contextmanager turns a generator with one yield into a manager; ExitStack composes several.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>with manager as value:</b> (input): Python calls the manager&#x27;s __enter__ and gives its result to as.</li><li><b>Run the block</b> (work): Your code uses the resource: write, query, hold a connection.</li><li><b>An error may happen here</b> (check): Python catches it, but does not drop it yet.</li><li><b>__exit__ always runs</b> (store): It receives the error (or None), cleans up, and decides whether the error continues.</li><li><b>Cleaned up, error still visible</b> (result): The resource is released, and the error reaches the caller unless __exit__ returned True.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Uses each manager, once normally and once with an error inside.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/resources.py</b><span class="d">Read <code class="mono">ManagedResource</code>, then the same idea with <code class="mono">@contextmanager</code>, then <code class="mono">Transaction</code>.</span></span></li>
+          <li><span class="badge">3</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">4</span><span><b>tests/test_resources.py</b><span class="d">Every manager is checked on the happy path and on the failure path.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/resources.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Context managers: code that sets something up, and always tidies it up.&quot;&quot;&quot;</span>
+<span class="k">import</span> contextlib
+<span class="k">import</span> os
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+
+<span class="k">class</span> <span class="t">ManagedResource</span>:
+    <span class="n">&quot;&quot;&quot;The long way: a class with __enter__ and __exit__. Records what happened in `events`.&quot;&quot;&quot;</span>
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, name, events, suppress_errors=<span class="k">False</span>):
+        <span class="k">self</span>.name = name
+        <span class="k">self</span>.events = events
+        <span class="k">self</span>.suppress_errors = suppress_errors
+
+    <span class="k">def</span> <span class="t">__enter__</span>(<span class="k">self</span>):
+        <span class="k">self</span>.events.append(f&quot;open {<span class="k">self</span>.name}&quot;)
+        <span class="k">return</span> <span class="k">self</span>                              <span class="c"># this is what `as` receives</span>
+
+    <span class="k">def</span> <span class="t">__exit__</span>(<span class="k">self</span>, error_type, error, traceback):
+        <span class="n">&quot;&quot;&quot;Runs when the block ends. The three arguments are None if it ended normally.&quot;&quot;&quot;</span>
+        <span class="k">self</span>.events.append(f&quot;close {<span class="k">self</span>.name}&quot; + (f&quot; (after {error_type.__name__})&quot; <span class="k">if</span> error_type <span class="k">else</span> <span class="n">&quot;&quot;</span>))
+        <span class="k">return</span> <span class="k">self</span>.suppress_errors              <span class="c"># True means &quot;I handled it&quot;: the error is swallowed</span>
+
+
+@contextlib.contextmanager
+<span class="k">def</span> <span class="t">opened</span>(name, events):
+    <span class="n">&quot;&quot;&quot;The short way: a generator with one yield. Before the yield is __enter__, after it is __exit__.&quot;&quot;&quot;</span>
+    events.append(f&quot;open {name}&quot;)
+    <span class="k">try</span>:
+        <span class="k">yield</span> name                               <span class="c"># the value given to `as`</span>
+    <span class="k">finally</span>:                                     <span class="c"># runs on success AND on error</span>
+        events.append(f&quot;close {name}&quot;)
+
+
+@contextlib.contextmanager
+<span class="k">def</span> <span class="t">timer</span>(clock, results):
+    <span class="n">&quot;&quot;&quot;Measure the block. `clock` is any function returning a number, so tests can fake it.&quot;&quot;&quot;</span>
+    start = clock()
+    <span class="k">try</span>:
+        <span class="k">yield</span>
+    <span class="k">finally</span>:
+        results.append(clock() - start)
+
+
+<span class="k">class</span> <span class="t">Transaction</span>:
+    <span class="n">&quot;&quot;&quot;Changes to a dict are kept if the block succeeds, and undone if it raises: commit or rollback.&quot;&quot;&quot;</span>
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, data):
+        <span class="k">self</span>.data = data
+        <span class="k">self</span>._snapshot = <span class="k">None</span>
+
+    <span class="k">def</span> <span class="t">__enter__</span>(<span class="k">self</span>):
+        <span class="k">self</span>._snapshot = <span class="t">dict</span>(<span class="k">self</span>.data)         <span class="c"># a copy of the state before the block</span>
+        <span class="k">return</span> <span class="k">self</span>.data
+
+    <span class="k">def</span> <span class="t">__exit__</span>(<span class="k">self</span>, error_type, error, traceback):
+        <span class="k">if</span> error_type <span class="k">is</span> <span class="k">not</span> <span class="k">None</span>:
+            <span class="k">self</span>.data.clear()
+            <span class="k">self</span>.data.update(<span class="k">self</span>._snapshot)     <span class="c"># roll back</span>
+        <span class="k">return</span> <span class="k">False</span>                             <span class="c"># never hide the error: it still reaches the caller</span>
+
+
+<span class="k">class</span> <span class="t">Pool</span>:
+    <span class="n">&quot;&quot;&quot;A fixed number of reusable connections. acquire() always gives one back, even after an error.&quot;&quot;&quot;</span>
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, size):
+        <span class="k">self</span>.free = <span class="t">list</span>(<span class="t">range</span>(<span class="n">1</span>, size + <span class="n">1</span>))
+        <span class="k">self</span>.in_use = []
+
+    @contextlib.contextmanager
+    <span class="k">def</span> <span class="t">acquire</span>(<span class="k">self</span>):
+        <span class="k">if</span> <span class="k">not</span> <span class="k">self</span>.free:
+            <span class="k">raise</span> <span class="t">RuntimeError</span>(<span class="n">&quot;no free connections&quot;</span>)
+        connection = <span class="k">self</span>.free.pop(<span class="n">0</span>)
+        <span class="k">self</span>.in_use.append(connection)
+        <span class="k">try</span>:
+            <span class="k">yield</span> connection
+        <span class="k">finally</span>:
+            <span class="k">self</span>.in_use.remove(connection)
+            <span class="k">self</span>.free.append(connection)
+
+
+@contextlib.contextmanager
+<span class="k">def</span> <span class="t">safe_write</span>(path):
+    <span class="n">&quot;&quot;&quot;Write a file so that readers never see half of it. The text goes to a temporary file next to the
+    target, and only a block that finishes without error replaces the real file.&quot;&quot;&quot;</span>
+    path = Path(path)
+    temporary = path.with_name(path.name + <span class="n">&quot;.tmp&quot;</span>)
+    <span class="k">try</span>:
+        <span class="k">with</span> open(temporary, <span class="n">&quot;w&quot;</span>, encoding=<span class="n">&quot;utf-8&quot;</span>) <span class="k">as</span> file:
+            <span class="k">yield</span> file
+        os.replace(temporary, path)              <span class="c"># a single, all-or-nothing step</span>
+    <span class="k">finally</span>:
+        <span class="k">if</span> temporary.exists():                   <span class="c"># only left behind if the block failed</span>
+            temporary.unlink()
+
+
+@contextlib.contextmanager
+<span class="k">def</span> <span class="t">ignoring</span>(*error_types):
+    <span class="n">&quot;&quot;&quot;Run the block and ignore the named errors. A smaller version of contextlib.suppress.&quot;&quot;&quot;</span>
+    <span class="k">try</span>:
+        <span class="k">yield</span>
+    <span class="k">except</span> error_types:
+        <span class="k">pass</span>
+
+
+<span class="k">def</span> <span class="t">capture_output</span>(function, *args):
+    <span class="n">&quot;&quot;&quot;Run a function and return what it printed, as text, using contextlib.redirect_stdout.&quot;&quot;&quot;</span>
+    <span class="k">import</span> io
+    buffer = io.StringIO()
+    <span class="k">with</span> contextlib.redirect_stdout(buffer):
+        function(*args)
+    <span class="k">return</span> buffer.getvalue()
+
+
+<span class="k">def</span> <span class="t">open_all</span>(names, events):
+    <span class="n">&quot;&quot;&quot;Open any number of resources together and close them in reverse order. ExitStack does the bookkeeping.&quot;&quot;&quot;</span>
+    <span class="k">with</span> contextlib.ExitStack() <span class="k">as</span> stack:
+        <span class="k">for</span> name <span class="k">in</span> names:
+            stack.enter_context(opened(name, events))
+        events.append(f&quot;working with {len(names)}&quot;)</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Uses each manager, once normally and once with an error inside.&quot;&quot;&quot;</span>
+<span class="k">import</span> tempfile
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+<span class="k">import</span> resources <span class="k">as</span> r
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    print(<span class="n">&quot;1. A class-based manager&quot;</span>)
+    events = []
+    <span class="k">with</span> r.ManagedResource(<span class="n">&quot;db&quot;</span>, events) <span class="k">as</span> res:
+        events.append(f&quot;using {res.name}&quot;)
+    print(<span class="n">&quot;   normal   :&quot;</span>, events)
+    events = []
+    <span class="k">try</span>:
+        <span class="k">with</span> r.ManagedResource(<span class="n">&quot;db&quot;</span>, events):
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;boom&quot;</span>)
+    <span class="k">except</span> <span class="t">ValueError</span>:
+        print(<span class="n">&quot;   an error :&quot;</span>, events, <span class="n">&quot;(and the error still reached us)&quot;</span>)
+    events = []
+    <span class="k">with</span> r.ManagedResource(<span class="n">&quot;db&quot;</span>, events, suppress_errors=<span class="k">True</span>):
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;hidden&quot;</span>)
+    print(<span class="n">&quot;   swallowed:&quot;</span>, events, <span class="n">&quot;(returning True from __exit__ hides the error)&quot;</span>)
+    print()
+
+    print(<span class="n">&quot;2. The generator way, with the same result&quot;</span>)
+    events = []
+    <span class="k">with</span> r.opened(<span class="n">&quot;file&quot;</span>, events) <span class="k">as</span> name:
+        events.append(f&quot;using {name}&quot;)
+    <span class="k">try</span>:
+        <span class="k">with</span> r.opened(<span class="n">&quot;file&quot;</span>, events):
+            <span class="k">raise</span> <span class="t">KeyError</span>(<span class="n">&quot;x&quot;</span>)
+    <span class="k">except</span> <span class="t">KeyError</span>:
+        <span class="k">pass</span>
+    print(<span class="n">&quot;  &quot;</span>, events)
+    print()
+
+    print(<span class="n">&quot;3. Timing a block with a fake clock&quot;</span>)
+    ticks = iter([<span class="n">10.0</span>, <span class="n">12.5</span>])
+    results = []
+    <span class="k">with</span> r.timer(<span class="k">lambda</span>: next(ticks), results):
+        <span class="k">pass</span>
+    print(<span class="n">&quot;   elapsed:&quot;</span>, results)
+    print()
+
+    print(<span class="n">&quot;4. Commit or roll back&quot;</span>)
+    account = {<span class="n">&quot;balance&quot;</span>: <span class="n">100</span>, <span class="n">&quot;log&quot;</span>: <span class="n">0</span>}
+    <span class="k">with</span> r.Transaction(account) <span class="k">as</span> data:
+        data[<span class="n">&quot;balance&quot;</span>] -= <span class="n">30</span>
+        data[<span class="n">&quot;log&quot;</span>] += <span class="n">1</span>
+    print(<span class="n">&quot;   after a good block :&quot;</span>, account)
+    <span class="k">try</span>:
+        <span class="k">with</span> r.Transaction(account) <span class="k">as</span> data:
+            data[<span class="n">&quot;balance&quot;</span>] -= <span class="n">500</span>
+            data[<span class="n">&quot;log&quot;</span>] += <span class="n">1</span>
+            <span class="k">raise</span> <span class="t">RuntimeError</span>(<span class="n">&quot;insufficient funds&quot;</span>)
+    <span class="k">except</span> <span class="t">RuntimeError</span> <span class="k">as</span> error:
+        print(<span class="n">&quot;   the error was     :&quot;</span>, error)
+    print(<span class="n">&quot;   after a failed block:&quot;</span>, account, <span class="n">&quot;(unchanged)&quot;</span>)
+    print()
+
+    print(<span class="n">&quot;5. A pool that always gets its connection back&quot;</span>)
+    pool = r.Pool(<span class="n">2</span>)
+    <span class="k">with</span> pool.acquire() <span class="k">as</span> first:
+        <span class="k">with</span> pool.acquire() <span class="k">as</span> second:
+            print(<span class="n">&quot;   holding&quot;</span>, first, <span class="n">&quot;and&quot;</span>, second, <span class="n">&quot;| free:&quot;</span>, pool.free)
+            <span class="k">try</span>:
+                <span class="k">with</span> pool.acquire():
+                    <span class="k">pass</span>
+            <span class="k">except</span> <span class="t">RuntimeError</span> <span class="k">as</span> error:
+                print(<span class="n">&quot;   a third request fails:&quot;</span>, error)
+    print(<span class="n">&quot;   after the blocks, free:&quot;</span>, pool.free, <span class="n">&quot;| in use:&quot;</span>, pool.in_use)
+    <span class="k">try</span>:
+        <span class="k">with</span> pool.acquire():
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;crash while holding a connection&quot;</span>)
+    <span class="k">except</span> <span class="t">ValueError</span>:
+        <span class="k">pass</span>
+    print(<span class="n">&quot;   after a crash,   free:&quot;</span>, pool.free, <span class="n">&quot;| in use:&quot;</span>, pool.in_use)
+    print()
+
+    print(<span class="n">&quot;6. Writing a file that is never half-written&quot;</span>)
+    <span class="k">with</span> tempfile.TemporaryDirectory() <span class="k">as</span> folder:
+        target = Path(folder) / <span class="n">&quot;report.txt&quot;</span>
+        <span class="k">with</span> r.safe_write(target) <span class="k">as</span> file:
+            file.write(<span class="n">&quot;version 1\n&quot;</span>)
+        print(<span class="n">&quot;   after a good write:&quot;</span>, repr(target.read_text()))
+        <span class="k">try</span>:
+            <span class="k">with</span> r.safe_write(target) <span class="k">as</span> file:
+                file.write(<span class="n">&quot;version 2, but then&quot;</span>)
+                <span class="k">raise</span> <span class="t">OSError</span>(<span class="n">&quot;disk full&quot;</span>)
+        <span class="k">except</span> <span class="t">OSError</span>:
+            <span class="k">pass</span>
+        print(<span class="n">&quot;   after a failed write:&quot;</span>, repr(target.read_text()), <span class="n">&quot;| leftover files:&quot;</span>, sorted(p.name <span class="k">for</span> p <span class="k">in</span> Path(folder).iterdir()))
+    print()
+
+    print(<span class="n">&quot;7. Standard library helpers&quot;</span>)
+    <span class="k">with</span> r.ignoring(<span class="t">ZeroDivisionError</span>):
+        <span class="n">1</span> / <span class="n">0</span>
+    print(<span class="n">&quot;   ignoring(ZeroDivisionError): carried on&quot;</span>)
+    print(<span class="n">&quot;   captured output:&quot;</span>, repr(r.capture_output(print, <span class="n">&quot;hello&quot;</span>, <span class="n">&quot;there&quot;</span>)))
+    events = []
+    r.open_all([<span class="n">&quot;a&quot;</span>, <span class="n">&quot;b&quot;</span>, <span class="n">&quot;c&quot;</span>], events)
+    print(<span class="n">&quot;   ExitStack:&quot;</span>, events)
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+1. A class-based manager
+   normal   : [&#x27;open db&#x27;, &#x27;using db&#x27;, &#x27;close db&#x27;]
+   an error : [&#x27;open db&#x27;, &#x27;close db (after ValueError)&#x27;] (and the error still reached us)
+   swallowed: [&#x27;open db&#x27;, &#x27;close db (after ValueError)&#x27;] (returning True from __exit__ hides the error)
+
+2. The generator way, with the same result
+   [&#x27;open file&#x27;, &#x27;using file&#x27;, &#x27;close file&#x27;, &#x27;open file&#x27;, &#x27;close file&#x27;]
+
+3. Timing a block with a fake clock
+   elapsed: [2.5]
+
+4. Commit or roll back
+   after a good block : {&#x27;balance&#x27;: 70, &#x27;log&#x27;: 1}
+   the error was     : insufficient funds
+   after a failed block: {&#x27;balance&#x27;: 70, &#x27;log&#x27;: 1} (unchanged)
+
+5. A pool that always gets its connection back
+   holding 1 and 2 | free: []
+   a third request fails: no free connections
+   after the blocks, free: [2, 1] | in use: []
+   after a crash,   free: [1, 2] | in use: []
+
+6. Writing a file that is never half-written
+   after a good write: &#x27;version 1\n&#x27;
+   after a failed write: &#x27;version 1\n&#x27; | leftover files: [&#x27;report.txt&#x27;]
+
+7. Standard library helpers
+   ignoring(ZeroDivisionError): carried on
+   captured output: &#x27;hello there\n&#x27;
+   ExitStack: [&#x27;open a&#x27;, &#x27;open b&#x27;, &#x27;open c&#x27;, &#x27;working with 3&#x27;, &#x27;close c&#x27;, &#x27;close b&#x27;, &#x27;close a&#x27;]
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 22 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Run <code class="mono">main.py</code> and find the line in each section where the cleanup happens. What would be missing without <code class="mono">with</code>?</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write a manager <code class="mono">Indent</code> that makes <code class="mono">add(text)</code> indent one level more inside the block.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Rewrite <code class="mono">ManagedResource</code> as an <code class="mono">@contextmanager</code> function. Which version is shorter, and which gives you more control?</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">changed_value(holder, key, new_value)</code> that restores the old value afterwards, or removes the key if it was new.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">counted(counter, name)</code> that adds 1 inside the block and subtracts 1 after.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Make <code class="mono">Transaction</code> handle nested dicts. A shallow copy is not enough: why? Try <code class="mono">copy.deepcopy</code>.</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: a file opened without <code class="mono">with</code>, an <code class="mono">__exit__</code> that hides the error, and a manager with no <code class="mono">__exit__</code>. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">04-pythonic-python/31-resource-manager</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-32.html"><span class="k2">Next</span><span class="v">32 Typed Product Catalogue</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

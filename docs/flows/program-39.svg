@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 1045" width="880" height="1045" role="img" aria-labelledby="t d">
+<title id="t">Program 39 flow: Command-Line Task Tracker</title><desc id="d">Flow of Program 39, Command-Line Task Tracker: 1. A command line; 2. Parse the words; 3. Check and set the volume; 4. Run the command; 5. Print, log, return a code</desc>
+<rect width="880" height="1045" rx="18" fill="#F8FAFC"/>
+<clipPath id="c"><rect width="880" height="1045" rx="18"/></clipPath>
+<g clip-path="url(#c)">
+<rect x="0" y="0" width="880" height="86" fill="#0E1726"/>
+<rect x="0" y="86" width="880" height="5" fill="#B83A0E"/>
+<text x="30" y="34" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#F4A582" letter-spacing="1.2">PHASE 05 · REAL-WORLD PYTHON · PROGRAM 39 OF 51</text>
+<text x="30" y="68" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="27" font-weight="700" fill="#FFFFFF">Command-Line Task Tracker</text>
+<rect x="30" y="112" width="820" height="97" rx="12" fill="#FFF7ED" stroke="#FDBA74"/>
+<text x="50" y="135" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#B83A0E" letter-spacing="1.1">IN EVERYDAY WORDS</text>
+<text x="50" y="158" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="15.5" font-style="italic" fill="#1E293B">A restaurant order pad: the waiter writes a short, fixed pattern (command, options, items), the</text>
+<text x="50" y="179" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="15.5" font-style="italic" fill="#1E293B">kitchen checks it makes sense, and the answer comes back with a number the manager can read at a</text>
+<text x="50" y="200" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="15.5" font-style="italic" fill="#1E293B">glance: 0 for served, 1 for out of stock, 2 for a badly written order.</text>
+<text x="30" y="235" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#475569" letter-spacing="1.1">HOW IT FLOWS, STEP BY STEP</text>
+<rect x="30" y="249" width="820" height="72" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="249" width="7" height="72" rx="3" fill="#334155"/>
+<circle cx="73" cy="285.0" r="17" fill="#334155"/>
+<text x="73" y="291.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="106" y="277" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">A command line</text>
+<text x="106" y="299" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">A list of words such as add "Write report" --priority high.</text>
+<rect x="756" y="263" width="74" height="22" rx="11" fill="#334155" fill-opacity="0.12"/>
+<text x="793" y="278" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#334155" text-anchor="middle" letter-spacing="1">INPUT</text>
+<text x="830" y="305" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">main.py</text>
+<path d="M73 324 L73 340 M67 334 L73 341 L79 334" stroke="#94A3B8" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30" y="345" width="820" height="90" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="345" width="7" height="90" rx="3" fill="#0F766E"/>
+<circle cx="73" cy="390.0" r="17" fill="#0F766E"/>
+<text x="73" y="396.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="106" y="373" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">Parse the words</text>
+<text x="106" y="395" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">argparse picks the subcommand, converts each value with its type= function</text>
+<text x="106" y="413" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">and applies defaults.</text>
+<rect x="756" y="359" width="74" height="22" rx="11" fill="#0F766E" fill-opacity="0.12"/>
+<text x="793" y="374" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#0F766E" text-anchor="middle" letter-spacing="1">WORK</text>
+<text x="830" y="419" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">cli.py</text>
+<path d="M73 438 L73 454 M67 448 L73 455 L79 448" stroke="#94A3B8" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30" y="459" width="820" height="72" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="459" width="7" height="72" rx="3" fill="#B45309"/>
+<circle cx="73" cy="495.0" r="17" fill="#B45309"/>
+<text x="73" y="501.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="106" y="487" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">Check and set the volume</text>
+<text x="106" y="509" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">Wrong usage raises UsageError; -v, -vv and -q choose what logging shows.</text>
+<rect x="756" y="473" width="74" height="22" rx="11" fill="#B45309" fill-opacity="0.12"/>
+<text x="793" y="488" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#B45309" text-anchor="middle" letter-spacing="1">CHECK</text>
+<text x="830" y="515" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">cli.py</text>
+<path d="M73 534 L73 550 M67 544 L73 551 L79 544" stroke="#94A3B8" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30" y="555" width="820" height="90" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="555" width="7" height="90" rx="3" fill="#6D28D9"/>
+<circle cx="73" cy="600.0" r="17" fill="#6D28D9"/>
+<text x="73" y="606.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<text x="106" y="583" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">Run the command</text>
+<text x="106" y="605" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">The task file is loaded, changed and saved by writing a temporary file and</text>
+<text x="106" y="623" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">swapping it in.</text>
+<rect x="756" y="569" width="74" height="22" rx="11" fill="#6D28D9" fill-opacity="0.12"/>
+<text x="793" y="584" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#6D28D9" text-anchor="middle" letter-spacing="1">STORE</text>
+<text x="830" y="629" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">tasks.py</text>
+<path d="M73 648 L73 664 M67 658 L73 665 L79 658" stroke="#94A3B8" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30" y="669" width="820" height="90" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="669" width="7" height="90" rx="3" fill="#B83A0E"/>
+<circle cx="73" cy="714.0" r="17" fill="#B83A0E"/>
+<text x="73" y="720.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">5</text>
+<text x="106" y="697" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">Print, log, return a code</text>
+<text x="106" y="719" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">Results go to standard output, messages to standard error, and main</text>
+<text x="106" y="737" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">returns 0, 1 or 2.</text>
+<rect x="756" y="683" width="74" height="22" rx="11" fill="#B83A0E" fill-opacity="0.12"/>
+<text x="793" y="698" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#B83A0E" text-anchor="middle" letter-spacing="1">RESULT</text>
+<text x="830" y="743" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">expected-output.txt</text>
+<rect x="30" y="787" width="402" height="204" rx="12" fill="#FEF2F2" stroke="#FCA5A5"/>
+<text x="48" y="812" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#B91C1C" letter-spacing="1.1">IF IT GOES WRONG</text>
+<text x="48" y="835" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#450A0A">A missing argument ends the program with code 2,</text>
+<text x="48" y="854" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#450A0A">an option without type= stays text, and logging</text>
+<text x="48" y="873" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#450A0A">set up late is ignored.</text>
+<rect x="448" y="787" width="402" height="204" rx="12" fill="#F0FDFA" stroke="#5EEAD4"/>
+<text x="466" y="812" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#0F766E" letter-spacing="1.1">FOR EXPERTS</text>
+<text x="466" y="835" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">argparse exits via SystemExit by default;</text>
+<text x="466" y="854" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">overriding ArgumentParser.error turns usage errors</text>
+<text x="466" y="873" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">into an exception, so main can return a code and</text>
+<text x="466" y="892" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">be tested. Logger names form a hierarchy, so a</text>
+<text x="466" y="911" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">handler on "tracker" serves "tracker.tasks" too.</text>
+<text x="466" y="930" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">contextlib.redirect_stdout swaps sys.stdout, which</text>
+<text x="466" y="949" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">is why streams are looked up at call time, not as</text>
+<text x="466" y="968" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">default arguments.</text>
+<circle cx="36" cy="1017" r="6" fill="#334155"/>
+<text x="48" y="1021" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Input</text>
+<circle cx="136" cy="1017" r="6" fill="#0F766E"/>
+<text x="148" y="1021" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Work</text>
+<circle cx="236" cy="1017" r="6" fill="#B45309"/>
+<text x="248" y="1021" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Check</text>
+<circle cx="336" cy="1017" r="6" fill="#6D28D9"/>
+<text x="348" y="1021" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Store</text>
+<circle cx="436" cy="1017" r="6" fill="#B83A0E"/>
+<text x="448" y="1021" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Result</text>
+<text x="850" y="1021" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="600" fill="#64748B" text-anchor="end">CodeChanakya · Core Python</text>
+</g>
+<rect x="0.5" y="0.5" width="879" height="1044" rx="18" fill="none" stroke="#CBD5E1"/>
+</svg>

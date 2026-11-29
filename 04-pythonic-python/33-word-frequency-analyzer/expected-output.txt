@@ -1,0 +1,36 @@
+Text: The cat sat on the mat. The cat saw a dog, and the dog saw the cat. A dog is a friend. The mat is warm, and the cat is happy.
+
+1. The most common words (stop words skipped)
+   cat    4  ####
+   dog    3  ###
+   mat    2  ##
+   saw    2  ##
+   with stop words: [('the', 7), ('cat', 4), ('a', 3)]
+
+2. Counting by hand gives the same numbers
+   cat: 4 | dog: 3 | missing word: 0
+
+3. Grouping
+   by first letter: {'a': ['a', 'and'], 'c': ['cat'], 'd': ['dog'], 'f': ['friend'], 'h': ['happy'], 'i': ['is'], 'm': ['mat'], 'o': ['on'], 's': ['sat', 'saw'], 't': ['the'], 'w': ['warm']}
+   by length      : {1: ['a'], 2: ['is', 'on'], 3: ['and', 'cat', 'dog', 'mat', 'sat', 'saw', 'the'], 4: ['warm'], 5: ['happy'], 6: ['friend']}
+
+4. Pairs of neighbouring words
+   the cat    4
+   a dog      2
+   and the    2
+   the mat    2
+
+5. Slices of the stream
+   first 3: ['the', 'cat', 'sat']
+   last 3 : ['cat', 'is', 'happy']
+   unique in order: ['the', 'cat', 'sat', 'on', 'mat', 'saw', 'a', 'dog', 'and', 'is', 'friend', 'warm', 'happy']
+
+6. Two texts together
+   shared words: [('and', 1), ('cat', 1), ('dog', 1), ('the', 2)]
+   zip_longest : [(3, 4), (3, 4), (5, 0)]
+   combinations: [('red', 'green'), ('red', 'blue'), ('red', 'pink'), ('green', 'blue'), ('green', 'pink'), ('blue', 'pink')]
+
+7. More tools
+   flatten_sentences: 31 words in 3 sentences
+   top 3 letters    : [('a', 16), ('t', 14), ('e', 8)]
+   running counts   : [1, 2, 3, 4]

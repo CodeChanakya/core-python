@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timing and Logging Decorators | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 04 · Pythonic Python · Program 30 of 51</p>
+    <h1>Timing and Logging Decorators</h1>
+    <div class="tags">
+      <span class="tag">Intermediate</span>
+      <span class="chip" style="background:#fff">Decorators</span>
+      <span class="chip" style="background:#fff">functools.wraps</span>
+      <span class="chip" style="background:#fff">Closures</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>You want to know how long a function takes, log every call to it, retry it when it fails, or remember its answers. You could paste the same lines into each function, but then the real work gets lost in the extras, and one forgotten line hides a bug. A <b>decorator</b> wraps a function in another function, so the extras live in one place and the original stays clean.</p>
+        <p>This program writes five decorators: one that times, one that logs, one that retries, one that remembers results, and one that checks arguments. They are built from ideas you already have (functions as values from Program 19, closures from Program 20). To keep every run identical, the clock is passed in, so the tests and the program use a fake clock instead of the real time.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-30.svg"><img src="flows/program-30.svg" alt="Flow of Program 30, Timing and Logging Decorators, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>Gift wrapping: the present inside stays exactly as it was, and the wrapper adds something around it, so anyone who opens the box still finds the same present.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>A decorator is a callable that takes a function and returns a replacement, usually a closure over the original. functools.wraps copies metadata and sets __wrapped__. Decorators with arguments add a factory layer. Stacked decorators apply bottom-up and run outside-in.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>A function and @decorator above it</b> (input): @timed(...) above def add is the same as add = timed(...)(add).</li><li><b>The decorator builds a wrapper</b> (work): The wrapper takes *args and **kwargs so that it fits any function.</li><li><b>The wrapper adds its behaviour</b> (check): Read a clock, write a log line, retry, check an argument or look in a cache.</li><li><b>The original is still called</b> (store): function(*args, **kwargs) runs the real work and its result is returned.</li><li><b>The same call, with extras</b> (result): add(2, 3) still gives 5, plus a timing line, a log entry or a cached answer.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Decorates a few small functions and shows what each decorator records.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/decorators.py</b><span class="d">Read <code class="mono">timed</code> first: it shows the three-layer shape every decorator with arguments has.</span></span></li>
+          <li><span class="badge">3</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">4</span><span><b>tests/test_decorators.py</b><span class="d">Each decorator is tested for what it adds, and for what it must not change.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/decorators.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Decorators: functions that take a function and return a better one.&quot;&quot;&quot;</span>
+<span class="k">import</span> functools
+<span class="k">import</span> time
+
+
+<span class="k">class</span> <span class="t">FakeClock</span>:
+    <span class="n">&quot;&quot;&quot;A clock that moves forward by a fixed step every time it is read, so timings are predictable.&quot;&quot;&quot;</span>
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, step=<span class="n">0.5</span>):
+        <span class="k">self</span>.now = <span class="n">0.0</span>
+        <span class="k">self</span>.step = step
+
+    <span class="k">def</span> <span class="t">__call__</span>(<span class="k">self</span>):
+        value = <span class="k">self</span>.now
+        <span class="k">self</span>.now += <span class="k">self</span>.step
+        <span class="k">return</span> value
+
+
+<span class="k">def</span> <span class="t">timed</span>(clock=time.perf_counter, report=print):
+    <span class="n">&quot;&quot;&quot;Report how long each call takes. Three layers: timed(...) -&gt; decorator -&gt; wrapper.&quot;&quot;&quot;</span>
+    <span class="k">def</span> <span class="t">decorator</span>(function):
+        @functools.wraps(function)                 <span class="c"># copy name and docstring onto the wrapper</span>
+        <span class="k">def</span> <span class="t">wrapper</span>(*args, **kwargs):              <span class="c"># accept any arguments, pass them all on</span>
+            start = clock()
+            result = function(*args, **kwargs)
+            report(f&quot;{function.__name__} took {clock() - start:.2f}s&quot;)
+            <span class="k">return</span> result                          <span class="c"># forget this line and every call returns None</span>
+        <span class="k">return</span> wrapper
+    <span class="k">return</span> decorator
+
+
+<span class="k">def</span> <span class="t">logged</span>(sink):
+    <span class="n">&quot;&quot;&quot;Record each call and its result (or its error) in `sink`, a list.&quot;&quot;&quot;</span>
+    <span class="k">def</span> <span class="t">decorator</span>(function):
+        @functools.wraps(function)
+        <span class="k">def</span> <span class="t">wrapper</span>(*args, **kwargs):
+            shown = <span class="n">&quot;, &quot;</span>.join([repr(a) <span class="k">for</span> a <span class="k">in</span> args] + [f&quot;{k}={v!r}&quot; <span class="k">for</span> k, v <span class="k">in</span> kwargs.items()])
+            <span class="k">try</span>:
+                result = function(*args, **kwargs)
+            <span class="k">except</span> <span class="t">Exception</span> <span class="k">as</span> error:
+                sink.append(f&quot;{function.__name__}({shown}) raised {<span class="t">type</span>(error).__name__}: {error}&quot;)
+                <span class="k">raise</span>                              <span class="c"># log it, then let it continue</span>
+            sink.append(f&quot;{function.__name__}({shown}) -&gt; {result!r}&quot;)
+            <span class="k">return</span> result
+        <span class="k">return</span> wrapper
+    <span class="k">return</span> decorator
+
+
+<span class="k">def</span> <span class="t">retry</span>(times=<span class="n">3</span>, exceptions=(<span class="t">Exception</span>,)):
+    <span class="n">&quot;&quot;&quot;Call the function again if it raises one of `exceptions`, up to `times` attempts in all.
+    The last error is raised if every attempt fails.&quot;&quot;&quot;</span>
+    <span class="k">if</span> times &lt; <span class="n">1</span>:
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;times must be 1 or more&quot;</span>)
+
+    <span class="k">def</span> <span class="t">decorator</span>(function):
+        @functools.wraps(function)
+        <span class="k">def</span> <span class="t">wrapper</span>(*args, **kwargs):
+            <span class="k">for</span> attempt <span class="k">in</span> <span class="t">range</span>(<span class="n">1</span>, times + <span class="n">1</span>):
+                <span class="k">try</span>:
+                    <span class="k">return</span> function(*args, **kwargs)
+                <span class="k">except</span> exceptions:
+                    <span class="k">if</span> attempt == times:
+                        <span class="k">raise</span>
+        wrapper.attempts_allowed = times
+        <span class="k">return</span> wrapper
+    <span class="k">return</span> decorator
+
+
+<span class="k">def</span> <span class="t">memoize</span>(function):
+    <span class="n">&quot;&quot;&quot;Remember answers by arguments. No brackets needed when used: @memoize.
+    Only for functions whose answer depends on nothing but their arguments.&quot;&quot;&quot;</span>
+    cache = {}
+
+    @functools.wraps(function)
+    <span class="k">def</span> <span class="t">wrapper</span>(*args):
+        <span class="k">if</span> args <span class="k">not</span> <span class="k">in</span> cache:
+            cache[args] = function(*args)
+        <span class="k">return</span> cache[args]
+
+    wrapper.cache = cache                          <span class="c"># expose the cache so tests and users can inspect it</span>
+    <span class="k">return</span> wrapper
+
+
+<span class="k">def</span> <span class="t">count_calls</span>(function):
+    <span class="n">&quot;&quot;&quot;Count how many times the function has been called.&quot;&quot;&quot;</span>
+    @functools.wraps(function)
+    <span class="k">def</span> <span class="t">wrapper</span>(*args, **kwargs):
+        wrapper.calls += <span class="n">1</span>
+        <span class="k">return</span> function(*args, **kwargs)
+
+    wrapper.calls = <span class="n">0</span>
+    <span class="k">return</span> wrapper
+
+
+<span class="k">def</span> <span class="t">positive_arguments</span>(function):
+    <span class="n">&quot;&quot;&quot;Refuse any number argument that is zero or negative.&quot;&quot;&quot;</span>
+    @functools.wraps(function)
+    <span class="k">def</span> <span class="t">wrapper</span>(*args, **kwargs):
+        <span class="k">for</span> value <span class="k">in</span> <span class="t">list</span>(args) + <span class="t">list</span>(kwargs.values()):
+            <span class="k">if</span> isinstance(value, (<span class="t">int</span>, <span class="t">float</span>)) <span class="k">and</span> value &lt;= <span class="n">0</span>:
+                <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;{function.__name__}: arguments must be positive, got {value}&quot;)
+        <span class="k">return</span> function(*args, **kwargs)
+    <span class="k">return</span> wrapper
+
+
+<span class="k">def</span> <span class="t">without_wraps</span>(function):
+    <span class="n">&quot;&quot;&quot;The same wrapper WITHOUT functools.wraps, to show what is lost.&quot;&quot;&quot;</span>
+    <span class="k">def</span> <span class="t">wrapper</span>(*args, **kwargs):
+        <span class="k">return</span> function(*args, **kwargs)
+    <span class="k">return</span> wrapper</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Decorates a few small functions and shows what each decorator records.&quot;&quot;&quot;</span>
+<span class="k">import</span> functools
+
+<span class="k">import</span> decorators <span class="k">as</span> d
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    print(<span class="n">&quot;1. Timing, with a fake clock that moves 0.5 seconds per reading&quot;</span>)
+    lines = []
+
+    @d.timed(clock=d.FakeClock(<span class="n">0.5</span>), report=lines.append)
+    <span class="k">def</span> <span class="t">add</span>(a, b):
+        <span class="n">&quot;&quot;&quot;Add two numbers.&quot;&quot;&quot;</span>
+        <span class="k">return</span> a + b
+
+    print(<span class="n">&quot;   add(2, 3) =&quot;</span>, add(<span class="n">2</span>, <span class="n">3</span>))
+    print(<span class="n">&quot;   report   :&quot;</span>, lines)
+    print(<span class="n">&quot;   name and docstring survive:&quot;</span>, add.__name__, <span class="n">&quot;|&quot;</span>, add.__doc__)
+    print()
+
+    print(<span class="n">&quot;2. Logging every call&quot;</span>)
+    log = []
+
+    @d.logged(log)
+    <span class="k">def</span> <span class="t">divide</span>(a, b):
+        <span class="k">return</span> a / b
+
+    divide(<span class="n">10</span>, <span class="n">4</span>)
+    divide(a=<span class="n">9</span>, b=<span class="n">3</span>)
+    <span class="k">try</span>:
+        divide(<span class="n">1</span>, <span class="n">0</span>)
+    <span class="k">except</span> <span class="t">ZeroDivisionError</span>:
+        <span class="k">pass</span>
+    <span class="k">for</span> line <span class="k">in</span> log:
+        print(<span class="n">&quot;   &quot;</span>, line)
+    print()
+
+    print(<span class="n">&quot;3. Retrying a flaky function&quot;</span>)
+    state = {<span class="n">&quot;calls&quot;</span>: <span class="n">0</span>}
+
+    @d.retry(times=<span class="n">3</span>, exceptions=(<span class="t">ConnectionError</span>,))
+    <span class="k">def</span> <span class="t">flaky</span>():
+        state[<span class="n">&quot;calls&quot;</span>] += <span class="n">1</span>
+        <span class="k">if</span> state[<span class="n">&quot;calls&quot;</span>] &lt; <span class="n">3</span>:
+            <span class="k">raise</span> <span class="t">ConnectionError</span>(<span class="n">&quot;network down&quot;</span>)
+        <span class="k">return</span> <span class="n">&quot;connected&quot;</span>
+
+    print(<span class="n">&quot;   result:&quot;</span>, flaky(), <span class="n">&quot;after&quot;</span>, state[<span class="n">&quot;calls&quot;</span>], <span class="n">&quot;attempts&quot;</span>)
+    state[<span class="n">&quot;calls&quot;</span>] = -<span class="n">10</span>
+
+    <span class="k">try</span>:
+        flaky()
+    <span class="k">except</span> <span class="t">ConnectionError</span>:
+        print(<span class="n">&quot;   a function that never succeeds: error raised after&quot;</span>, flaky.attempts_allowed, <span class="n">&quot;more attempts&quot;</span>)
+    print()
+
+    print(<span class="n">&quot;4. Remembering answers&quot;</span>)
+
+    @d.count_calls
+    <span class="k">def</span> <span class="t">slow_square</span>(n):
+        <span class="k">return</span> n * n
+
+    fast_square = d.memoize(slow_square)
+    print(<span class="n">&quot;   squares:&quot;</span>, [fast_square(n) <span class="k">for</span> n <span class="k">in</span> (<span class="n">4</span>, <span class="n">4</span>, <span class="n">4</span>, <span class="n">5</span>, <span class="n">5</span>)])
+    print(<span class="n">&quot;   slow_square really ran&quot;</span>, slow_square.calls, <span class="n">&quot;times; cached keys:&quot;</span>, sorted(fast_square.cache))
+    print()
+
+    @d.memoize
+    <span class="k">def</span> <span class="t">fib</span>(n):
+        <span class="k">return</span> n <span class="k">if</span> n &lt; <span class="n">2</span> <span class="k">else</span> fib(n - <span class="n">1</span>) + fib(n - <span class="n">2</span>)
+
+    print(<span class="n">&quot;   fib(60) =&quot;</span>, fib(<span class="n">60</span>), <span class="n">&quot;(instant, because each value is computed once)&quot;</span>)
+    cached = functools.lru_cache(maxsize=<span class="k">None</span>)(<span class="k">lambda</span> n: n * n)
+    cached(<span class="n">3</span>), cached(<span class="n">3</span>), cached(<span class="n">4</span>)
+    print(<span class="n">&quot;   functools.lru_cache says:&quot;</span>, cached.cache_info())
+    print()
+
+    print(<span class="n">&quot;5. Checking arguments, and stacking&quot;</span>)
+
+    @d.positive_arguments
+    <span class="k">def</span> <span class="t">area</span>(width, height):
+        <span class="k">return</span> width * height
+
+    print(<span class="n">&quot;   area(3, 4) =&quot;</span>, area(<span class="n">3</span>, <span class="n">4</span>))
+    <span class="k">try</span>:
+        area(<span class="n">3</span>, -<span class="n">1</span>)
+    <span class="k">except</span> <span class="t">ValueError</span> <span class="k">as</span> error:
+        print(<span class="n">&quot;   refused:&quot;</span>, error)
+
+    stack = []
+
+    @d.logged(stack)
+    @d.positive_arguments
+    <span class="k">def</span> <span class="t">volume</span>(a, b, c):
+        <span class="k">return</span> a * b * c
+
+    volume(<span class="n">2</span>, <span class="n">3</span>, <span class="n">4</span>)
+    <span class="k">try</span>:
+        volume(<span class="n">2</span>, <span class="n">0</span>, <span class="n">4</span>)
+    <span class="k">except</span> <span class="t">ValueError</span>:
+        <span class="k">pass</span>
+    print(<span class="n">&quot;   stacked, the outer one logs what the inner one raises:&quot;</span>, stack)
+    print()
+
+    print(<span class="n">&quot;6. Why functools.wraps matters&quot;</span>)
+
+    @d.without_wraps
+    <span class="k">def</span> <span class="t">greet</span>():
+        <span class="n">&quot;&quot;&quot;Say hello.&quot;&quot;&quot;</span>
+
+    print(<span class="n">&quot;   without wraps:&quot;</span>, greet.__name__, <span class="n">&quot;|&quot;</span>, greet.__doc__)
+    print(<span class="n">&quot;   with wraps   :&quot;</span>, add.__name__, <span class="n">&quot;|&quot;</span>, add.__doc__)
+    print(<span class="n">&quot;   the original is still reachable:&quot;</span>, add.__wrapped__(<span class="n">10</span>, <span class="n">1</span>))
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+1. Timing, with a fake clock that moves 0.5 seconds per reading
+   add(2, 3) = 5
+   report   : [&#x27;add took 0.50s&#x27;]
+   name and docstring survive: add | Add two numbers.
+
+2. Logging every call
+    divide(10, 4) -&gt; 2.5
+    divide(a=9, b=3) -&gt; 3.0
+    divide(1, 0) raised ZeroDivisionError: division by zero
+
+3. Retrying a flaky function
+   result: connected after 3 attempts
+   a function that never succeeds: error raised after 3 more attempts
+
+4. Remembering answers
+   squares: [16, 16, 16, 25, 25]
+   slow_square really ran 2 times; cached keys: [(4,), (5,)]
+
+   fib(60) = 1548008755920 (instant, because each value is computed once)
+   functools.lru_cache says: CacheInfo(hits=1, misses=2, maxsize=None, currsize=2)
+
+5. Checking arguments, and stacking
+   area(3, 4) = 12
+   refused: area: arguments must be positive, got -1
+   stacked, the outer one logs what the inner one raises: [&#x27;volume(2, 3, 4) -&gt; 24&#x27;, &#x27;volume(2, 0, 4) raised ValueError: volume: arguments must be positive, got 0&#x27;]
+
+6. Why functools.wraps matters
+   without wraps: wrapper | None
+   with wraps   : add | Add two numbers.
+   the original is still reachable: 11
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 24 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Decorate a function of your own with <code class="mono">@timed(...)</code> and a <code class="mono">FakeClock(2)</code>. Predict the printed time before running.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">call_log</code>, a decorator that keeps every call&#x27;s arguments and result in <code class="mono">.history</code>.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">repeat(times)</code> that calls the function that many times and returns a list.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Stack <code class="mono">@logged</code> and <code class="mono">@count_calls</code> in both orders. What differs in what is recorded?</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">limit_calls(maximum)</code> that raises <code class="mono">RuntimeError</code> after that many calls.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Make <code class="mono">memoize</code> also work for keyword arguments. What must you do to build a cache key from them?</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: a wrapper that forgot to return, a decorated function that lost its name, and <code class="mono">@retry</code> written without brackets. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">04-pythonic-python/30-timing-logging-decorators</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-31.html"><span class="k2">Next</span><span class="v">31 Resource Manager</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

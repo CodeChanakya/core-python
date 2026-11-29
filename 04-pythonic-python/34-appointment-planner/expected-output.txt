@@ -1,0 +1,45 @@
+Today (passed in, not read from the clock): 2026-03-02 Monday
+
+1. Parsing and formatting
+   datetime.datetime(2026, 3, 2, 9, 30) -> Monday 02/03/2026 09:30
+   '2026-02-30 10:00' is not a valid date and time
+   'tomorrow' is not a valid date and time
+   '2026-03-02' is not a valid date and time
+
+2. Booking
+   booked 09:00-09:30 Standup
+   booked 10:00-11:00 Design review
+   booked 12:30-13:15 Lunch talk
+   booked 15:00-16:30 Retro
+
+3. Refused bookings
+   overlap           refused: clashes with Design review (10:00-11:00 Design review)
+   touching is fine  accepted
+   too late          refused: an appointment must fit between 09:00 and 17:00
+   too early         refused: an appointment must fit between 09:00 and 17:00
+   a Sunday          refused: 2026-03-01 is a Sunday, not a working day
+   no length         refused: an appointment needs a positive length
+
+4. The day
+   09:00-09:30 Standup
+   10:00-11:00 Design review
+   11:00-11:30 Quick chat
+   12:30-13:15 Lunch talk
+   15:00-16:30 Retro
+   meeting minutes: 255
+   free for 60 min: [('11:30', '12:30'), ('13:15', '15:00')]
+   first free 120 min from 09:00: 2026-03-03 09:00:00
+
+5. Calendar arithmetic
+   next working day after 2026-02-27 Friday -> 2026-03-02 Monday
+   days until 2026-03-20: 18 | since 2026-02-20: -10
+   February 2026 has 28 days; February 2028 has 29
+   31 Jan 2026 + 1 month  : 2026-02-28
+   30 Nov 2026 + 3 months : 2027-02-28
+   09:30 at +02:00 in UTC : 07:30
+
+6. Saving to a file with pathlib
+   saved 5 lines to data/2026/diary.txt
+   loaded back: 5 appointments, same as before: True
+   a missing folder loads empty: 0
+   path parts: {'name': 'summary.md', 'stem': 'summary', 'suffix': '.md', 'parent': 'reports', 'as_txt': 'summary.txt'}

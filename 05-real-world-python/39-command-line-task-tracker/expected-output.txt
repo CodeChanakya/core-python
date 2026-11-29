@@ -1,0 +1,134 @@
+1. Adding tasks
+$ tracker add Buy milk
+  Added task 1: Buy milk
+$ tracker add "Write report" --priority high --due 2026-03-10 -t work -t urgent
+  Added task 2: Write report
+$ tracker add "Call the bank" --due 2026-02-20
+  Added task 3: Call the bank
+  [stderr] WARNING: due date 2026-02-20 is already in the past
+$ tracker add "Plan trip" -p low -d 2026-04-01 --tag fun
+  Added task 4: Plan trip
+
+2. Listing
+$ tracker list
+    1 [ ] medium -          Buy milk
+    2 [ ] high   2026-03-10 Write report #work #urgent
+    3 [ ] medium 2026-02-20 Call the bank  OVERDUE
+    4 [ ] low    2026-04-01 Plan trip #fun
+$ tracker list --sort due
+    3 [ ] medium 2026-02-20 Call the bank  OVERDUE
+    2 [ ] high   2026-03-10 Write report #work #urgent
+    4 [ ] low    2026-04-01 Plan trip #fun
+    1 [ ] medium -          Buy milk
+$ tracker list --sort priority
+    2 [ ] high   2026-03-10 Write report #work #urgent
+    1 [ ] medium -          Buy milk
+    3 [ ] medium 2026-02-20 Call the bank  OVERDUE
+    4 [ ] low    2026-04-01 Plan trip #fun
+$ tracker list --tag work
+    2 [ ] high   2026-03-10 Write report #work #urgent
+$ tracker list --overdue
+    3 [ ] medium 2026-02-20 Call the bank  OVERDUE
+
+3. Finishing tasks
+$ tracker done 1
+  Task 1 marked done
+$ tracker done 1
+  Task 1 was already done
+$ tracker list
+    2 [ ] high   2026-03-10 Write report #work #urgent
+    3 [ ] medium 2026-02-20 Call the bank  OVERDUE
+    4 [ ] low    2026-04-01 Plan trip #fun
+$ tracker list --status all
+    1 [x] medium -          Buy milk
+    2 [ ] high   2026-03-10 Write report #work #urgent
+    3 [ ] medium 2026-02-20 Call the bank  OVERDUE
+    4 [ ] low    2026-04-01 Plan trip #fun
+$ tracker list --status done
+    1 [x] medium -          Buy milk
+
+4. One task, and the totals
+$ tracker show 2
+  Task 2: Write report
+    status   : open
+    priority : high
+    due      : 2026-03-10
+    created  : 2026-03-02
+    tags     : work, urgent
+$ tracker stats
+  Tasks: 4 (3 open, 1 done)
+  Overdue: 1
+  Open by priority: high 1, medium 1, low 1
+
+5. Removing (ids are never reused)
+$ tracker remove 4
+  Removed task 4: Plan trip
+$ tracker add "Another one"
+  Added task 5: Another one
+$ tracker list --status all
+    1 [x] medium -          Buy milk
+    2 [ ] high   2026-03-10 Write report #work #urgent
+    3 [ ] medium 2026-02-20 Call the bank  OVERDUE
+    5 [ ] medium -          Another one
+
+6. Wrong usage gives exit code 2
+$ tracker
+  [stderr] tracker: error: ...
+  (exit code 2)
+$ tracker frobnicate
+  [stderr] tracker: error: ...
+  (exit code 2)
+$ tracker add
+  [stderr] tracker: error: ...
+  (exit code 2)
+$ tracker add ""
+  [stderr] tracker: error: ...
+  (exit code 2)
+$ tracker add Thing --priority urgent
+  [stderr] tracker: error: ...
+  (exit code 2)
+$ tracker add Thing --due 2026-13-01
+  [stderr] tracker: error: ...
+  (exit code 2)
+$ tracker done abc
+  [stderr] tracker: error: ...
+  (exit code 2)
+$ tracker done 0
+  [stderr] tracker: error: ...
+  (exit code 2)
+$ tracker -v -q list
+  [stderr] tracker: error: ...
+  (exit code 2)
+
+7. A task that is not there gives exit code 1
+$ tracker done 99
+  [stderr] error: no task with id 99
+  (exit code 1)
+$ tracker show 99
+  [stderr] error: no task with id 99
+  (exit code 1)
+
+8. How much the tool says
+$ tracker -v done 3
+  Task 3 marked done
+  [stderr] INFO: saved 4 task(s)
+  [stderr] INFO: task 3 marked done
+$ tracker -vv list --tag work
+    2 [ ] high   2026-03-10 Write report #work #urgent
+  [stderr] DEBUG: loaded 4 task(s)
+$ tracker add "Old news" --due 2026-01-01
+  Added task 6: Old news
+  [stderr] WARNING: due date 2026-01-01 is already in the past
+$ tracker -q add "Old news again" --due 2026-01-01
+  Added task 7: Old news again
+
+9. --version and --help
+   --version: 0 'tracker 1.0'
+   --help   : 0 | first word: usage:
+
+10. A damaged file
+$ tracker list
+  [stderr] error: the tasks file is damaged or unreadable
+  (exit code 1)
+$ tracker list
+  No tasks.

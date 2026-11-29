@@ -7,7 +7,7 @@
 
 <p align="center">
   <img alt="Python 3.12 or newer" src="https://img.shields.io/badge/Python-3.12%2B-B83A0E">
-  <img alt="Programs ready" src="https://img.shields.io/badge/programs%20ready-28%20of%2051-0F766E">
+  <img alt="Programs ready" src="https://img.shields.io/badge/programs%20ready-40%20of%2051-0F766E">
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-0E1726">
   <a href="https://github.com/codechanakya/core-python/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/codechanakya/core-python/actions/workflows/ci.yml/badge.svg"></a>
 </p>
@@ -24,7 +24,7 @@
 
 It follows a fixed path: smallest building block first, then the next idea that depends on it, until you can design, write and test a small system yourself.
 
-> **Status:** Phases 1 to 3 (Programs 1 to 28) are ready. The rest are planned and appear below as they are built. Every ready program lists the Python versions and platform it was run on. No program needs anything beyond Python itself, so there is nothing to install for the first 28.
+> **Status:** Phases 1 to 5 (Programs 1 to 40) are ready. The rest are planned and appear below as they are built. Every ready program lists the Python versions and platform it was run on. No program needs anything beyond Python itself, so there is nothing to install for the first 40.
 
 ## Start here
 
@@ -109,6 +109,26 @@ Each ready program has a flow diagram in three layers: a story in everyday words
   </tr>
   <tr>
     <td align="center" valign="top"><a href="03-professional-python/28-project-setup-virtualenv"><img alt="Flow of Program 28, Project Setup with Virtual Environments, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-28.svg" width="290"></a><br><b>28 · Project Setup with Virtual Environments</b></td>
+    <td align="center" valign="top"><a href="04-pythonic-python/29-lazy-number-streams"><img alt="Flow of Program 29, Lazy Number Streams, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-29.svg" width="290"></a><br><b>29 · Lazy Number Streams</b></td>
+    <td align="center" valign="top"><a href="04-pythonic-python/30-timing-logging-decorators"><img alt="Flow of Program 30, Timing and Logging Decorators, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-30.svg" width="290"></a><br><b>30 · Timing and Logging Decorators</b></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="04-pythonic-python/31-resource-manager"><img alt="Flow of Program 31, Resource Manager, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-31.svg" width="290"></a><br><b>31 · Resource Manager</b></td>
+    <td align="center" valign="top"><a href="04-pythonic-python/32-typed-product-catalogue"><img alt="Flow of Program 32, Typed Product Catalogue, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-32.svg" width="290"></a><br><b>32 · Typed Product Catalogue</b></td>
+    <td align="center" valign="top"><a href="04-pythonic-python/33-word-frequency-analyzer"><img alt="Flow of Program 33, Word Frequency Analyzer, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-33.svg" width="290"></a><br><b>33 · Word Frequency Analyzer</b></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="04-pythonic-python/34-appointment-planner"><img alt="Flow of Program 34, Appointment Planner, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-34.svg" width="290"></a><br><b>34 · Appointment Planner</b></td>
+    <td align="center" valign="top"><a href="04-pythonic-python/35-log-pattern-finder"><img alt="Flow of Program 35, Log Pattern Finder, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-35.svg" width="290"></a><br><b>35 · Log Pattern Finder</b></td>
+    <td align="center" valign="top"><a href="05-real-world-python/36-customer-data-converter"><img alt="Flow of Program 36, Customer Data Converter, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-36.svg" width="290"></a><br><b>36 · Customer Data Converter</b></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="05-real-world-python/37-contact-database"><img alt="Flow of Program 37, Contact Database, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-37.svg" width="290"></a><br><b>37 · Contact Database</b></td>
+    <td align="center" valign="top"><a href="05-real-world-python/38-weather-api-client"><img alt="Flow of Program 38, Weather API Client, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-38.svg" width="290"></a><br><b>38 · Weather API Client</b></td>
+    <td align="center" valign="top"><a href="05-real-world-python/39-command-line-task-tracker"><img alt="Flow of Program 39, Command-Line Task Tracker, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-39.svg" width="290"></a><br><b>39 · Command-Line Task Tracker</b></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="05-real-world-python/40-shippable-package"><img alt="Flow of Program 40, Shippable Package, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-40.svg" width="290"></a><br><b>40 · Shippable Package</b></td>
   </tr>
 </table>
 
@@ -174,13 +194,13 @@ Colour code: slate is input, teal is work, amber is a check, violet is stored da
 
 | No. | Program | Concepts | Status |
 |---|---|---|---|
-| 29 | Lazy Number Streams | Iterators, Generators | Planned |
-| 30 | Timing and Logging Decorators | Decorators, functools | Planned |
-| 31 | Resource Manager | Context managers, with | Planned |
-| 32 | Typed Product Catalogue | dataclasses, Type hints, Enum | Planned |
-| 33 | Word Frequency Analyzer | collections, itertools | Planned |
-| 34 | Appointment Planner | datetime, pathlib | Planned |
-| 35 | Log Pattern Finder | Regular expressions | Planned |
+| 29 | [Lazy Number Streams](04-pythonic-python/29-lazy-number-streams) | Iterators, Generators | Ready |
+| 30 | [Timing and Logging Decorators](04-pythonic-python/30-timing-logging-decorators) | Decorators, functools | Ready |
+| 31 | [Resource Manager](04-pythonic-python/31-resource-manager) | Context managers, with | Ready |
+| 32 | [Typed Product Catalogue](04-pythonic-python/32-typed-product-catalogue) | dataclasses, Type hints, Enum | Ready |
+| 33 | [Word Frequency Analyzer](04-pythonic-python/33-word-frequency-analyzer) | collections, itertools | Ready |
+| 34 | [Appointment Planner](04-pythonic-python/34-appointment-planner) | datetime, pathlib | Ready |
+| 35 | [Log Pattern Finder](04-pythonic-python/35-log-pattern-finder) | Regular expressions | Ready |
 
 </details>
 
@@ -189,11 +209,11 @@ Colour code: slate is input, teal is work, amber is a check, violet is stored da
 
 | No. | Program | Concepts | Status |
 |---|---|---|---|
-| 36 | Customer Data Converter | JSON, CSV | Planned |
-| 37 | Contact Database | SQLite, Transactions | Planned |
-| 38 | Weather API Client | HTTP, Local fake server | Planned |
-| 39 | Command-Line Task Tracker | argparse, logging | Planned |
-| 40 | Shippable Package | pyproject.toml, Packaging | Planned |
+| 36 | [Customer Data Converter](05-real-world-python/36-customer-data-converter) | JSON, CSV | Ready |
+| 37 | [Contact Database](05-real-world-python/37-contact-database) | SQLite, Transactions | Ready |
+| 38 | [Weather API Client](05-real-world-python/38-weather-api-client) | HTTP, Local fake server | Ready |
+| 39 | [Command-Line Task Tracker](05-real-world-python/39-command-line-task-tracker) | argparse, logging | Ready |
+| 40 | [Shippable Package](05-real-world-python/40-shippable-package) | pyproject.toml, Packaging | Ready |
 
 </details>
 

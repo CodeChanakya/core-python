@@ -1,0 +1,53 @@
+1. Adding (SQLite numbers each new row)
+   id 1: Alice Johnson
+   id 2: Bob Smith
+   id 3: Carla Gómez
+   id 4: Dan O'Brien
+   id 5: Eve Adams
+
+2. The database enforces its rules
+   same e-mail, other case -> DuplicateEmail: bob@example.com
+   no name                 -> ValueError: name is required
+   bad e-mail              -> ValueError: email 'xavier-at-example.com' is not valid
+   contacts after the refusals: 5
+
+3. Reading
+   get(1)            : {'id': 1, 'name': 'Alice Johnson', 'email': 'alice@example.com', 'phone': '555-0101', 'city': 'Paris', 'created': '2026-03-02', 'tags': ['friend', 'work']}
+   find_by_email     : Alice Johnson
+   get(99)           : None
+   everyone          : ['Alice Johnson', 'Bob Smith', 'Carla Gómez', "Dan O'Brien", 'Eve Adams']
+   in London         : ['Bob Smith', "Dan O'Brien"]
+   tagged 'friend'   : ['Alice Johnson', 'Carla Gómez', 'Eve Adams']
+   without a phone   : ['Bob Smith', 'Eve Adams']
+
+4. Searching with awkward text
+   search 'ali'           -> ['Alice Johnson']
+   search "O'Br"          -> ["Dan O'Brien"]
+   search '%'             -> ['100% Pure Coffee']
+   search '_'             -> ['100% Pure Coffee']
+   search "x' OR '1'='1"  -> []
+
+5. Changing and deleting
+   update phone of 2: True | of 99: False
+   tags before delete: [('friend', 3), ('work', 2), ('family', 1)]
+   delete 1: True | delete 1 again: False
+   tags after  delete: [('friend', 2), ('family', 1), ('work', 1)] (Alice's tags went with her)
+
+6. All or nothing
+   third row refused (eve@example.com); contacts: 5 before, 5 after
+   batch without the bad row imported: 3 | contacts: 8
+   merge Fay into Eve: Eve now has ['family', 'friend', 'new'] | Fay is gone: True
+   merge(5, 5) -> ValueError: cannot merge a contact with itself
+   merge(5, 99) -> KeyError: 99
+
+7. Questions in SQL
+   per city: {'London': 2, 'Madrid': 1, 'Paris': 1, 'Rome': 1}
+   per tag : [('friend', 2), ('family', 1), ('new', 1), ('work', 1)]
+
+8. A file database survives a restart
+   after reopening: ['Ivy']
+   an in-memory book is empty on creation: 0
+
+9. Foreign keys must be switched on
+   a row pointing at a missing parent was accepted: True
+   with the pragma on: IntegrityError

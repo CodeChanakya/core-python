@@ -1,0 +1,24 @@
+1. A product is a small, fixed shape
+   Product(price_cents=2999, name='Python Basics', category=<Category.BOOKS: 'books'>, tags=('learning', 'python'), sku='B-1')
+   describe: Python Basics (books) $29.99
+
+2. It cannot be changed after creation
+   assigning to a field raised FrozenInstanceError
+   discounted 20%: $23.99 | original still $29.99
+
+3. Bad data is rejected when the product is created
+   negative price  -> ValueError: price cannot be negative
+   empty name      -> ValueError: name cannot be empty
+   price as text   -> TypeError: price_cents must be an int
+   unknown category-> ValueError: unknown category 'gadgets'; choose from books, food, tools, toys
+
+4. Asking the catalogue
+   books, cheapest first: ['Python Basics', 'Testing Handbook']
+   under $15.00         : ['Dark Chocolate', 'Hammer']
+   tagged 'learning'    : ['Python Basics', 'Testing Handbook']
+   total value          : $95.74
+   per category         : {'books': 2, 'food': 1, 'tools': 1, 'toys': 1}
+   find a missing name  : None
+
+5. Back to plain data
+   {'price_cents': 2999, 'name': 'Python Basics', 'category': 'books', 'tags': ('learning', 'python'), 'sku': 'B-1'}

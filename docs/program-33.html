@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Frequency Analyzer | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 04 · Pythonic Python · Program 33 of 51</p>
+    <h1>Word Frequency Analyzer</h1>
+    <div class="tags">
+      <span class="tag">Intermediate</span>
+      <span class="chip" style="background:#fff">collections</span>
+      <span class="chip" style="background:#fff">itertools</span>
+      <span class="chip" style="background:#fff">Counter</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>Counting things is half of everyday programming: words in a text, errors per module, visits per page. You can do it with a plain dictionary and an <code class="mono">if key in d</code> check, but the standard library already has tools made for it. <code class="mono">collections</code> has containers for counting, grouping and queues. <code class="mono">itertools</code> has building blocks for looping over data without writing the loops by hand.</p>
+        <p>The Word Frequency Analyzer reads a fixed paragraph and answers: which words are most common, which letters start the most words, which word pairs go together, and what the last few words were. The same questions are answered the long way in the tests, so you can see what each tool saves.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-33.svg"><img src="flows/program-33.svg" alt="Flow of Program 33, Word Frequency Analyzer, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>Sorting a bag of mixed coins: you drop each coin into the tray for its kind, and at the end the height of each pile is the answer.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>Counter is a dict subclass for multisets with arithmetic and &amp; | operators; defaultdict calls a factory for missing keys; deque(maxlen) gives O(1) appends and a bounded window; itertools functions are lazy iterators, so they are single-pass and compose without building lists.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>A paragraph of text</b> (input): One string, written into main.py so every run is identical.</li><li><b>Split into words</b> (work): A regular expression keeps lower-case letters and apostrophes only.</li><li><b>Skip stop words</b> (check): Small words such as the and of are ignored when asked.</li><li><b>Count and group</b> (store): Counter, defaultdict, deque and groupby keep the totals and groups.</li><li><b>Sorted answers</b> (result): Ties are broken alphabetically, so the output never varies.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Runs every question on one small text.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/analyzer.py</b><span class="d">Each function uses one tool. Read the comment beside it.</span></span></li>
+          <li><span class="badge">3</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">4</span><span><b>tests/test_analyzer.py</b><span class="d">Each tool is compared with a hand-written loop.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/analyzer.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Counting and grouping words with collections and itertools.&quot;&quot;&quot;</span>
+<span class="k">import</span> itertools
+<span class="k">import</span> re
+<span class="k">from</span> collections <span class="k">import</span> Counter, defaultdict, deque, namedtuple
+
+WORD = re.compile(<span class="n">r&quot;[a-z&#x27;]+&quot;</span>)
+STOP_WORDS = frozenset({<span class="n">&quot;the&quot;</span>, <span class="n">&quot;a&quot;</span>, <span class="n">&quot;an&quot;</span>, <span class="n">&quot;and&quot;</span>, <span class="n">&quot;of&quot;</span>, <span class="n">&quot;to&quot;</span>, <span class="n">&quot;in&quot;</span>, <span class="n">&quot;is&quot;</span>, <span class="n">&quot;it&quot;</span>, <span class="n">&quot;that&quot;</span>, <span class="n">&quot;on&quot;</span>, <span class="n">&quot;for&quot;</span>})
+
+Entry = namedtuple(<span class="n">&quot;Entry&quot;</span>, [<span class="n">&quot;word&quot;</span>, <span class="n">&quot;count&quot;</span>])        <span class="c"># a tuple whose items also have names</span>
+
+
+<span class="k">def</span> <span class="t">words</span>(text):
+    <span class="n">&quot;&quot;&quot;Lower-case words only, with punctuation and numbers dropped.&quot;&quot;&quot;</span>
+    <span class="k">return</span> WORD.findall(text.lower())
+
+
+<span class="k">def</span> <span class="t">most_common</span>(text, n=<span class="n">3</span>, skip_stop_words=<span class="k">True</span>):
+    <span class="n">&quot;&quot;&quot;The n most frequent words. Ties are broken alphabetically so the answer never varies.&quot;&quot;&quot;</span>
+    counts = Counter(w <span class="k">for</span> w <span class="k">in</span> words(text) <span class="k">if</span> <span class="k">not</span> (skip_stop_words <span class="k">and</span> w <span class="k">in</span> STOP_WORDS))
+    ordered = sorted(counts.items(), key=<span class="k">lambda</span> pair: (-pair[<span class="n">1</span>], pair[<span class="n">0</span>]))
+    <span class="k">return</span> [Entry(word, count) <span class="k">for</span> word, count <span class="k">in</span> ordered[:n]]
+
+
+<span class="k">def</span> <span class="t">count_by_hand</span>(text):
+    <span class="n">&quot;&quot;&quot;The same counting without Counter, to see what Counter saves.&quot;&quot;&quot;</span>
+    counts = {}
+    <span class="k">for</span> word <span class="k">in</span> words(text):
+        <span class="k">if</span> word <span class="k">in</span> counts:
+            counts[word] += <span class="n">1</span>
+        <span class="k">else</span>:
+            counts[word] = <span class="n">1</span>
+    <span class="k">return</span> counts
+
+
+<span class="k">def</span> <span class="t">group_by_first_letter</span>(text):
+    <span class="n">&quot;&quot;&quot;defaultdict(set): a missing key starts as an empty set, so no &#x27;if key not in&#x27; is needed.&quot;&quot;&quot;</span>
+    groups = defaultdict(<span class="t">set</span>)
+    <span class="k">for</span> word <span class="k">in</span> words(text):
+        groups[word[<span class="n">0</span>]].add(word)
+    <span class="k">return</span> {letter: sorted(group) <span class="k">for</span> letter, group <span class="k">in</span> sorted(groups.items())}
+
+
+<span class="k">def</span> <span class="t">group_by_length</span>(text):
+    <span class="n">&quot;&quot;&quot;itertools.groupby only joins NEIGHBOURS with the same key, so the data must be sorted first.&quot;&quot;&quot;</span>
+    unique = sorted(<span class="t">set</span>(words(text)), key=<span class="k">lambda</span> w: (len(w), w))
+    <span class="k">return</span> {length: <span class="t">list</span>(group) <span class="k">for</span> length, group <span class="k">in</span> itertools.groupby(unique, key=len)}
+
+
+<span class="k">def</span> <span class="t">word_pairs</span>(text):
+    <span class="n">&quot;&quot;&quot;Neighbouring pairs, such as (&#x27;the&#x27;, &#x27;cat&#x27;), counted. pairwise needs Python 3.10 or newer.&quot;&quot;&quot;</span>
+    pairs = Counter(itertools.pairwise(words(text)))
+    ordered = sorted(pairs.items(), key=<span class="k">lambda</span> item: (-item[<span class="n">1</span>], item[<span class="n">0</span>]))
+    <span class="k">return</span> [(<span class="n">&quot; &quot;</span>.join(pair), count) <span class="k">for</span> pair, count <span class="k">in</span> ordered]
+
+
+<span class="k">def</span> <span class="t">last_words</span>(text, n=<span class="n">3</span>):
+    <span class="n">&quot;&quot;&quot;deque(maxlen=n) throws away old items by itself, so it only ever holds the last n.&quot;&quot;&quot;</span>
+    recent = deque(maxlen=n)
+    <span class="k">for</span> word <span class="k">in</span> words(text):
+        recent.append(word)
+    <span class="k">return</span> <span class="t">list</span>(recent)
+
+
+<span class="k">def</span> <span class="t">first_words</span>(text, n=<span class="n">3</span>):
+    <span class="n">&quot;&quot;&quot;islice takes the first n items from anything iterable, without building a whole list.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="t">list</span>(itertools.islice(words(text), n))
+
+
+<span class="k">def</span> <span class="t">unique_in_order</span>(text):
+    <span class="n">&quot;&quot;&quot;Each word once, in the order it first appears. A dict remembers insertion order.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="t">list</span>(<span class="t">dict</span>.fromkeys(words(text)))
+
+
+<span class="k">def</span> <span class="t">common_between</span>(first, second):
+    <span class="n">&quot;&quot;&quot;Words in both texts, with the smaller of the two counts. Counter supports &amp; (intersection).&quot;&quot;&quot;</span>
+    shared = Counter(words(first)) &amp; Counter(words(second))
+    <span class="k">return</span> sorted(shared.items())
+
+
+<span class="k">def</span> <span class="t">compare_lengths</span>(first, second):
+    <span class="n">&quot;&quot;&quot;zip_longest pairs two lists and fills the shorter with a value instead of stopping early.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="t">list</span>(itertools.zip_longest(
+        (len(w) <span class="k">for</span> w <span class="k">in</span> words(first)), (len(w) <span class="k">for</span> w <span class="k">in</span> words(second)), fillvalue=<span class="n">0</span>))
+
+
+<span class="k">def</span> <span class="t">all_pairs_of</span>(items):
+    <span class="n">&quot;&quot;&quot;Every way to choose two different items, ignoring order: 4 items give 6 pairs.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="t">list</span>(itertools.combinations(items, <span class="n">2</span>))
+
+
+<span class="k">def</span> <span class="t">flatten_sentences</span>(text):
+    <span class="n">&quot;&quot;&quot;chain joins several iterables into one. Here: all the words of every sentence.&quot;&quot;&quot;</span>
+    sentences = [s <span class="k">for</span> s <span class="k">in</span> text.split(<span class="n">&quot;.&quot;</span>) <span class="k">if</span> s.strip()]
+    <span class="k">return</span> <span class="t">list</span>(itertools.chain.from_iterable(words(s) <span class="k">for</span> s <span class="k">in</span> sentences))
+
+
+<span class="k">def</span> <span class="t">letter_histogram</span>(text):
+    <span class="n">&quot;&quot;&quot;Letters (not spaces or punctuation) and their counts, most common first, alphabetical on ties.&quot;&quot;&quot;</span>
+    counts = Counter(ch <span class="k">for</span> ch <span class="k">in</span> text.lower() <span class="k">if</span> ch.isalpha())
+    ordered = sorted(counts.items(), key=<span class="k">lambda</span> item: (-item[<span class="n">1</span>], item[<span class="n">0</span>]))
+    <span class="k">return</span> ordered
+
+
+<span class="k">def</span> <span class="t">running_counts</span>(text):
+    <span class="n">&quot;&quot;&quot;itertools.accumulate gives the total so far after each word: how the text grows.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="t">list</span>(itertools.accumulate(<span class="n">1</span> <span class="k">for</span> _ <span class="k">in</span> words(text)))</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Runs every question on one small text.&quot;&quot;&quot;</span>
+<span class="k">import</span> analyzer <span class="k">as</span> a
+
+TEXT = (<span class="n">&quot;The cat sat on the mat. The cat saw a dog, and the dog saw the cat. &quot;</span>
+        <span class="n">&quot;A dog is a friend. The mat is warm, and the cat is happy.&quot;</span>)
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    print(<span class="n">&quot;Text:&quot;</span>, TEXT)
+    print()
+
+    print(<span class="n">&quot;1. The most common words (stop words skipped)&quot;</span>)
+    <span class="k">for</span> entry <span class="k">in</span> a.most_common(TEXT, <span class="n">4</span>):
+        print(f&quot;   {entry.word:6} {entry.count}  {<span class="n">&#x27;#&#x27;</span> * entry.count}&quot;)
+    print(<span class="n">&quot;   with stop words:&quot;</span>, [<span class="t">tuple</span>(e) <span class="k">for</span> e <span class="k">in</span> a.most_common(TEXT, <span class="n">3</span>, skip_stop_words=<span class="k">False</span>)])
+    print()
+
+    print(<span class="n">&quot;2. Counting by hand gives the same numbers&quot;</span>)
+    by_hand = a.count_by_hand(TEXT)
+    print(<span class="n">&quot;   cat:&quot;</span>, by_hand[<span class="n">&quot;cat&quot;</span>], <span class="n">&quot;| dog:&quot;</span>, by_hand[<span class="n">&quot;dog&quot;</span>], <span class="n">&quot;| missing word:&quot;</span>, by_hand.get(<span class="n">&quot;zebra&quot;</span>, <span class="n">0</span>))
+    print()
+
+    print(<span class="n">&quot;3. Grouping&quot;</span>)
+    print(<span class="n">&quot;   by first letter:&quot;</span>, a.group_by_first_letter(TEXT))
+    print(<span class="n">&quot;   by length      :&quot;</span>, a.group_by_length(TEXT))
+    print()
+
+    print(<span class="n">&quot;4. Pairs of neighbouring words&quot;</span>)
+    <span class="k">for</span> pair, count <span class="k">in</span> a.word_pairs(TEXT)[:<span class="n">4</span>]:
+        print(f&quot;   {pair:10} {count}&quot;)
+    print()
+
+    print(<span class="n">&quot;5. Slices of the stream&quot;</span>)
+    print(<span class="n">&quot;   first 3:&quot;</span>, a.first_words(TEXT))
+    print(<span class="n">&quot;   last 3 :&quot;</span>, a.last_words(TEXT))
+    print(<span class="n">&quot;   unique in order:&quot;</span>, a.unique_in_order(TEXT))
+    print()
+
+    print(<span class="n">&quot;6. Two texts together&quot;</span>)
+    print(<span class="n">&quot;   shared words:&quot;</span>, a.common_between(TEXT, <span class="n">&quot;The dog and the cat are friends&quot;</span>))
+    print(<span class="n">&quot;   zip_longest :&quot;</span>, a.compare_lengths(<span class="n">&quot;one two three&quot;</span>, <span class="n">&quot;four five&quot;</span>))
+    print(<span class="n">&quot;   combinations:&quot;</span>, a.all_pairs_of([<span class="n">&quot;red&quot;</span>, <span class="n">&quot;green&quot;</span>, <span class="n">&quot;blue&quot;</span>, <span class="n">&quot;pink&quot;</span>]))
+    print()
+
+    print(<span class="n">&quot;7. More tools&quot;</span>)
+    print(<span class="n">&quot;   flatten_sentences:&quot;</span>, len(a.flatten_sentences(TEXT)), <span class="n">&quot;words in 3 sentences&quot;</span>)
+    print(<span class="n">&quot;   top 3 letters    :&quot;</span>, a.letter_histogram(TEXT)[:<span class="n">3</span>])
+    print(<span class="n">&quot;   running counts   :&quot;</span>, a.running_counts(<span class="n">&quot;one two three four&quot;</span>))
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+Text: The cat sat on the mat. The cat saw a dog, and the dog saw the cat. A dog is a friend. The mat is warm, and the cat is happy.
+
+1. The most common words (stop words skipped)
+   cat    4  ####
+   dog    3  ###
+   mat    2  ##
+   saw    2  ##
+   with stop words: [(&#x27;the&#x27;, 7), (&#x27;cat&#x27;, 4), (&#x27;a&#x27;, 3)]
+
+2. Counting by hand gives the same numbers
+   cat: 4 | dog: 3 | missing word: 0
+
+3. Grouping
+   by first letter: {&#x27;a&#x27;: [&#x27;a&#x27;, &#x27;and&#x27;], &#x27;c&#x27;: [&#x27;cat&#x27;], &#x27;d&#x27;: [&#x27;dog&#x27;], &#x27;f&#x27;: [&#x27;friend&#x27;], &#x27;h&#x27;: [&#x27;happy&#x27;], &#x27;i&#x27;: [&#x27;is&#x27;], &#x27;m&#x27;: [&#x27;mat&#x27;], &#x27;o&#x27;: [&#x27;on&#x27;], &#x27;s&#x27;: [&#x27;sat&#x27;, &#x27;saw&#x27;], &#x27;t&#x27;: [&#x27;the&#x27;], &#x27;w&#x27;: [&#x27;warm&#x27;]}
+   by length      : {1: [&#x27;a&#x27;], 2: [&#x27;is&#x27;, &#x27;on&#x27;], 3: [&#x27;and&#x27;, &#x27;cat&#x27;, &#x27;dog&#x27;, &#x27;mat&#x27;, &#x27;sat&#x27;, &#x27;saw&#x27;, &#x27;the&#x27;], 4: [&#x27;warm&#x27;], 5: [&#x27;happy&#x27;], 6: [&#x27;friend&#x27;]}
+
+4. Pairs of neighbouring words
+   the cat    4
+   a dog      2
+   and the    2
+   the mat    2
+
+5. Slices of the stream
+   first 3: [&#x27;the&#x27;, &#x27;cat&#x27;, &#x27;sat&#x27;]
+   last 3 : [&#x27;cat&#x27;, &#x27;is&#x27;, &#x27;happy&#x27;]
+   unique in order: [&#x27;the&#x27;, &#x27;cat&#x27;, &#x27;sat&#x27;, &#x27;on&#x27;, &#x27;mat&#x27;, &#x27;saw&#x27;, &#x27;a&#x27;, &#x27;dog&#x27;, &#x27;and&#x27;, &#x27;is&#x27;, &#x27;friend&#x27;, &#x27;warm&#x27;, &#x27;happy&#x27;]
+
+6. Two texts together
+   shared words: [(&#x27;and&#x27;, 1), (&#x27;cat&#x27;, 1), (&#x27;dog&#x27;, 1), (&#x27;the&#x27;, 2)]
+   zip_longest : [(3, 4), (3, 4), (5, 0)]
+   combinations: [(&#x27;red&#x27;, &#x27;green&#x27;), (&#x27;red&#x27;, &#x27;blue&#x27;), (&#x27;red&#x27;, &#x27;pink&#x27;), (&#x27;green&#x27;, &#x27;blue&#x27;), (&#x27;green&#x27;, &#x27;pink&#x27;), (&#x27;blue&#x27;, &#x27;pink&#x27;)]
+
+7. More tools
+   flatten_sentences: 31 words in 3 sentences
+   top 3 letters    : [(&#x27;a&#x27;, 16), (&#x27;t&#x27;, 14), (&#x27;e&#x27;, 8)]
+   running counts   : [1, 2, 3, 4]
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 23 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Run <code class="mono">main.py</code>. Why is &quot;the&quot; missing from section 1 but present in the second line of it?</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">anagram_groups(words)</code> that groups words made of the same letters.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">top_per_letter(text)</code> returning the most common word for each starting letter.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Change <code class="mono">word_pairs</code> into word triples. Which <code class="mono">itertools</code> tool replaces <code class="mono">pairwise</code> when the group is bigger than two?</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">sliding_sums(numbers, size)</code>, the sum of each window of neighbouring numbers.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Compare <code class="mono">Counter.most_common</code> with sorting by hand. Which breaks ties in a way you cannot predict, and why does the code here sort itself?</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: a missing key, <code class="mono">groupby</code> without sorting, and an iterator used twice. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">04-pythonic-python/33-word-frequency-analyzer</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-34.html"><span class="k2">Next</span><span class="v">34 Appointment Planner</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

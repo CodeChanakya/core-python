@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weather API Client | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 05 · Real-World Python · Program 38 of 51</p>
+    <h1>Weather API Client</h1>
+    <div class="tags">
+      <span class="tag">Intermediate</span>
+      <span class="chip" style="background:#fff">HTTP</span>
+      <span class="chip" style="background:#fff">urllib</span>
+      <span class="chip" style="background:#fff">http.server</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>Most real programs talk to another program over the network: a payment service, a weather service, a database in another building. The conversation is <b>HTTP</b>: your program sends a request (a method, an address, some headers, maybe a body), and the server sends back a status code and a body. Things go wrong in ways a local function never does: the server is down, slow, busy, or returns nonsense.</p>
+        <p>The Weather API Client asks a weather service for the temperature in a city. To keep every run identical, and to keep the lesson free of accounts, keys and internet access, the &quot;service&quot; is a small server the program starts on your own machine (<code class="mono">127.0.0.1</code>) in a background thread. The client encodes the request, sets a timeout, retries a busy server with growing delays, never retries a request that cannot succeed, and turns every failure into one of its own named errors.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-38.svg"><img src="flows/program-38.svg" alt="Flow of Program 38, Weather API Client, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A courier who delivers a question to an office: the address is written carefully, the courier waits only so long at the door, tries again if the office says &quot;busy&quot;, and comes back with a clear note if the office is closed.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>urllib.request raises HTTPError for 4xx and 5xx, URLError for connection failures, and may raise TimeoutError directly while reading. Retrying is safe for idempotent methods such as GET, not for POST. Back-off with an injectable sleep makes the timing testable. ThreadingHTTPServer on port 0 gives a real HTTP peer with no fixed port, so tests exercise real sockets and still run offline.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>A city name</b> (input): Trimmed, checked for empty text, then encoded into a query string.</li><li><b>Send the request</b> (work): urllib sends a GET with a User-Agent and a timeout to 127.0.0.1.</li><li><b>Look at the status</b> (check): 2xx is good, 4xx is our mistake (no retry), 5xx and timeouts are retried with growing pauses.</li><li><b>Parse the reply</b> (store): JSON text becomes a Weather object, or BadResponse if it is not what was promised.</li><li><b>A result or a named error</b> (result): CityNotFound, ServiceUnavailable or BadResponse: one family, easy to catch.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Starts the fake server, then makes good calls, bad calls, retries and a timeout.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/weather_client.py</b><span class="d">The client. Read <code class="mono">_request</code> carefully: it is where the retries and the error mapping live.</span></span></li>
+          <li><span class="badge">3</span><span><b>src/fake_server.py</b><span class="d">The server. It is plain <code class="mono">http.server</code> and shows what the other side of an HTTP call looks like.</span></span></li>
+          <li><span class="badge">4</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">5</span><span><b>tests/test_weather_client.py</b><span class="d">Every test talks to a real (local) server, so redirects, encoding and failures are real, not imagined.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/weather_client.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;A small, careful client for the weather service.&quot;&quot;&quot;</span>
+<span class="k">import</span> json
+<span class="k">import</span> time
+<span class="k">import</span> urllib.request
+<span class="k">from</span> dataclasses <span class="k">import</span> dataclass
+<span class="k">from</span> urllib.error <span class="k">import</span> HTTPError, URLError
+<span class="k">from</span> urllib.parse <span class="k">import</span> urlencode
+
+
+<span class="k">class</span> <span class="t">WeatherError</span>(<span class="t">Exception</span>):
+    <span class="n">&quot;&quot;&quot;Base class: catch this to catch every problem the client can report.&quot;&quot;&quot;</span>
+
+
+<span class="k">class</span> <span class="t">CityNotFound</span>(WeatherError):
+    <span class="k">pass</span>
+
+
+<span class="k">class</span> <span class="t">ServiceUnavailable</span>(WeatherError):
+    <span class="n">&quot;&quot;&quot;The server could not be reached, was too slow, or kept answering 5xx (its own fault).&quot;&quot;&quot;</span>
+
+
+<span class="k">class</span> <span class="t">BadResponse</span>(WeatherError):
+    <span class="n">&quot;&quot;&quot;The server answered, but not with what the client expected.&quot;&quot;&quot;</span>
+
+
+@dataclass(frozen=<span class="k">True</span>)
+<span class="k">class</span> <span class="t">Weather</span>:
+    city: <span class="t">str</span>
+    temp_c: <span class="t">float</span>
+    conditions: <span class="t">str</span>
+
+    @property
+    <span class="k">def</span> <span class="t">temp_f</span>(<span class="k">self</span>):
+        <span class="k">return</span> round(<span class="k">self</span>.temp_c * <span class="n">9</span> / <span class="n">5</span> + <span class="n">32</span>, <span class="n">1</span>)
+
+    <span class="k">def</span> <span class="t">__str__</span>(<span class="k">self</span>):
+        <span class="k">return</span> f&quot;{<span class="k">self</span>.city}: {<span class="k">self</span>.temp_c:.1f}°C ({<span class="k">self</span>.temp_f:.1f}°F), {<span class="k">self</span>.conditions}&quot;
+
+
+<span class="k">def</span> <span class="t">parse_weather</span>(text):
+    <span class="n">&quot;&quot;&quot;Turn the reply text into a Weather, or raise BadResponse. No network needed, so it is easy to test.&quot;&quot;&quot;</span>
+    <span class="k">try</span>:
+        data = json.loads(text)
+    <span class="k">except</span> json.JSONDecodeError:
+        <span class="k">raise</span> BadResponse(<span class="n">&quot;the reply is not JSON&quot;</span>) <span class="k">from</span> <span class="k">None</span>
+    <span class="k">if</span> <span class="k">not</span> isinstance(data, <span class="t">dict</span>):
+        <span class="k">raise</span> BadResponse(<span class="n">&quot;the reply is not a JSON object&quot;</span>)
+    <span class="k">try</span>:
+        <span class="k">return</span> Weather(<span class="t">str</span>(data[<span class="n">&quot;city&quot;</span>]), <span class="t">float</span>(data[<span class="n">&quot;temp_c&quot;</span>]), <span class="t">str</span>(data[<span class="n">&quot;conditions&quot;</span>]))
+    <span class="k">except</span> (<span class="t">KeyError</span>, <span class="t">TypeError</span>, <span class="t">ValueError</span>):
+        <span class="k">raise</span> BadResponse(<span class="n">&quot;the reply is missing city, temp_c or conditions&quot;</span>) <span class="k">from</span> <span class="k">None</span>
+
+
+<span class="k">class</span> <span class="t">WeatherClient</span>:
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, base_url, timeout=<span class="n">2.0</span>, retries=<span class="n">2</span>, sleep=time.sleep, proxies=<span class="k">None</span>):
+        <span class="n">&quot;&quot;&quot;timeout: seconds to wait for the server. retries: extra attempts for a GET that fails.
+        sleep: the function used to wait between attempts, so tests can replace it and run instantly.
+        proxies: None uses the computer&#x27;s proxy settings; {} never uses a proxy (right for 127.0.0.1).&quot;&quot;&quot;</span>
+        <span class="k">self</span>.base_url = base_url.rstrip(<span class="n">&quot;/&quot;</span>)
+        <span class="k">self</span>.timeout = timeout
+        <span class="k">self</span>.retries = retries
+        <span class="k">self</span>.sleep = sleep
+        <span class="k">self</span>.attempts = <span class="n">0</span>                                  <span class="c"># every HTTP call made, including retries</span>
+        handler = urllib.request.ProxyHandler(proxies) <span class="k">if</span> proxies <span class="k">is</span> <span class="k">not</span> <span class="k">None</span> <span class="k">else</span> <span class="k">None</span>
+        <span class="k">self</span>._opener = urllib.request.build_opener(*([handler] <span class="k">if</span> handler <span class="k">else</span> []))
+
+    <span class="k">def</span> <span class="t">_request</span>(<span class="k">self</span>, method, path, body=<span class="k">None</span>):
+        <span class="n">&quot;&quot;&quot;Send one request, with retries for GET. Returns (status, text) for 2xx and 4xx replies.
+
+        5xx replies and network trouble are the server&#x27;s side, so a GET is tried again after a growing
+        pause. A POST is not retried: sending it twice could create the same thing twice.&quot;&quot;&quot;</span>
+        allowed = <span class="k">self</span>.retries + <span class="n">1</span> <span class="k">if</span> method == <span class="n">&quot;GET&quot;</span> <span class="k">else</span> <span class="n">1</span>
+        delay = <span class="n">0.1</span>
+        <span class="k">for</span> attempt <span class="k">in</span> <span class="t">range</span>(allowed):
+            <span class="k">if</span> attempt:
+                <span class="k">self</span>.sleep(delay)
+                delay *= <span class="n">2</span>
+            <span class="k">self</span>.attempts += <span class="n">1</span>
+            request = urllib.request.Request(
+                <span class="k">self</span>.base_url + path, method=method, headers={<span class="n">&quot;User-Agent&quot;</span>: <span class="n">&quot;CodeChanakya-WeatherClient/1.0&quot;</span>},
+                data=<span class="k">None</span> <span class="k">if</span> body <span class="k">is</span> <span class="k">None</span> <span class="k">else</span> json.dumps(body).encode(<span class="n">&quot;utf-8&quot;</span>))
+            <span class="k">if</span> body <span class="k">is</span> <span class="k">not</span> <span class="k">None</span>:
+                request.add_header(<span class="n">&quot;Content-Type&quot;</span>, <span class="n">&quot;application/json&quot;</span>)
+            <span class="k">try</span>:
+                <span class="k">with</span> <span class="k">self</span>._opener.open(request, timeout=<span class="k">self</span>.timeout) <span class="k">as</span> response:
+                    <span class="k">return</span> response.status, response.read().decode(<span class="n">&quot;utf-8&quot;</span>)
+            <span class="k">except</span> HTTPError <span class="k">as</span> error:                     <span class="c"># urlopen raises for 4xx and 5xx replies</span>
+                <span class="k">with</span> error:
+                    text = error.read().decode(<span class="n">&quot;utf-8&quot;</span>, <span class="n">&quot;replace&quot;</span>)
+                <span class="k">if</span> error.code &lt; <span class="n">500</span>:
+                    <span class="k">return</span> error.code, text                <span class="c"># our mistake: asking again will not help</span>
+            <span class="k">except</span> (URLError, <span class="t">TimeoutError</span>, <span class="t">ConnectionError</span>):
+                <span class="k">pass</span>                                       <span class="c"># could not connect, or too slow: try again</span>
+        <span class="k">raise</span> ServiceUnavailable(f&quot;no good answer from the service after {allowed} attempt(s)&quot;)
+
+    <span class="k">def</span> <span class="t">get_weather</span>(<span class="k">self</span>, city):
+        city = city.strip()
+        <span class="k">if</span> <span class="k">not</span> city:
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;city is required&quot;</span>)           <span class="c"># no point asking the server</span>
+        status, text = <span class="k">self</span>._request(<span class="n">&quot;GET&quot;</span>, <span class="n">&quot;/weather?&quot;</span> + urlencode({<span class="n">&quot;city&quot;</span>: city}))
+        <span class="k">if</span> status == <span class="n">404</span>:
+            <span class="k">raise</span> CityNotFound(city)
+        <span class="k">if</span> status != <span class="n">200</span>:
+            <span class="k">raise</span> BadResponse(f&quot;unexpected status {status}&quot;)
+        <span class="k">return</span> parse_weather(text)
+
+    <span class="k">def</span> <span class="t">get_json</span>(<span class="k">self</span>, path):
+        status, text = <span class="k">self</span>._request(<span class="n">&quot;GET&quot;</span>, path)
+        <span class="k">if</span> status != <span class="n">200</span>:
+            <span class="k">raise</span> BadResponse(f&quot;unexpected status {status}&quot;)
+        <span class="k">try</span>:
+            <span class="k">return</span> json.loads(text)
+        <span class="k">except</span> json.JSONDecodeError:
+            <span class="k">raise</span> BadResponse(<span class="n">&quot;the reply is not JSON&quot;</span>) <span class="k">from</span> <span class="k">None</span>
+
+    <span class="k">def</span> <span class="t">post_alert</span>(<span class="k">self</span>, city, message):
+        <span class="n">&quot;&quot;&quot;Create an alert and return its id.&quot;&quot;&quot;</span>
+        status, text = <span class="k">self</span>._request(<span class="n">&quot;POST&quot;</span>, <span class="n">&quot;/alerts&quot;</span>, {<span class="n">&quot;city&quot;</span>: city, <span class="n">&quot;message&quot;</span>: message})
+        <span class="k">if</span> status != <span class="n">201</span>:
+            <span class="k">try</span>:
+                reason = json.loads(text).get(<span class="n">&quot;error&quot;</span>, text)
+            <span class="k">except</span> (json.JSONDecodeError, <span class="t">AttributeError</span>):
+                reason = text
+            <span class="k">raise</span> BadResponse(f&quot;the server refused the alert: {reason}&quot;)
+        <span class="k">return</span> json.loads(text)[<span class="n">&quot;id&quot;</span>]</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/fake_server.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;A tiny weather service that runs inside this program, so no internet is needed.&quot;&quot;&quot;</span>
+<span class="k">import</span> http.server
+<span class="k">import</span> json
+<span class="k">import</span> threading
+<span class="k">from</span> urllib.parse <span class="k">import</span> parse_qs, urlparse
+
+WEATHER = {
+    <span class="n">&quot;paris&quot;</span>: (<span class="n">&quot;Paris&quot;</span>, <span class="n">14.5</span>, <span class="n">&quot;cloudy&quot;</span>),
+    <span class="n">&quot;london&quot;</span>: (<span class="n">&quot;London&quot;</span>, <span class="n">11.0</span>, <span class="n">&quot;rain&quot;</span>),
+    <span class="n">&quot;são paulo&quot;</span>: (<span class="n">&quot;São Paulo&quot;</span>, <span class="n">27.5</span>, <span class="n">&quot;sunny&quot;</span>),
+    <span class="n">&quot;oslo&quot;</span>: (<span class="n">&quot;Oslo&quot;</span>, -<span class="n">3.0</span>, <span class="n">&quot;snow&quot;</span>),
+}
+
+
+<span class="k">class</span> <span class="t">_Server</span>(http.server.ThreadingHTTPServer):
+    daemon_threads = <span class="k">True</span>                      <span class="c"># a request still waiting must not stop the program from ending</span>
+
+    <span class="k">def</span> <span class="t">handle_error</span>(<span class="k">self</span>, request, client_address):
+        <span class="k">pass</span>                                   <span class="c"># a client that gave up and hung up is not worth a traceback here</span>
+
+
+<span class="k">class</span> <span class="t">_Handler</span>(http.server.BaseHTTPRequestHandler):
+    <span class="k">def</span> <span class="t">log_message</span>(<span class="k">self</span>, format, *args):      <span class="c"># the default prints one line per request to the screen</span>
+        <span class="k">pass</span>
+
+    <span class="k">def</span> <span class="t">_send</span>(<span class="k">self</span>, status, text, content_type=<span class="n">&quot;application/json; charset=utf-8&quot;</span>, headers=<span class="k">None</span>):
+        data = text.encode(<span class="n">&quot;utf-8&quot;</span>)
+        <span class="k">self</span>.send_response(status)
+        <span class="k">self</span>.send_header(<span class="n">&quot;Content-Type&quot;</span>, content_type)
+        <span class="k">self</span>.send_header(<span class="n">&quot;Content-Length&quot;</span>, <span class="t">str</span>(len(data)))
+        <span class="k">for</span> name, value <span class="k">in</span> (headers <span class="k">or</span> {}).items():
+            <span class="k">self</span>.send_header(name, value)
+        <span class="k">self</span>.end_headers()
+        <span class="k">self</span>.wfile.write(data)
+
+    <span class="k">def</span> <span class="t">_json</span>(<span class="k">self</span>, status, payload, headers=<span class="k">None</span>):
+        <span class="k">self</span>._send(status, json.dumps(payload, ensure_ascii=<span class="k">False</span>), headers=headers)
+
+    <span class="k">def</span> <span class="t">_busy</span>(<span class="k">self</span>):
+        <span class="n">&quot;&quot;&quot;When the test or demo has asked for failures, answer 503 (service unavailable) and count it down.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="k">self</span>.server.failures_left &gt; <span class="n">0</span>:
+            <span class="k">self</span>.server.failures_left -= <span class="n">1</span>
+            <span class="k">self</span>._json(<span class="n">503</span>, {<span class="n">&quot;error&quot;</span>: <span class="n">&quot;try again later&quot;</span>}, headers={<span class="n">&quot;Retry-After&quot;</span>: <span class="n">&quot;1&quot;</span>})
+            <span class="k">return</span> <span class="k">True</span>
+        <span class="k">return</span> <span class="k">False</span>
+
+    <span class="k">def</span> <span class="t">do_GET</span>(<span class="k">self</span>):
+        <span class="k">self</span>.server.requests.append((<span class="n">&quot;GET&quot;</span>, <span class="k">self</span>.path))
+        <span class="k">self</span>.server.user_agent = <span class="k">self</span>.headers.get(<span class="n">&quot;User-Agent&quot;</span>)
+        url = urlparse(<span class="k">self</span>.path)
+        <span class="k">if</span> url.path == <span class="n">&quot;/weather&quot;</span>:
+            <span class="k">if</span> <span class="k">self</span>._busy():
+                <span class="k">return</span>
+            city = parse_qs(url.query).get(<span class="n">&quot;city&quot;</span>, [<span class="n">&quot;&quot;</span>])[<span class="n">0</span>].strip().lower()
+            <span class="k">if</span> <span class="k">not</span> city:
+                <span class="k">self</span>._json(<span class="n">400</span>, {<span class="n">&quot;error&quot;</span>: <span class="n">&quot;city is required&quot;</span>})
+            <span class="k">elif</span> city <span class="k">not</span> <span class="k">in</span> WEATHER:
+                <span class="k">self</span>._json(<span class="n">404</span>, {<span class="n">&quot;error&quot;</span>: f&quot;unknown city {city!r}&quot;})
+            <span class="k">else</span>:
+                name, temp, conditions = WEATHER[city]
+                <span class="k">self</span>._json(<span class="n">200</span>, {<span class="n">&quot;city&quot;</span>: name, <span class="n">&quot;temp_c&quot;</span>: temp, <span class="n">&quot;conditions&quot;</span>: conditions})
+        <span class="k">elif</span> url.path == <span class="n">&quot;/slow&quot;</span>:
+            <span class="k">self</span>.server.release.wait(<span class="n">5</span>)        <span class="c"># waits until the server is stopped (or 5 seconds)</span>
+            <span class="k">self</span>._json(<span class="n">200</span>, {<span class="n">&quot;ok&quot;</span>: <span class="k">True</span>})
+        <span class="k">elif</span> url.path == <span class="n">&quot;/garbage&quot;</span>:
+            <span class="k">self</span>._send(<span class="n">200</span>, <span class="n">&quot;this is not JSON&quot;</span>, content_type=<span class="n">&quot;text/plain&quot;</span>)
+        <span class="k">else</span>:
+            <span class="k">self</span>._json(<span class="n">404</span>, {<span class="n">&quot;error&quot;</span>: <span class="n">&quot;no such page&quot;</span>})
+
+    <span class="k">def</span> <span class="t">do_POST</span>(<span class="k">self</span>):
+        <span class="k">self</span>.server.requests.append((<span class="n">&quot;POST&quot;</span>, <span class="k">self</span>.path))
+        <span class="k">if</span> <span class="k">self</span>.path != <span class="n">&quot;/alerts&quot;</span>:
+            <span class="k">self</span>._json(<span class="n">404</span>, {<span class="n">&quot;error&quot;</span>: <span class="n">&quot;no such page&quot;</span>})
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="k">self</span>._busy():
+            <span class="k">return</span>
+        length = <span class="t">int</span>(<span class="k">self</span>.headers.get(<span class="n">&quot;Content-Length&quot;</span>, <span class="n">0</span>))
+        <span class="k">try</span>:
+            body = json.loads(<span class="k">self</span>.rfile.read(length).decode(<span class="n">&quot;utf-8&quot;</span>))
+            city, message = body[<span class="n">&quot;city&quot;</span>], body[<span class="n">&quot;message&quot;</span>]
+            <span class="k">if</span> <span class="k">not</span> isinstance(city, <span class="t">str</span>) <span class="k">or</span> <span class="k">not</span> isinstance(message, <span class="t">str</span>):
+                <span class="k">raise</span> <span class="t">TypeError</span>
+        <span class="k">except</span> (<span class="t">ValueError</span>, <span class="t">KeyError</span>, <span class="t">TypeError</span>):
+            <span class="k">self</span>._json(<span class="n">400</span>, {<span class="n">&quot;error&quot;</span>: <span class="n">&quot;send JSON with a city and a message&quot;</span>})
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="k">not</span> message.strip():
+            <span class="k">self</span>._json(<span class="n">400</span>, {<span class="n">&quot;error&quot;</span>: <span class="n">&quot;message is required&quot;</span>})
+            <span class="k">return</span>
+        <span class="k">self</span>.server.alerts.append((city, message))
+        <span class="k">self</span>._json(<span class="n">201</span>, {<span class="n">&quot;id&quot;</span>: len(<span class="k">self</span>.server.alerts)})
+
+
+<span class="k">class</span> <span class="t">FakeWeatherServer</span>:
+    <span class="n">&quot;&quot;&quot;Use it with `with`: the server starts on a free port and stops again at the end of the block.&quot;&quot;&quot;</span>
+
+    <span class="k">def</span> <span class="t">__enter__</span>(<span class="k">self</span>):
+        <span class="k">self</span>.httpd = _Server((<span class="n">&quot;127.0.0.1&quot;</span>, <span class="n">0</span>), _Handler)    <span class="c"># port 0 means &quot;any free port&quot;</span>
+        <span class="k">self</span>.httpd.requests = []
+        <span class="k">self</span>.httpd.alerts = []
+        <span class="k">self</span>.httpd.failures_left = <span class="n">0</span>
+        <span class="k">self</span>.httpd.user_agent = <span class="k">None</span>
+        <span class="k">self</span>.httpd.release = threading.Event()
+        <span class="k">self</span>.thread = threading.Thread(target=<span class="k">self</span>.httpd.serve_forever, kwargs={<span class="n">&quot;poll_interval&quot;</span>: <span class="n">0.05</span>}, daemon=<span class="k">True</span>)
+        <span class="k">self</span>.thread.start()
+        <span class="k">return</span> <span class="k">self</span>
+
+    <span class="k">def</span> <span class="t">__exit__</span>(<span class="k">self</span>, error_type, error, traceback):
+        <span class="k">self</span>.httpd.release.<span class="t">set</span>()               <span class="c"># let any waiting request finish</span>
+        <span class="k">self</span>.httpd.shutdown()                  <span class="c"># stop serve_forever</span>
+        <span class="k">self</span>.httpd.server_close()              <span class="c"># give the port back</span>
+        <span class="k">self</span>.thread.join(timeout=<span class="n">2</span>)
+        <span class="k">return</span> <span class="k">False</span>
+
+    @property
+    <span class="k">def</span> <span class="t">base_url</span>(<span class="k">self</span>):
+        <span class="k">return</span> f&quot;http://127.0.0.1:{<span class="k">self</span>.httpd.server_address[<span class="n">1</span>]}&quot;
+
+    @property
+    <span class="k">def</span> <span class="t">requests</span>(<span class="k">self</span>):
+        <span class="k">return</span> <span class="t">list</span>(<span class="k">self</span>.httpd.requests)
+
+    @property
+    <span class="k">def</span> <span class="t">alerts</span>(<span class="k">self</span>):
+        <span class="k">return</span> <span class="t">list</span>(<span class="k">self</span>.httpd.alerts)
+
+    @property
+    <span class="k">def</span> <span class="t">user_agent</span>(<span class="k">self</span>):
+        <span class="k">return</span> <span class="k">self</span>.httpd.user_agent
+
+    <span class="k">def</span> <span class="t">fail_next</span>(<span class="k">self</span>, count):
+        <span class="n">&quot;&quot;&quot;The next `count` weather or alert requests will be answered with 503.&quot;&quot;&quot;</span>
+        <span class="k">self</span>.httpd.failures_left = count</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Starts the fake server, then makes good calls, bad calls, retries and a timeout.&quot;&quot;&quot;</span>
+<span class="k">from</span> fake_server <span class="k">import</span> FakeWeatherServer
+<span class="k">from</span> weather_client <span class="k">import</span> (BadResponse, CityNotFound, ServiceUnavailable, WeatherClient,
+                            WeatherError, parse_weather)
+
+
+<span class="k">def</span> <span class="t">attempt</span>(label, call):
+    <span class="n">&quot;&quot;&quot;Run a call and print either its result or the kind of error it raised.&quot;&quot;&quot;</span>
+    <span class="k">try</span>:
+        print(f&quot;   {label:24}-&gt;&quot;, call())
+    <span class="k">except</span> WeatherError <span class="k">as</span> error:
+        print(f&quot;   {label:24}-&gt; {<span class="t">type</span>(error).__name__}: {error}&quot;)
+    <span class="k">except</span> <span class="t">ValueError</span> <span class="k">as</span> error:
+        print(f&quot;   {label:24}-&gt; ValueError: {error}&quot;)
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    <span class="k">with</span> FakeWeatherServer() <span class="k">as</span> server:
+        pauses = []                                         <span class="c"># what the client would have slept, instead of sleeping</span>
+        client = WeatherClient(server.base_url, timeout=<span class="n">2.0</span>, retries=<span class="n">2</span>, sleep=pauses.append, proxies={})
+
+        print(<span class="n">&quot;1. A normal call&quot;</span>)
+        print(<span class="n">&quot;  &quot;</span>, client.get_weather(<span class="n">&quot;Paris&quot;</span>))
+        print(<span class="n">&quot;   the server saw:&quot;</span>, server.requests[-<span class="n">1</span>], <span class="n">&quot;| User-Agent:&quot;</span>, server.user_agent)
+        print()
+
+        print(<span class="n">&quot;2. Awkward but valid input&quot;</span>)
+        <span class="k">for</span> city <span class="k">in</span> [<span class="n">&quot; oslo &quot;</span>, <span class="n">&quot;São Paulo&quot;</span>, <span class="n">&quot;LONDON&quot;</span>]:
+            print(<span class="n">&quot;  &quot;</span>, client.get_weather(city))
+        print(<span class="n">&quot;   &#x27;São Paulo&#x27; travelled as:&quot;</span>, server.requests[-<span class="n">2</span>][<span class="n">1</span>])
+        print()
+
+        print(<span class="n">&quot;3. Calls that cannot succeed (never retried)&quot;</span>)
+        before = client.attempts
+        attempt(<span class="n">&quot;unknown city&quot;</span>, <span class="k">lambda</span>: client.get_weather(<span class="n">&quot;Atlantis&quot;</span>))
+        attempt(<span class="n">&quot;empty city&quot;</span>, <span class="k">lambda</span>: client.get_weather(<span class="n">&quot;   &quot;</span>))
+        attempt(<span class="n">&quot;reply that is not JSON&quot;</span>, <span class="k">lambda</span>: client.get_json(<span class="n">&quot;/garbage&quot;</span>))
+        attempt(<span class="n">&quot;missing page&quot;</span>, <span class="k">lambda</span>: client.get_json(<span class="n">&quot;/nowhere&quot;</span>))
+        print(<span class="n">&quot;   HTTP calls made for those four:&quot;</span>, client.attempts - before, <span class="n">&quot;(the empty city never left the program)&quot;</span>)
+        print()
+
+        print(<span class="n">&quot;4. A busy server (503) is retried with growing pauses&quot;</span>)
+        server.fail_next(<span class="n">2</span>)
+        before = client.attempts
+        print(<span class="n">&quot;  &quot;</span>, client.get_weather(<span class="n">&quot;Paris&quot;</span>), <span class="n">&quot;| attempts:&quot;</span>, client.attempts - before, <span class="n">&quot;| pauses:&quot;</span>, pauses)
+        pauses.clear()
+        server.fail_next(<span class="n">5</span>)
+        before = client.attempts
+        attempt(<span class="n">&quot;server stays busy&quot;</span>, <span class="k">lambda</span>: client.get_weather(<span class="n">&quot;Paris&quot;</span>))
+        print(<span class="n">&quot;   attempts:&quot;</span>, client.attempts - before, <span class="n">&quot;| pauses:&quot;</span>, pauses)
+        server.fail_next(<span class="n">0</span>)
+        print()
+
+        print(<span class="n">&quot;5. Posting is not retried&quot;</span>)
+        pauses.clear()
+        print(<span class="n">&quot;   alert ids:&quot;</span>, client.post_alert(<span class="n">&quot;Oslo&quot;</span>, <span class="n">&quot;ice on roads&quot;</span>), client.post_alert(<span class="n">&quot;Paris&quot;</span>, <span class="n">&quot;storm&quot;</span>))
+        server.fail_next(<span class="n">1</span>)
+        before = client.attempts
+        attempt(<span class="n">&quot;busy server, POST&quot;</span>, <span class="k">lambda</span>: client.post_alert(<span class="n">&quot;Oslo&quot;</span>, <span class="n">&quot;again&quot;</span>))
+        print(<span class="n">&quot;   attempts:&quot;</span>, client.attempts - before, <span class="n">&quot;| pauses:&quot;</span>, pauses, <span class="n">&quot;| alerts stored:&quot;</span>, server.alerts)
+        attempt(<span class="n">&quot;empty message&quot;</span>, <span class="k">lambda</span>: client.post_alert(<span class="n">&quot;Oslo&quot;</span>, <span class="n">&quot;  &quot;</span>))
+        print()
+
+        print(<span class="n">&quot;6. A server that is too slow&quot;</span>)
+        slow = WeatherClient(server.base_url, timeout=<span class="n">0.2</span>, retries=<span class="n">1</span>, sleep=pauses.append, proxies={})
+        pauses.clear()
+        attempt(<span class="n">&quot;timeout 0.2 s, 1 retry&quot;</span>, <span class="k">lambda</span>: slow.get_json(<span class="n">&quot;/slow&quot;</span>))
+        print(<span class="n">&quot;   pauses:&quot;</span>, pauses)
+        print()
+
+    print(<span class="n">&quot;7. After the server has stopped&quot;</span>)
+    attempt(<span class="n">&quot;connection refused&quot;</span>, <span class="k">lambda</span>: WeatherClient(server.base_url, retries=<span class="n">0</span>, proxies={}).get_weather(<span class="n">&quot;Paris&quot;</span>))
+    print()
+
+    print(<span class="n">&quot;8. Reading a reply needs no network at all&quot;</span>)
+    print(<span class="n">&quot;  &quot;</span>, parse_weather(<span class="n">&#x27;{&quot;city&quot;: &quot;Rome&quot;, &quot;temp_c&quot;: 20, &quot;conditions&quot;: &quot;sunny&quot;}&#x27;</span>))
+    <span class="k">for</span> label, text <span class="k">in</span> [(<span class="n">&quot;not JSON&quot;</span>, <span class="n">&quot;&lt;html&gt;&quot;</span>), (<span class="n">&quot;a list&quot;</span>, <span class="n">&quot;[1, 2]&quot;</span>), (<span class="n">&quot;missing key&quot;</span>, <span class="n">&#x27;{&quot;city&quot;: &quot;Rome&quot;}&#x27;</span>),
+                        (<span class="n">&quot;text for a number&quot;</span>, <span class="n">&#x27;{&quot;city&quot;: &quot;Rome&quot;, &quot;temp_c&quot;: &quot;warm&quot;, &quot;conditions&quot;: &quot;x&quot;}&#x27;</span>)]:
+        attempt(label, <span class="k">lambda</span>: parse_weather(text))
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+1. A normal call
+   Paris: 14.5°C (58.1°F), cloudy
+   the server saw: (&#x27;GET&#x27;, &#x27;/weather?city=Paris&#x27;) | User-Agent: CodeChanakya-WeatherClient/1.0
+
+2. Awkward but valid input
+   Oslo: -3.0°C (26.6°F), snow
+   São Paulo: 27.5°C (81.5°F), sunny
+   London: 11.0°C (51.8°F), rain
+   &#x27;São Paulo&#x27; travelled as: /weather?city=S%C3%A3o+Paulo
+
+3. Calls that cannot succeed (never retried)
+   unknown city            -&gt; CityNotFound: Atlantis
+   empty city              -&gt; ValueError: city is required
+   reply that is not JSON  -&gt; BadResponse: the reply is not JSON
+   missing page            -&gt; BadResponse: unexpected status 404
+   HTTP calls made for those four: 3 (the empty city never left the program)
+
+4. A busy server (503) is retried with growing pauses
+   Paris: 14.5°C (58.1°F), cloudy | attempts: 3 | pauses: [0.1, 0.2]
+   server stays busy       -&gt; ServiceUnavailable: no good answer from the service after 3 attempt(s)
+   attempts: 3 | pauses: [0.1, 0.2]
+
+5. Posting is not retried
+   alert ids: 1 2
+   busy server, POST       -&gt; ServiceUnavailable: no good answer from the service after 1 attempt(s)
+   attempts: 1 | pauses: [] | alerts stored: [(&#x27;Oslo&#x27;, &#x27;ice on roads&#x27;), (&#x27;Paris&#x27;, &#x27;storm&#x27;)]
+   empty message           -&gt; BadResponse: the server refused the alert: message is required
+
+6. A server that is too slow
+   timeout 0.2 s, 1 retry  -&gt; ServiceUnavailable: no good answer from the service after 2 attempt(s)
+   pauses: [0.1]
+
+7. After the server has stopped
+   connection refused      -&gt; ServiceUnavailable: no good answer from the service after 1 attempt(s)
+
+8. Reading a reply needs no network at all
+   Rome: 20.0°C (68.0°F), sunny
+   not JSON                -&gt; BadResponse: the reply is not JSON
+   a list                  -&gt; BadResponse: the reply is not a JSON object
+   missing key             -&gt; BadResponse: the reply is missing city, temp_c or conditions
+   text for a number       -&gt; BadResponse: the reply is missing city, temp_c or conditions
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 30 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Run <code class="mono">main.py</code>. Find the port the server uses. Why does the output never print it, and why is that good for the tests?</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">build_url(base, path, **params)</code> that encodes the query safely and leaves out <code class="mono">None</code> values.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">backoff_delays(retries, first, factor, maximum)</code>. Why cap the delay?</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Add a <code class="mono">/forecast?city=...&amp;days=3</code> route to the server and a <code class="mono">get_forecast</code> method to the client. Add tests.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">parse_retry_after(value)</code> for the <code class="mono">Retry-After</code> header.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Make the client wait as long as the <code class="mono">Retry-After</code> header says (up to a limit). Which test needs a change?</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: a server that is not running, a 404 that arrives as an exception, and text pasted into a URL without encoding. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">05-real-world-python/38-weather-api-client</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-39.html"><span class="k2">Next</span><span class="v">39 Command-Line Task Tracker</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

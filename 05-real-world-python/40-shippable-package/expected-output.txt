@@ -1,0 +1,70 @@
+1. The project file
+   name           : wordtools
+   version        : 0.3.0
+   requires-python: >=3.12
+   command        : {'wordtools': 'wordtools.cli:main'}
+   extras         : {'dev': ['pytest>=8']}
+   build backend  : setuptools.build_meta
+   problems found : []
+   packages in src: ['wordtools']
+
+2. Version numbers are not text
+   '1.10.0' < '1.9.0' as text    : True
+   1.10.0 < 1.9.0 as versions    : False
+   oldest to newest              : ['0.9.9', '1.0.0a1', '1.0.0b2', '1.0.0rc1', '1.0.0rc2', '1.0.0']
+   bump 1.4.7 by patch/minor/major: ['1.4.8', '1.5.0', '2.0.0']
+   Python 3.12 / 3.13 / 3.11 fit '>=3.12,<4': [True, True, False]
+
+3. Mistakes in a project file are found before building
+   - [build-system] needs build-backend
+   - project name 'bad name!' is not valid (use letters, digits, - _ and .)
+   - version '1.2' is not like 1.2.3 or 1.2.3rc1
+   - requires-python is missing
+   - dependencies: cannot read '??'
+   - script 'tool' must be module:function, not 'tool.main'
+   a requirement, read apart: Requirement(name='requests', extras=('security',), spec='>=2.31,<3', marker="python_version >= '3.8'")
+
+4. Building a wheel
+   file name: wordtools-0.3.0-py3-none-any.whl
+      wordtools-0.3.0.dist-info/METADATA
+      wordtools-0.3.0.dist-info/RECORD
+      wordtools-0.3.0.dist-info/WHEEL
+      wordtools-0.3.0.dist-info/entry_points.txt
+      wordtools/__init__.py
+      wordtools/__main__.py
+      wordtools/cli.py
+      wordtools/core.py
+   METADATA : {'Name': 'wordtools', 'Version': '0.3.0', 'Requires-Python': '>=3.12'}
+   a RECORD row for b'print(1)\n': ['pkg/a.py', 'sha256=zEIVUIj8pXMHWNtysqW8ozESqUHfqi1DCY7EIs5OohM', '9']
+   building twice gives the same bytes: True
+
+5. Checking a wheel
+   problems in the new wheel: []
+   tampered copy: wordtools/core.py does not match its recorded hash or size
+   installing it   : refused
+
+6. Installing, importing and running
+   before installing: No module named 'wordtools'
+   files written    : 8 | installed: {'wordtools': '0.3.0'}
+   import works     : 0.3.0 hello-world
+   metadata version : 0.3.0
+   command found    : wordtools -> wordtools.cli:main
+   running it       :
+the 2
+and 1
+   exit code        : 0
+   outside the block, the import fails again: the folder is no longer on sys.path
+
+7. A wheel cannot write outside its folder
+   refused: unsafe path inside the wheel: '../escaped.txt'
+   escaped.txt was created: False
+
+8. Uninstalling
+   files removed: 8
+   left in site-packages: [] | installed: {}
+   again: wordtools is not installed
+
+9. The version must agree everywhere
+   example project: versions agree
+   after editing one place: pyproject.toml says 0.4.0 but wordtools/__init__.py says 0.3.0
+   a broken project file : pyproject.toml has problems: project name None is not valid (use letters, digits, - _ and .); version is missing; requires-python is missing

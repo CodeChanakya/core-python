@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Appointment Planner | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 04 · Pythonic Python · Program 34 of 51</p>
+    <h1>Appointment Planner</h1>
+    <div class="tags">
+      <span class="tag">Intermediate</span>
+      <span class="chip" style="background:#fff">datetime</span>
+      <span class="chip" style="background:#fff">timedelta</span>
+      <span class="chip" style="background:#fff">pathlib</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>Dates look easy until a meeting lands on a Sunday, ends after closing time or overlaps another one. Python has the <code class="mono">datetime</code> module for dates, times and the gaps between them, and <code class="mono">pathlib</code> for files and folders. Both are far safer than slicing strings like <code class="mono">&quot;2026-03-02 09:30&quot;</code> by hand.</p>
+        <p>The Appointment Planner books meetings of a given length on working days between 09:00 and 17:00. It refuses clashes, lists the free slots for a day, finds the next working day and saves the diary to a text file. The planner never asks the computer for the current date: &quot;today&quot; is passed in, so every test and every run gives the same answer.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-34.svg"><img src="flows/program-34.svg" alt="Flow of Program 34, Appointment Planner, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A receptionist with a paper diary: she checks that the day is a working day, that the meeting fits between opening and closing, and that the slot is not already taken.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>datetime values are naive here (no timezone), so comparisons are plain; overlap is start &lt; other.end and other.start &lt; end, which makes back-to-back meetings legal. Passing today in, instead of calling now(), makes the code deterministic and testable. pathlib wraps file paths as objects so parts and files need no string slicing.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>A title, start text and length</b> (input): The start arrives as text such as 2026-03-02 09:30.</li><li><b>Parse into a datetime</b> (work): strptime turns text into a real datetime, or raises ValueError.</li><li><b>Check the rules</b> (check): Working day, inside 09:00 to 17:00, and no overlap with any booking.</li><li><b>Store sorted by start</b> (store): Appointments stay in time order, saved to diary.txt.</li><li><b>Agenda and free slots</b> (result): The day is listed and the gaps are found with timedelta maths.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Books some meetings, then asks the planner questions.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/planner.py</b><span class="d">Read the date helpers first, then <code class="mono">Planner</code>, then the file functions.</span></span></li>
+          <li><span class="badge">3</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">4</span><span><b>tests/test_planner.py</b><span class="d">Edge cases: touching meetings, month ends, leap years and weekends.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/planner.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;A small appointment planner built on datetime and pathlib.&quot;&quot;&quot;</span>
+<span class="k">import</span> calendar
+<span class="k">from</span> dataclasses <span class="k">import</span> dataclass
+<span class="k">from</span> datetime <span class="k">import</span> date, datetime, time, timedelta, timezone
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+OPEN = time(<span class="n">9</span>, <span class="n">0</span>)
+CLOSE = time(<span class="n">17</span>, <span class="n">0</span>)
+DAY_NAMES = [<span class="n">&quot;Monday&quot;</span>, <span class="n">&quot;Tuesday&quot;</span>, <span class="n">&quot;Wednesday&quot;</span>, <span class="n">&quot;Thursday&quot;</span>, <span class="n">&quot;Friday&quot;</span>, <span class="n">&quot;Saturday&quot;</span>, <span class="n">&quot;Sunday&quot;</span>]
+FORMAT = <span class="n">&quot;%Y-%m-%d %H:%M&quot;</span>
+
+
+<span class="k">def</span> <span class="t">parse_when</span>(text):
+    <span class="n">&quot;&quot;&quot;&#x27;2026-03-02 09:30&#x27; -&gt; datetime. Raises ValueError for anything that is not a real date and time.&quot;&quot;&quot;</span>
+    <span class="k">return</span> datetime.strptime(text.strip(), FORMAT)
+
+
+<span class="k">def</span> <span class="t">day_name</span>(day):
+    <span class="k">return</span> DAY_NAMES[day.weekday()]               <span class="c"># weekday(): Monday is 0, Sunday is 6</span>
+
+
+<span class="k">def</span> <span class="t">is_working_day</span>(day):
+    <span class="k">return</span> day.weekday() &lt; <span class="n">5</span>
+
+
+<span class="k">def</span> <span class="t">next_working_day</span>(day):
+    <span class="n">&quot;&quot;&quot;The day after `day` that is Monday to Friday.&quot;&quot;&quot;</span>
+    day += timedelta(days=<span class="n">1</span>)
+    <span class="k">while</span> <span class="k">not</span> is_working_day(day):
+        day += timedelta(days=<span class="n">1</span>)
+    <span class="k">return</span> day
+
+
+<span class="k">def</span> <span class="t">days_until</span>(today, target):
+    <span class="n">&quot;&quot;&quot;Whole days from today to target. Negative if the target is in the past. `today` is passed in.&quot;&quot;&quot;</span>
+    <span class="k">return</span> (target - today).days
+
+
+<span class="k">def</span> <span class="t">last_day_of_month</span>(year, month):
+    <span class="k">return</span> calendar.monthrange(year, month)[<span class="n">1</span>]    <span class="c"># (weekday of the 1st, number of days)</span>
+
+
+<span class="k">def</span> <span class="t">is_leap</span>(year):
+    <span class="k">return</span> calendar.isleap(year)
+
+
+<span class="k">def</span> <span class="t">add_months</span>(day, months):
+    <span class="n">&quot;&quot;&quot;Move a date by whole months, clipping to the end of a short month (31 Jan + 1 month = 28/29 Feb).&quot;&quot;&quot;</span>
+    index = day.year * <span class="n">12</span> + (day.month - <span class="n">1</span>) + months
+    year, month = divmod(index, <span class="n">12</span>)
+    month += <span class="n">1</span>
+    <span class="k">return</span> day.replace(year=year, month=month, day=min(day.day, last_day_of_month(year, month)))
+
+
+<span class="k">def</span> <span class="t">to_utc</span>(moment, offset_hours):
+    <span class="n">&quot;&quot;&quot;Convert a local time to UTC, given its fixed offset (a plain number of hours, such as +2).&quot;&quot;&quot;</span>
+    local = moment.replace(tzinfo=timezone(timedelta(hours=offset_hours)))
+    <span class="k">return</span> local.astimezone(timezone.utc)
+
+
+@dataclass(frozen=<span class="k">True</span>)
+<span class="k">class</span> <span class="t">Appointment</span>:
+    title: <span class="t">str</span>
+    start: datetime
+    minutes: <span class="t">int</span>
+
+    @property
+    <span class="k">def</span> <span class="t">end</span>(<span class="k">self</span>):
+        <span class="k">return</span> <span class="k">self</span>.start + timedelta(minutes=<span class="k">self</span>.minutes)
+
+    <span class="k">def</span> <span class="t">overlaps</span>(<span class="k">self</span>, other):
+        <span class="n">&quot;&quot;&quot;Touching is fine (one ends at 10:00, the next starts at 10:00). Sharing any time is not.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="k">self</span>.start &lt; other.end <span class="k">and</span> other.start &lt; <span class="k">self</span>.end
+
+    <span class="k">def</span> <span class="t">__str__</span>(<span class="k">self</span>):
+        <span class="k">return</span> f&quot;{<span class="k">self</span>.start:%H:%M}-{<span class="k">self</span>.end:%H:%M} {<span class="k">self</span>.title}&quot;
+
+
+<span class="k">class</span> <span class="t">Planner</span>:
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>):
+        <span class="k">self</span>.appointments = []
+
+    <span class="k">def</span> <span class="t">book</span>(<span class="k">self</span>, title, start, minutes):
+        <span class="k">if</span> minutes &lt;= <span class="n">0</span>:
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;an appointment needs a positive length&quot;</span>)
+        appointment = Appointment(title, start, minutes)
+        <span class="k">if</span> <span class="k">not</span> is_working_day(start.date()):
+            <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;{start.date()} is a {day_name(start.date())}, not a working day&quot;)
+        <span class="k">if</span> start.time() &lt; OPEN <span class="k">or</span> appointment.end.time() &gt; CLOSE <span class="k">or</span> appointment.end.date() != start.date():
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;an appointment must fit between 09:00 and 17:00&quot;</span>)
+        <span class="k">for</span> other <span class="k">in</span> <span class="k">self</span>.appointments:
+            <span class="k">if</span> appointment.overlaps(other):
+                <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;clashes with {other.title} ({other})&quot;)
+        <span class="k">self</span>.appointments.append(appointment)
+        <span class="k">self</span>.appointments.sort(key=<span class="k">lambda</span> a: a.start)
+        <span class="k">return</span> appointment
+
+    <span class="k">def</span> <span class="t">agenda</span>(<span class="k">self</span>, day):
+        <span class="k">return</span> [a <span class="k">for</span> a <span class="k">in</span> <span class="k">self</span>.appointments <span class="k">if</span> a.start.date() == day]
+
+    <span class="k">def</span> <span class="t">free_slots</span>(<span class="k">self</span>, day, minutes):
+        <span class="n">&quot;&quot;&quot;Gaps on `day` that are at least `minutes` long, as (start, end) times.&quot;&quot;&quot;</span>
+        cursor = datetime.combine(day, OPEN)
+        closing = datetime.combine(day, CLOSE)
+        gaps = []
+        <span class="k">for</span> appointment <span class="k">in</span> <span class="k">self</span>.agenda(day):
+            <span class="k">if</span> appointment.start - cursor &gt;= timedelta(minutes=minutes):
+                gaps.append((cursor.time(), appointment.start.time()))
+            cursor = max(cursor, appointment.end)
+        <span class="k">if</span> closing - cursor &gt;= timedelta(minutes=minutes):
+            gaps.append((cursor.time(), closing.time()))
+        <span class="k">return</span> gaps
+
+    <span class="k">def</span> <span class="t">first_free</span>(<span class="k">self</span>, after, minutes):
+        <span class="n">&quot;&quot;&quot;The earliest datetime from `after` on that has a free gap of `minutes`, looking up to 30 days ahead.&quot;&quot;&quot;</span>
+        day = after.date()
+        <span class="k">for</span> _ <span class="k">in</span> <span class="t">range</span>(<span class="n">30</span>):
+            <span class="k">if</span> is_working_day(day):
+                <span class="k">for</span> start, end <span class="k">in</span> <span class="k">self</span>.free_slots(day, minutes):
+                    candidate = datetime.combine(day, start)
+                    <span class="k">if</span> candidate &gt;= after:
+                        <span class="k">return</span> candidate
+                    <span class="k">if</span> datetime.combine(day, end) - after &gt;= timedelta(minutes=minutes):
+                        <span class="k">return</span> after
+            day += timedelta(days=<span class="n">1</span>)
+            after = max(after, datetime.combine(day, OPEN))
+        <span class="k">return</span> <span class="k">None</span>
+
+    <span class="k">def</span> <span class="t">total_minutes</span>(<span class="k">self</span>, day):
+        <span class="k">return</span> sum(a.minutes <span class="k">for</span> a <span class="k">in</span> <span class="k">self</span>.agenda(day))
+
+
+<span class="k">def</span> <span class="t">save</span>(planner, folder):
+    <span class="n">&quot;&quot;&quot;Write one line per appointment to &lt;folder&gt;/diary.txt. Creates the folder if needed.&quot;&quot;&quot;</span>
+    folder = Path(folder)
+    folder.mkdir(parents=<span class="k">True</span>, exist_ok=<span class="k">True</span>)
+    lines = [f&quot;{a.start:{FORMAT}}|{a.minutes}|{a.title}&quot; <span class="k">for</span> a <span class="k">in</span> planner.appointments]
+    path = folder / <span class="n">&quot;diary.txt&quot;</span>
+    path.write_text(<span class="n">&quot;\n&quot;</span>.join(lines) + (<span class="n">&quot;\n&quot;</span> <span class="k">if</span> lines <span class="k">else</span> <span class="n">&quot;&quot;</span>), encoding=<span class="n">&quot;utf-8&quot;</span>)
+    <span class="k">return</span> path
+
+
+<span class="k">def</span> <span class="t">load</span>(folder):
+    planner = Planner()
+    path = Path(folder) / <span class="n">&quot;diary.txt&quot;</span>
+    <span class="k">if</span> <span class="k">not</span> path.exists():
+        <span class="k">return</span> planner
+    <span class="k">for</span> line <span class="k">in</span> path.read_text(encoding=<span class="n">&quot;utf-8&quot;</span>).splitlines():
+        <span class="k">if</span> line.strip():
+            when, minutes, title = line.split(<span class="n">&quot;|&quot;</span>, <span class="n">2</span>)
+            planner.book(title, parse_when(when), <span class="t">int</span>(minutes))
+    <span class="k">return</span> planner
+
+
+<span class="k">def</span> <span class="t">describe_path</span>(path):
+    <span class="n">&quot;&quot;&quot;The parts of a path that pathlib gives you without any string slicing.&quot;&quot;&quot;</span>
+    path = Path(path)
+    <span class="k">return</span> {<span class="n">&quot;name&quot;</span>: path.name, <span class="n">&quot;stem&quot;</span>: path.stem, <span class="n">&quot;suffix&quot;</span>: path.suffix,
+            <span class="n">&quot;parent&quot;</span>: path.parent.name, <span class="n">&quot;as_txt&quot;</span>: path.with_suffix(<span class="n">&quot;.txt&quot;</span>).name}</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Books some meetings, then asks the planner questions.&quot;&quot;&quot;</span>
+<span class="k">import</span> tempfile
+<span class="k">from</span> datetime <span class="k">import</span> date, datetime
+
+<span class="k">import</span> planner <span class="k">as</span> p
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    today = date(<span class="n">2026</span>, <span class="n">3</span>, <span class="n">2</span>)
+    print(<span class="n">&quot;Today (passed in, not read from the clock):&quot;</span>, today, p.day_name(today))
+    print()
+
+    print(<span class="n">&quot;1. Parsing and formatting&quot;</span>)
+    moment = p.parse_when(<span class="n">&quot;2026-03-02 09:30&quot;</span>)
+    print(<span class="n">&quot;  &quot;</span>, repr(moment), <span class="n">&quot;-&gt;&quot;</span>, f&quot;{p.day_name(moment)} {moment:%d/%m/%Y %H:%M}&quot;)
+    <span class="k">for</span> bad <span class="k">in</span> [<span class="n">&quot;2026-02-30 10:00&quot;</span>, <span class="n">&quot;tomorrow&quot;</span>, <span class="n">&quot;2026-03-02&quot;</span>]:
+        <span class="k">try</span>:
+            p.parse_when(bad)
+        <span class="k">except</span> <span class="t">ValueError</span>:
+            print(f&quot;   {bad!r} is not a valid date and time&quot;)
+    print()
+
+    print(<span class="n">&quot;2. Booking&quot;</span>)
+    plan = p.Planner()
+    day = date(<span class="n">2026</span>, <span class="n">3</span>, <span class="n">2</span>)
+    <span class="k">for</span> title, start, minutes <span class="k">in</span> [(<span class="n">&quot;Standup&quot;</span>, <span class="n">&quot;2026-03-02 09:00&quot;</span>, <span class="n">30</span>),
+                                  (<span class="n">&quot;Design review&quot;</span>, <span class="n">&quot;2026-03-02 10:00&quot;</span>, <span class="n">60</span>),
+                                  (<span class="n">&quot;Lunch talk&quot;</span>, <span class="n">&quot;2026-03-02 12:30&quot;</span>, <span class="n">45</span>),
+                                  (<span class="n">&quot;Retro&quot;</span>, <span class="n">&quot;2026-03-02 15:00&quot;</span>, <span class="n">90</span>)]:
+        print(<span class="n">&quot;   booked&quot;</span>, plan.book(title, p.parse_when(start), minutes))
+    print()
+
+    print(<span class="n">&quot;3. Refused bookings&quot;</span>)
+    attempts = [(<span class="n">&quot;overlap&quot;</span>, <span class="n">&quot;2026-03-02 10:30&quot;</span>, <span class="n">30</span>), (<span class="n">&quot;touching is fine&quot;</span>, <span class="n">&quot;2026-03-02 11:00&quot;</span>, <span class="n">30</span>),
+                (<span class="n">&quot;too late&quot;</span>, <span class="n">&quot;2026-03-02 16:30&quot;</span>, <span class="n">60</span>), (<span class="n">&quot;too early&quot;</span>, <span class="n">&quot;2026-03-02 08:00&quot;</span>, <span class="n">30</span>),
+                (<span class="n">&quot;a Sunday&quot;</span>, <span class="n">&quot;2026-03-01 10:00&quot;</span>, <span class="n">30</span>), (<span class="n">&quot;no length&quot;</span>, <span class="n">&quot;2026-03-03 10:00&quot;</span>, <span class="n">0</span>)]
+    <span class="k">for</span> label, start, minutes <span class="k">in</span> attempts:
+        <span class="k">try</span>:
+            plan.book(<span class="n">&quot;Quick chat&quot;</span>, p.parse_when(start), minutes)
+            print(f&quot;   {label:17} accepted&quot;)
+        <span class="k">except</span> <span class="t">ValueError</span> <span class="k">as</span> error:
+            print(f&quot;   {label:17} refused: {error}&quot;)
+    print()
+
+    print(<span class="n">&quot;4. The day&quot;</span>)
+    <span class="k">for</span> appointment <span class="k">in</span> plan.agenda(day):
+        print(<span class="n">&quot;  &quot;</span>, appointment)
+    print(<span class="n">&quot;   meeting minutes:&quot;</span>, plan.total_minutes(day))
+    print(<span class="n">&quot;   free for 60 min:&quot;</span>, [(f&quot;{a:%H:%M}&quot;, f&quot;{b:%H:%M}&quot;) <span class="k">for</span> a, b <span class="k">in</span> plan.free_slots(day, <span class="n">60</span>)])
+    print(<span class="n">&quot;   first free 120 min from 09:00:&quot;</span>, plan.first_free(datetime(<span class="n">2026</span>, <span class="n">3</span>, <span class="n">2</span>, <span class="n">9</span>, <span class="n">0</span>), <span class="n">120</span>))
+    print()
+
+    print(<span class="n">&quot;5. Calendar arithmetic&quot;</span>)
+    friday = date(<span class="n">2026</span>, <span class="n">2</span>, <span class="n">27</span>)
+    print(<span class="n">&quot;   next working day after&quot;</span>, friday, p.day_name(friday), <span class="n">&quot;-&gt;&quot;</span>, p.next_working_day(friday), p.day_name(p.next_working_day(friday)))
+    print(<span class="n">&quot;   days until 2026-03-20:&quot;</span>, p.days_until(today, date(<span class="n">2026</span>, <span class="n">3</span>, <span class="n">20</span>)), <span class="n">&quot;| since 2026-02-20:&quot;</span>, p.days_until(today, date(<span class="n">2026</span>, <span class="n">2</span>, <span class="n">20</span>)))
+    print(<span class="n">&quot;   February 2026 has&quot;</span>, p.last_day_of_month(<span class="n">2026</span>, <span class="n">2</span>), <span class="n">&quot;days; February 2028 has&quot;</span>, p.last_day_of_month(<span class="n">2028</span>, <span class="n">2</span>))
+    print(<span class="n">&quot;   31 Jan 2026 + 1 month  :&quot;</span>, p.add_months(date(<span class="n">2026</span>, <span class="n">1</span>, <span class="n">31</span>), <span class="n">1</span>))
+    print(<span class="n">&quot;   30 Nov 2026 + 3 months :&quot;</span>, p.add_months(date(<span class="n">2026</span>, <span class="n">11</span>, <span class="n">30</span>), <span class="n">3</span>))
+    print(<span class="n">&quot;   09:30 at +02:00 in UTC :&quot;</span>, f&quot;{p.to_utc(datetime(<span class="n">2026</span>, <span class="n">3</span>, <span class="n">2</span>, <span class="n">9</span>, <span class="n">30</span>), <span class="n">2</span>):%H:%M}&quot;)
+    print()
+
+    print(<span class="n">&quot;6. Saving to a file with pathlib&quot;</span>)
+    <span class="k">with</span> tempfile.TemporaryDirectory() <span class="k">as</span> folder:
+        path = p.save(plan, folder + <span class="n">&quot;/data/2026&quot;</span>)
+        print(<span class="n">&quot;   saved&quot;</span>, len(path.read_text().splitlines()), <span class="n">&quot;lines to&quot;</span>, path.relative_to(folder))
+        again = p.load(folder + <span class="n">&quot;/data/2026&quot;</span>)
+        print(<span class="n">&quot;   loaded back:&quot;</span>, len(again.appointments), <span class="n">&quot;appointments, same as before:&quot;</span>, again.appointments == plan.appointments)
+        print(<span class="n">&quot;   a missing folder loads empty:&quot;</span>, len(p.load(folder + <span class="n">&quot;/nowhere&quot;</span>).appointments))
+    print(<span class="n">&quot;   path parts:&quot;</span>, p.describe_path(<span class="n">&quot;notes/reports/summary.md&quot;</span>))
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+Today (passed in, not read from the clock): 2026-03-02 Monday
+
+1. Parsing and formatting
+   datetime.datetime(2026, 3, 2, 9, 30) -&gt; Monday 02/03/2026 09:30
+   &#x27;2026-02-30 10:00&#x27; is not a valid date and time
+   &#x27;tomorrow&#x27; is not a valid date and time
+   &#x27;2026-03-02&#x27; is not a valid date and time
+
+2. Booking
+   booked 09:00-09:30 Standup
+   booked 10:00-11:00 Design review
+   booked 12:30-13:15 Lunch talk
+   booked 15:00-16:30 Retro
+
+3. Refused bookings
+   overlap           refused: clashes with Design review (10:00-11:00 Design review)
+   touching is fine  accepted
+   too late          refused: an appointment must fit between 09:00 and 17:00
+   too early         refused: an appointment must fit between 09:00 and 17:00
+   a Sunday          refused: 2026-03-01 is a Sunday, not a working day
+   no length         refused: an appointment needs a positive length
+
+4. The day
+   09:00-09:30 Standup
+   10:00-11:00 Design review
+   11:00-11:30 Quick chat
+   12:30-13:15 Lunch talk
+   15:00-16:30 Retro
+   meeting minutes: 255
+   free for 60 min: [(&#x27;11:30&#x27;, &#x27;12:30&#x27;), (&#x27;13:15&#x27;, &#x27;15:00&#x27;)]
+   first free 120 min from 09:00: 2026-03-03 09:00:00
+
+5. Calendar arithmetic
+   next working day after 2026-02-27 Friday -&gt; 2026-03-02 Monday
+   days until 2026-03-20: 18 | since 2026-02-20: -10
+   February 2026 has 28 days; February 2028 has 29
+   31 Jan 2026 + 1 month  : 2026-02-28
+   30 Nov 2026 + 3 months : 2027-02-28
+   09:30 at +02:00 in UTC : 07:30
+
+6. Saving to a file with pathlib
+   saved 5 lines to data/2026/diary.txt
+   loaded back: 5 appointments, same as before: True
+   a missing folder loads empty: 0
+   path parts: {&#x27;name&#x27;: &#x27;summary.md&#x27;, &#x27;stem&#x27;: &#x27;summary&#x27;, &#x27;suffix&#x27;: &#x27;.md&#x27;, &#x27;parent&#x27;: &#x27;reports&#x27;, &#x27;as_txt&#x27;: &#x27;summary.txt&#x27;}
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 25 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Run <code class="mono">main.py</code>. Why is &quot;touching is fine&quot; accepted but &quot;overlap&quot; refused? Write the rule as one comparison.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">age_on(birthday, today)</code> that returns whole years.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">working_days_between(start, end)</code> that counts Monday to Friday days.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Add <code class="mono">cancel(title)</code> to <code class="mono">Planner</code>, then a test that a cancelled slot can be booked again.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">weekly_dates(first, weeks)</code>, the same weekday for several weeks.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Add lunch (12:00 to 13:00) as a blocked time. Which two methods must learn about it?</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: a date that does not exist, adding a plain number to a <code class="mono">datetime</code>, and <code class="mono">replace</code> on a month end. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">04-pythonic-python/34-appointment-planner</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-35.html"><span class="k2">Next</span><span class="v">35 Log Pattern Finder</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>
