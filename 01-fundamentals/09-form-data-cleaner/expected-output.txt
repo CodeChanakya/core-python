@@ -1,0 +1,50 @@
+Casting in action:
+  int('42') + 1          = 43
+  int(' 42 ')            = 42      (spaces are fine)
+  float('3.5') + 1       = 4.5
+  str(42) + '!'          = 42!
+  int(3.99)              = 3        (cuts, does not round)
+  round(3.99)            = 4
+  round(2.5), round(3.5) = 2, 4   (halves go to the even one)
+  int(True), float(7)    = 1, 7.0
+  list('abc')            = ['a', 'b', 'c']
+
+Truthiness: what bool() says
+  bool(0       ) = False
+  bool(1       ) = True
+  bool(-1      ) = True
+  bool(''      ) = False
+  bool('no'    ) = True
+  bool('False' ) = True
+  bool(None    ) = False
+  bool([]      ) = False
+  bool([0]     ) = True
+  bool(0.0     ) = False
+
+Things that cannot be converted:
+  int('3.5' ) -> ValueError: invalid literal for int() with base 10: '3.5'
+  int(''    ) -> ValueError: invalid literal for int() with base 10: ''
+  int('ten' ) -> ValueError: invalid literal for int() with base 10: 'ten'
+  int('1,000') -> ValueError: invalid literal for int() with base 10: '1,000'
+
+Form rows:
+  Row 1: OK
+    name       'Asha Verma'
+    age        29
+    salary     52000.5
+    newsletter True
+  Row 2: OK
+    name       'Bilal'
+    age        41
+    salary     0.0
+    newsletter False
+  Row 3: 4 problem(s)
+    ! name: it is empty
+    ! age: 'twenty' is not a valid int
+    ! salary: -5.0 is out of range
+    ! newsletter: 'maybe' is not yes or no
+  Row 4: 1 problem(s)
+    name       'Chitra'
+    salary     1000.0
+    newsletter False
+    ! age: '3.5' is not a valid int

@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Money Handling Mini-Lab | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 01 · Fundamentals · Program 06 of 51</p>
+    <h1>Money Handling Mini-Lab</h1>
+    <div class="tags">
+      <span class="tag">Beginner</span>
+      <span class="chip" style="background:#fff">Data types</span>
+      <span class="chip" style="background:#fff">Decimal</span>
+      <span class="chip" style="background:#fff">Rounding</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>Money is the first place a beginner meets a numeric bug that is not their fault. <code class="mono">0.1 + 0.2</code> is not <code class="mono">0.3</code> in Python, nor in Java, JavaScript or C. A shop that adds up float prices will, sooner or later, be a paisa out.</p>
+        <p>This lab tours the data types Python gives you, shows the float problem with real numbers, and then fixes it in the two ways professionals do: <code class="mono">Decimal</code> for exact decimal arithmetic, and whole paise (a plain <code class="mono">int</code>) for storage. It ends with a bill split three ways that never loses a paisa.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-06.svg"><img src="flows/program-06.svg" alt="Flow of Program 06, Money Handling Mini-Lab, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A shopkeeper with a till: money is counted in whole paise, never in fractions, and when a bill is shared, every paisa is handed to someone.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>Float is IEEE 754 binary64, so 0.1 has no exact representation. Build Decimal from str, quantize with an explicit rounding mode, and store integer minor units.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>A price as text</b> (input): &quot;19.99&quot; arrives as text, because text has no binary error.</li><li><b>Decimal reads it exactly</b> (work): Decimal turns the text into an exact number, then multiplies by 100.</li><li><b>Round half up to a whole paisa</b> (check): quantize with ROUND_HALF_UP: 19.995 becomes 2000, 19.994 becomes 1999.</li><li><b>Keep whole paise as an int</b> (store): An int cannot drift. Format with divmod only when showing it.</li><li><b>A split that adds up</b> (result): divmod gives each person a share and the left-over paise go to the first people.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">The tour: a type table, the float problem, then the two fixes.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/money.py</b><span class="d">Six small functions. <code class="mono">split_bill</code> is the one to study.</span></span></li>
+          <li><span class="badge">3</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">4</span><span><b>tests/test_money.py</b><span class="d">Rounding rules and the split, pinned to exact numbers.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/money.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Exact money handling: Decimal for parsing and rounding, whole paise for keeping.&quot;&quot;&quot;</span>
+<span class="k">from</span> decimal <span class="k">import</span> ROUND_HALF_UP, Decimal
+
+PAISE_PER_RUPEE = <span class="n">100</span>
+
+
+<span class="k">def</span> <span class="t">type_name</span>(value):
+    <span class="n">&quot;&quot;&quot;The name of a value&#x27;s type, such as &#x27;int&#x27; or &#x27;str&#x27;.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="t">type</span>(value).__name__
+
+
+<span class="k">def</span> <span class="t">to_paise</span>(text):
+    <span class="n">&quot;&quot;&quot;Turn text such as &#x27;19.99&#x27; into whole paise (1999), rounding half up.
+
+    The text goes straight into Decimal and never passes through a float,
+    so no binary error can creep in. &#x27;19.995&#x27; is exactly halfway and rounds
+    up to 2000.
+    &quot;&quot;&quot;</span>
+    rupees = Decimal(<span class="t">str</span>(text).strip())
+    <span class="k">return</span> <span class="t">int</span>((rupees * PAISE_PER_RUPEE).quantize(Decimal(<span class="n">&quot;1&quot;</span>), rounding=ROUND_HALF_UP))
+
+
+<span class="k">def</span> <span class="t">format_paise</span>(paise):
+    <span class="n">&quot;&quot;&quot;Write whole paise as rupees with two decimals: 123456 -&gt; &#x27;1,234.56&#x27;.&quot;&quot;&quot;</span>
+    sign = <span class="n">&quot;-&quot;</span> <span class="k">if</span> paise &lt; <span class="n">0</span> <span class="k">else</span> <span class="n">&quot;&quot;</span>
+    rupees, rest = divmod(abs(paise), PAISE_PER_RUPEE)
+    <span class="k">return</span> f&quot;{sign}{rupees:,}.{rest:02d}&quot;
+
+
+<span class="k">def</span> <span class="t">add_percent</span>(paise, percent):
+    <span class="n">&quot;&quot;&quot;Add a percentage to an amount of paise, rounding half up to a whole paisa.&quot;&quot;&quot;</span>
+    extra = (Decimal(paise) * Decimal(<span class="t">str</span>(percent)) / <span class="n">100</span>).quantize(Decimal(<span class="n">&quot;1&quot;</span>), rounding=ROUND_HALF_UP)
+    <span class="k">return</span> paise + <span class="t">int</span>(extra)
+
+
+<span class="k">def</span> <span class="t">split_bill</span>(total_paise, people):
+    <span class="n">&quot;&quot;&quot;Split a bill between `people` so that the shares add up to exactly the total.
+
+    Everyone pays the same whole number of paise, and the left-over paise
+    (fewer than `people` of them) go one each to the first people.
+    &quot;&quot;&quot;</span>
+    <span class="k">if</span> people &lt; <span class="n">1</span>:
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;a bill needs at least one person&quot;</span>)
+    each, left_over = divmod(total_paise, people)
+    <span class="k">return</span> [each + <span class="n">1</span> <span class="k">if</span> index &lt; left_over <span class="k">else</span> each <span class="k">for</span> index <span class="k">in</span> <span class="t">range</span>(people)]
+
+
+<span class="k">def</span> <span class="t">float_sum_error</span>():
+    <span class="n">&quot;&quot;&quot;How far off is 0.1 + 0.2 from 0.3? Returned as exact text, for display.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="t">str</span>(Decimal(<span class="n">0.1</span> + <span class="n">0.2</span>) - Decimal(<span class="n">&quot;0.3&quot;</span>))</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;A tour of Python&#x27;s data types, and of why money is not stored in floats.&quot;&quot;&quot;</span>
+<span class="k">from</span> decimal <span class="k">import</span> Decimal
+
+<span class="k">from</span> money <span class="k">import</span> add_percent, format_paise, split_bill, to_paise, type_name
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    print(<span class="n">&quot;The built-in types:&quot;</span>)
+    samples = [<span class="n">42</span>, <span class="n">3.14</span>, <span class="n">&quot;text&quot;</span>, <span class="k">True</span>, <span class="k">None</span>, <span class="n">2</span> + <span class="n">3j</span>, [<span class="n">1</span>, <span class="n">2</span>], (<span class="n">1</span>, <span class="n">2</span>), {<span class="n">1</span>, <span class="n">2</span>}, {<span class="n">&quot;a&quot;</span>: <span class="n">1</span>}]
+    <span class="k">for</span> value <span class="k">in</span> samples:
+        print(f&quot;  {value!r:&lt;10} has type {type_name(value)}&quot;)
+
+    print()
+    print(<span class="n">&quot;Two small facts about types:&quot;</span>)
+    print(f&quot;  True + True = {<span class="k">True</span> + <span class="k">True</span>}   (a bool is a kind of int)&quot;)
+    print(f&quot;  7 / 2 = {<span class="n">7</span> / <span class="n">2</span>}, 7 // 2 = {<span class="n">7</span> // <span class="n">2</span>}   (/ always gives a float)&quot;)
+
+    print()
+    print(<span class="n">&quot;The float problem:&quot;</span>)
+    print(f&quot;  0.1 + 0.2        = {<span class="n">0.1</span> + <span class="n">0.2</span>}&quot;)
+    print(f&quot;  0.1 + 0.2 == 0.3 : {<span class="n">0.1</span> + <span class="n">0.2</span> == <span class="n">0.3</span>}&quot;)
+    print(f&quot;  1.1 * 3          = {<span class="n">1.1</span> * <span class="n">3</span>}&quot;)
+    running = <span class="n">0.0</span>
+    <span class="k">for</span> _ <span class="k">in</span> <span class="t">range</span>(<span class="n">100</span>):
+        running += <span class="n">0.10</span>
+    print(f&quot;  adding 0.10 a hundred times gives {running}&quot;)
+
+    print()
+    print(<span class="n">&quot;Fix 1, Decimal (exact decimal arithmetic, built from text):&quot;</span>)
+    print(f&quot;  Decimal(&#x27;0.1&#x27;) + Decimal(&#x27;0.2&#x27;) = {Decimal(<span class="n">&#x27;0.1&#x27;</span>) + Decimal(<span class="n">&#x27;0.2&#x27;</span>)}&quot;)
+    print(f&quot;  Decimal(0.1) built from a float = {Decimal(<span class="n">0.1</span>)}&quot;)
+
+    print()
+    print(<span class="n">&quot;Fix 2, whole paise (an int) for storage:&quot;</span>)
+    price = to_paise(<span class="n">&quot;19.99&quot;</span>)
+    print(f&quot;  &#x27;19.99&#x27; -&gt; {price} paise&quot;)
+    print(f&quot;  3 items  -&gt; {format_paise(price * <span class="n">3</span>)} rupees&quot;)
+    print(f&quot;  &#x27;19.995&#x27; rounds half up to {to_paise(<span class="n">&#x27;19.995&#x27;</span>)} paise&quot;)
+    print(f&quot;  add 18% GST to {format_paise(price)}: {format_paise(add_percent(price, <span class="n">18</span>))}&quot;)
+
+    print()
+    print(<span class="n">&quot;Splitting a bill of 1,000.00 between 3 people:&quot;</span>)
+    shares = split_bill(to_paise(<span class="n">&quot;1000.00&quot;</span>), <span class="n">3</span>)
+    print(<span class="n">&quot;  shares:&quot;</span>, <span class="n">&quot;, &quot;</span>.join(format_paise(share) <span class="k">for</span> share <span class="k">in</span> shares))
+    print(f&quot;  they add up to {format_paise(sum(shares))}&quot;)
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+The built-in types:
+  42         has type int
+  3.14       has type float
+  &#x27;text&#x27;     has type str
+  True       has type bool
+  None       has type NoneType
+  (2+3j)     has type complex
+  [1, 2]     has type list
+  (1, 2)     has type tuple
+  {1, 2}     has type set
+  {&#x27;a&#x27;: 1}   has type dict
+
+Two small facts about types:
+  True + True = 2   (a bool is a kind of int)
+  7 / 2 = 3.5, 7 // 2 = 3   (/ always gives a float)
+
+The float problem:
+  0.1 + 0.2        = 0.30000000000000004
+  0.1 + 0.2 == 0.3 : False
+  1.1 * 3          = 3.3000000000000003
+  adding 0.10 a hundred times gives 9.99999999999998
+
+Fix 1, Decimal (exact decimal arithmetic, built from text):
+  Decimal(&#x27;0.1&#x27;) + Decimal(&#x27;0.2&#x27;) = 0.3
+  Decimal(0.1) built from a float = 0.1000000000000000055511151231257827021181583404541015625
+
+Fix 2, whole paise (an int) for storage:
+  &#x27;19.99&#x27; -&gt; 1999 paise
+  3 items  -&gt; 59.97 rupees
+  &#x27;19.995&#x27; rounds half up to 2000 paise
+  add 18% GST to 19.99: 23.59
+
+Splitting a bill of 1,000.00 between 3 people:
+  shares: 333.34, 333.33, 333.33
+  they add up to 1,000.00
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 23 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Add your own values to the <code class="mono">samples</code> list in <code class="mono">main()</code> and read the type Python reports.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">is_close(a, b)</code> that says whether two floats are equal within a small tolerance.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Find the smallest price in paise that <code class="mono">to_paise</code> rounds differently from <code class="mono">int(float(text) * 100)</code>.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">exact_total(prices)</code> that adds prices given as text and returns an exact <code class="mono">Decimal</code>.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Print the shares of a bill with a name next to each: <code class="mono">Asha: 333.34</code>.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Write <code class="mono">split_by_weight(total_paise, weights)</code> that splits a bill in proportion to weights such as 2, 1, 1 and still adds up exactly.</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: floats compared with <code class="mono">==</code>, a <code class="mono">Decimal</code> built from a float, and a bill split that loses a paisa. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">01-fundamentals/06-money-handling-mini-lab</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-07.html"><span class="k2">Next</span><span class="v">07 Electricity Bill Generator</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

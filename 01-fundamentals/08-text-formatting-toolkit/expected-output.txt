@@ -1,0 +1,47 @@
+word = 'Python'
+  word[0]    = 'P'      the first character
+  word[-1]   = 'n'      the last character
+  word[1:4]  = 'yth'   from 1 up to, but not including, 4
+  word[:2]   = 'Py'     the first two
+  word[2:]   = 'thon'   everything from 2
+  word[::2]  = 'Pto'    every second character
+  word[::-1] = 'nohtyP'  reversed
+  len(word)  = 6
+
+text = '  Learn Python, one line at a time.  '
+  strip()           'Learn Python, one line at a time.'
+  lower()           'learn python, one line at a time.'
+  replace('one', '1') 'Learn Python, 1 line at a time.'
+  split(',')        ['Learn Python', ' one line at a time.']
+  startswith('Learn') True
+  find('Python')    8
+  '-'.join(['a', 'b', 'c']) = 'a-b-c'
+  'ab' * 3, 'a' + 'b'       = 'ababab', 'ab'
+
+Slugs:
+  'Hello, World!'                  -> 'hello-world'
+  "  Python 3.12: What's New?  "   -> 'python-3-12-what-s-new'
+  'Already-a-slug'                 -> 'already-a-slug'
+
+Masked emails:
+  priya.nair@example.com   -> p***@example.com
+  a@b.in                   -> a***@b.in
+  not-an-email             -> not-an-email
+
+Names:
+  '  aSHA   verma '      -> 'Asha Verma'
+  "they're"              -> "They're"
+  'MARY ANN smith'       -> 'Mary Ann Smith'
+  for comparison, "they're".title() -> "They'Re"
+
+Words and palindromes:
+  word_count('  one  two\tthree\nfour ') = 4
+  is_palindrome('A man, a plan, a canal: Panama') = True
+  is_palindrome('Python') = False
+
+A receipt:
+  Notebook x3                 135.00
+  Pen x10                     125.00
+  Desk lamp x1              1,299.00
+  ----------------------------------
+  Total                     1,559.00

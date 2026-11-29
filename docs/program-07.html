@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Electricity Bill Generator | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 01 · Fundamentals · Program 07 of 51</p>
+    <h1>Electricity Bill Generator</h1>
+    <div class="tags">
+      <span class="tag">Beginner</span>
+      <span class="chip" style="background:#fff">Operators</span>
+      <span class="chip" style="background:#fff">divmod</span>
+      <span class="chip" style="background:#fff">min / max</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>An electricity bill is charged in slabs: the first 100 units cost one price, the next 100 cost a higher price, and so on. A beginner&#x27;s first idea is a long chain of <code class="mono">if</code> statements. There is a shorter way that uses only operators, and it teaches nearly every operator Python has.</p>
+        <p>This program turns units used into a bill with four slabs, a fixed charge and tax. It also prints a small operator tour, so you can see what <code class="mono">//</code>, <code class="mono">%</code>, <code class="mono">**</code>, chained comparisons and <code class="mono">and</code> / <code class="mono">or</code> really return, including the results that surprise people.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-07.svg"><img src="flows/program-07.svg" alt="Flow of Program 07, Electricity Bill Generator, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A taxi meter that charges a different price for each stretch of the journey: every unit is billed at the price of the stretch it falls in.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>The clamp min(max(x, 0), width) replaces branching. Integer arithmetic avoids float error, and the rounding trick (n*2+d)//(2*d) is round-half-up for non-negative n.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>Units used this month</b> (input): One whole number from the meter, or a list of readings.</li><li><b>Split the units into slabs</b> (work): For each slab: the units above its start, no more than its width, no fewer than zero.</li><li><b>Multiply by each slab price</b> (work): Whole paise per unit, so the sums stay exact.</li><li><b>Add tax and the fixed charge</b> (check): Five percent tax rounded half up with whole numbers, then the monthly fixed charge.</li><li><b>A table of bills</b> (result): Units, slab, energy, tax, fixed charge and the amount to pay.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">The tour of operators first, then three bills.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/bill.py</b><span class="d">The slab calculation. The line with <code class="mono">min</code> and <code class="mono">max</code> is the heart of it.</span></span></li>
+          <li><span class="badge">3</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">4</span><span><b>tests/test_bill.py</b><span class="d">The edges of each slab, where mistakes hide.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/bill.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Electricity bill rules. All money is whole paise (an int), so nothing can drift.&quot;&quot;&quot;</span>
+
+<span class="c"># (units in this slab, price per unit in paise). The last slab has no upper limit.</span>
+SLABS = [
+    (<span class="n">100</span>, <span class="n">450</span>),       <span class="c"># the first 100 units: 4.50 each</span>
+    (<span class="n">100</span>, <span class="n">650</span>),       <span class="c"># the next 100:        6.50 each</span>
+    (<span class="n">200</span>, <span class="n">850</span>),       <span class="c"># the next 200:        8.50 each</span>
+    (<span class="k">None</span>, <span class="n">1000</span>),     <span class="c"># everything above 400: 10.00 each</span>
+]
+FIXED_CHARGE = <span class="n">5_000</span>  <span class="c"># 50.00 a month, whatever you use</span>
+TAX_PERCENT = <span class="n">5</span>       <span class="c"># tax on energy charges</span>
+
+
+<span class="k">def</span> <span class="t">energy_charge</span>(units):
+    <span class="n">&quot;&quot;&quot;Charge for the units used, slab by slab.
+
+    For each slab, work out how many of the units fall inside it:
+    take the units above the slab&#x27;s start, but no more than the slab&#x27;s width.
+    Units below the start give a negative number, so they are lifted to zero.
+    &quot;&quot;&quot;</span>
+    charge = <span class="n">0</span>
+    start = <span class="n">0</span>
+    <span class="k">for</span> width, price <span class="k">in</span> SLABS:
+        above = max(units - start, <span class="n">0</span>)
+        in_slab = above <span class="k">if</span> width <span class="k">is</span> <span class="k">None</span> <span class="k">else</span> min(above, width)
+        charge += in_slab * price
+        <span class="k">if</span> width <span class="k">is</span> <span class="k">not</span> <span class="k">None</span>:
+            start += width
+    <span class="k">return</span> charge
+
+
+<span class="k">def</span> <span class="t">tax</span>(charge):
+    <span class="n">&quot;&quot;&quot;Tax on a charge, rounded half up to a whole paisa, using whole numbers only.&quot;&quot;&quot;</span>
+    <span class="k">return</span> (charge * TAX_PERCENT * <span class="n">2</span> + <span class="n">100</span>) // <span class="n">200</span>
+
+
+<span class="k">def</span> <span class="t">total_bill</span>(units):
+    <span class="n">&quot;&quot;&quot;The amount to pay: energy charge, tax on it, and the fixed charge.&quot;&quot;&quot;</span>
+    charge = energy_charge(units)
+    <span class="k">return</span> charge + tax(charge) + FIXED_CHARGE
+
+
+<span class="k">def</span> <span class="t">rupees</span>(paise):
+    <span class="n">&quot;&quot;&quot;Show whole paise as rupees: 123456 -&gt; &#x27;1,234.56&#x27;.&quot;&quot;&quot;</span>
+    whole, rest = divmod(paise, <span class="n">100</span>)
+    <span class="k">return</span> f&quot;{whole:,}.{rest:02d}&quot;
+
+
+<span class="k">def</span> <span class="t">slab_of</span>(units):
+    <span class="n">&quot;&quot;&quot;Which slab (1 to 4) does the last unit fall in? Zero units: 0.&quot;&quot;&quot;</span>
+    slab = <span class="n">0</span>
+    start = <span class="n">0</span>
+    <span class="k">for</span> number, (width, _) <span class="k">in</span> enumerate(SLABS, <span class="n">1</span>):
+        <span class="k">if</span> units &gt; start:
+            slab = number
+        <span class="k">if</span> width <span class="k">is</span> <span class="k">None</span>:
+            <span class="k">break</span>
+        start += width
+    <span class="k">return</span> slab</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;An operator tour, then three electricity bills.&quot;&quot;&quot;</span>
+<span class="k">from</span> bill <span class="k">import</span> FIXED_CHARGE, energy_charge, rupees, slab_of, tax, total_bill
+
+
+<span class="k">def</span> <span class="t">operator_tour</span>():
+    <span class="n">&quot;&quot;&quot;Pairs of (expression, result). Each result is worked out by Python, not typed in.&quot;&quot;&quot;</span>
+    <span class="k">return</span> [
+        (<span class="n">&quot;7 + 2, 7 - 2, 7 * 2&quot;</span>, (<span class="n">7</span> + <span class="n">2</span>, <span class="n">7</span> - <span class="n">2</span>, <span class="n">7</span> * <span class="n">2</span>)),
+        (<span class="n">&quot;7 / 2&quot;</span>, <span class="n">7</span> / <span class="n">2</span>),
+        (<span class="n">&quot;7 // 2&quot;</span>, <span class="n">7</span> // <span class="n">2</span>),
+        (<span class="n">&quot;-7 // 2&quot;</span>, -<span class="n">7</span> // <span class="n">2</span>),
+        (<span class="n">&quot;7 % 3&quot;</span>, <span class="n">7</span> % <span class="n">3</span>),
+        (<span class="n">&quot;-7 % 3&quot;</span>, -<span class="n">7</span> % <span class="n">3</span>),
+        (<span class="n">&quot;divmod(17, 5)&quot;</span>, divmod(<span class="n">17</span>, <span class="n">5</span>)),
+        (<span class="n">&quot;2 ** 10&quot;</span>, <span class="n">2</span> ** <span class="n">10</span>),
+        (<span class="n">&quot;2 + 3 * 4&quot;</span>, <span class="n">2</span> + <span class="n">3</span> * <span class="n">4</span>),
+        (<span class="n">&quot;(2 + 3) * 4&quot;</span>, (<span class="n">2</span> + <span class="n">3</span>) * <span class="n">4</span>),
+        (<span class="n">&quot;-2 ** 2&quot;</span>, -<span class="n">2</span> ** <span class="n">2</span>),
+        (<span class="n">&quot;5 == 5.0&quot;</span>, <span class="n">5</span> == <span class="n">5.0</span>),
+        (<span class="n">&quot;1 &lt; 5 &lt; 10&quot;</span>, <span class="n">1</span> &lt; <span class="n">5</span> &lt; <span class="n">10</span>),
+        (<span class="n">&quot;not (3 &gt; 2)&quot;</span>, <span class="k">not</span> (<span class="n">3</span> &gt; <span class="n">2</span>)),
+        (<span class="n">&quot;0 or &#x27;default&#x27;&quot;</span>, <span class="n">0</span> <span class="k">or</span> <span class="n">&quot;default&quot;</span>),
+        (<span class="n">&quot;&#x27;a&#x27; and &#x27;b&#x27;&quot;</span>, <span class="n">&quot;a&quot;</span> <span class="k">and</span> <span class="n">&quot;b&quot;</span>),
+        (<span class="n">&quot;3 in [1, 2, 3]&quot;</span>, <span class="n">3</span> <span class="k">in</span> [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>]),
+    ]
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    print(<span class="n">&quot;Operators, and what Python answers:&quot;</span>)
+    <span class="k">for</span> expression, result <span class="k">in</span> operator_tour():
+        print(f&quot;  {expression:&lt;22} -&gt; {result}&quot;)
+
+    print()
+    print(<span class="n">&quot;Bills, slab by slab:&quot;</span>)
+    print(f&quot;  {<span class="n">&#x27;Units&#x27;</span>:&gt;5}  {<span class="n">&#x27;Slab&#x27;</span>:&gt;4}  {<span class="n">&#x27;Energy&#x27;</span>:&gt;10}  {<span class="n">&#x27;Tax&#x27;</span>:&gt;8}  {<span class="n">&#x27;Fixed&#x27;</span>:&gt;8}  {<span class="n">&#x27;To pay&#x27;</span>:&gt;10}&quot;)
+    <span class="k">for</span> units <span class="k">in</span> (<span class="n">0</span>, <span class="n">80</span>, <span class="n">100</span>, <span class="n">250</span>, <span class="n">520</span>):
+        charge = energy_charge(units)
+        print(f&quot;  {units:&gt;5}  {slab_of(units):&gt;4}  {rupees(charge):&gt;10}  {rupees(tax(charge)):&gt;8}  &quot;
+              f&quot;{rupees(FIXED_CHARGE):&gt;8}  {rupees(total_bill(units)):&gt;10}&quot;)
+
+    print()
+    print(<span class="n">&quot;Running total with +=, as a meter reading comes in:&quot;</span>)
+    total = <span class="n">0</span>
+    <span class="k">for</span> reading <span class="k">in</span> (<span class="n">30</span>, <span class="n">45</span>, <span class="n">60</span>):
+        total += reading
+        print(f&quot;  +{reading} units -&gt; {total} units so far&quot;)
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+Operators, and what Python answers:
+  7 + 2, 7 - 2, 7 * 2    -&gt; (9, 5, 14)
+  7 / 2                  -&gt; 3.5
+  7 // 2                 -&gt; 3
+  -7 // 2                -&gt; -4
+  7 % 3                  -&gt; 1
+  -7 % 3                 -&gt; 2
+  divmod(17, 5)          -&gt; (3, 2)
+  2 ** 10                -&gt; 1024
+  2 + 3 * 4              -&gt; 14
+  (2 + 3) * 4            -&gt; 20
+  -2 ** 2                -&gt; -4
+  5 == 5.0               -&gt; True
+  1 &lt; 5 &lt; 10             -&gt; True
+  not (3 &gt; 2)            -&gt; False
+  0 or &#x27;default&#x27;         -&gt; default
+  &#x27;a&#x27; and &#x27;b&#x27;            -&gt; b
+  3 in [1, 2, 3]         -&gt; True
+
+Bills, slab by slab:
+  Units  Slab      Energy       Tax     Fixed      To pay
+      0     0        0.00      0.00     50.00       50.00
+     80     1      360.00     18.00     50.00      428.00
+    100     1      450.00     22.50     50.00      522.50
+    250     3    1,525.00     76.25     50.00    1,651.25
+    520     4    4,000.00    200.00     50.00    4,250.00
+
+Running total with +=, as a meter reading comes in:
+  +30 units -&gt; 30 units so far
+  +45 units -&gt; 75 units so far
+  +60 units -&gt; 135 units so far
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 17 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Add three more expressions to <code class="mono">operator_tour()</code>: one with <code class="mono">%</code>, one with <code class="mono">**</code> and one with <code class="mono">not</code>.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">is_leap_year(year)</code> in one expression using <code class="mono">%</code>, <code class="mono">and</code> and <code class="mono">or</code>.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Change a slab price and predict which tests will fail before you run them.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">average_price(units)</code>: the average paise paid per unit, rounded down. Zero units must not crash.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Add a second tax of 2% on only the units above 300, and update the tests.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Write <code class="mono">units_for_budget(budget_paise)</code>: the most units the energy charge allows within a budget.</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: precedence you did not mean, <code class="mono">is</code> used where <code class="mono">==</code> was needed, and <code class="mono">/</code> used where <code class="mono">//</code> was needed. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">01-fundamentals/07-electricity-bill-generator</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-08.html"><span class="k2">Next</span><span class="v">08 Text Formatting Toolkit</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

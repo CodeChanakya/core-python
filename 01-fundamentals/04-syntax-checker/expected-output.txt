@@ -1,0 +1,19 @@
+Is this code valid?
+  a correct line                     ok
+  missing colon                      SyntaxError at line 1
+  not indented                       IndentationError at line 2
+  too much indent                    IndentationError at line 2
+  unclosed bracket                   SyntaxError at line 1
+  a line continued with a backslash  ok
+  a keyword as a name                SyntaxError at line 1
+
+Is this a good name?
+  'total_price'  ok
+  'TotalPrice'   valid, but not snake_case
+  '2fast'        not a valid name
+  'for'          a reserved word
+  '_hidden'      ok
+  'total price'  not a valid name
+
+Three statements on one line: 3 statements
+One statement on three lines: 1 statement

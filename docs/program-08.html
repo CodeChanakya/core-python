@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Text Formatting Toolkit | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 01 · Fundamentals · Program 08 of 51</p>
+    <h1>Text Formatting Toolkit</h1>
+    <div class="tags">
+      <span class="tag">Beginner</span>
+      <span class="chip" style="background:#fff">Strings</span>
+      <span class="chip" style="background:#fff">Slicing</span>
+      <span class="chip" style="background:#fff">Formatting</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>Most of what programs do with people is text: names to tidy, emails to hide, titles to turn into web addresses, receipts to line up. Python has no separate &quot;character&quot; type and no <code class="mono">StringBuilder</code>. A string is a sequence you can slice, search and rebuild, and it can never be changed in place.</p>
+        <p>The toolkit does six real jobs with text: a URL slug, a masked email, a properly capitalised name, a word count, a palindrome test and a receipt with aligned columns. Each one is a few lines, and each one teaches a slice or a method.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-08.svg"><img src="flows/program-08.svg" alt="Flow of Program 08, Text Formatting Toolkit, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A label-maker: you give it messy text and it gives back a tidy label, a web address, a hidden email or a receipt with every number lined up.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>str is an immutable sequence of Unicode code points, so every method returns a new object. The format mini-language ({x:&gt;10}, {x:,}) is applied by format(), not by the f-string itself.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>Raw text</b> (input): Titles, names, emails and shopping items, with odd spacing and punctuation.</li><li><b>Slice, split and join</b> (work): Slices pick parts, split breaks on spaces, join puts the pieces back together.</li><li><b>Normalise the case and spaces</b> (check): strip, lower and a rebuilt capital letter make equal things look equal.</li><li><b>Format with f-strings</b> (work): Width and alignment in the braces lay out columns: {label:&lt;24}{amount:&gt;10}.</li><li><b>Clean text and a receipt</b> (result): Slugs, masked emails, names, counts and an aligned receipt.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">A tour of slicing and methods, then the six tools at work.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/text_tools.py</b><span class="d">The six functions. Read <code class="mono">slugify</code> and <code class="mono">format_receipt</code> first.</span></span></li>
+          <li><span class="badge">3</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">4</span><span><b>tests/test_text_tools.py</b><span class="d">Edge cases: empty text, odd spacing, names with apostrophes.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/text_tools.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Six small tools for working with text.&quot;&quot;&quot;</span>
+<span class="k">import</span> re
+
+
+<span class="k">def</span> <span class="t">slugify</span>(title):
+    <span class="n">&quot;&quot;&quot;Turn a title into a web address piece: &#x27;Hello, World!&#x27; -&gt; &#x27;hello-world&#x27;.
+
+    Lower-case it, replace every run of characters that are not letters or
+    digits with one dash, and trim dashes from the ends.
+    &quot;&quot;&quot;</span>
+    <span class="k">return</span> re.sub(<span class="n">r&quot;[^a-z0-9]+&quot;</span>, <span class="n">&quot;-&quot;</span>, title.lower()).strip(<span class="n">&quot;-&quot;</span>)
+
+
+<span class="k">def</span> <span class="t">mask_email</span>(email):
+    <span class="n">&quot;&quot;&quot;Hide the middle of the name part: &#x27;priya.nair@example.com&#x27; -&gt; &#x27;p***@example.com&#x27;.&quot;&quot;&quot;</span>
+    name, at, domain = email.partition(<span class="n">&quot;@&quot;</span>)
+    <span class="k">if</span> <span class="k">not</span> at <span class="k">or</span> <span class="k">not</span> name:
+        <span class="k">return</span> email
+    <span class="k">return</span> name[<span class="n">0</span>] + <span class="n">&quot;***&quot;</span> + at + domain
+
+
+<span class="k">def</span> <span class="t">clean_name</span>(name):
+    <span class="n">&quot;&quot;&quot;Tidy a person&#x27;s name: no extra spaces, each word capitalised.
+
+    str.title() starts a new capital after every apostrophe, so &quot;they&#x27;re&quot;
+    becomes &quot;They&#x27;Re&quot;. Each word is capitalised by hand instead.
+    &quot;&quot;&quot;</span>
+    words = name.split()
+    <span class="k">return</span> <span class="n">&quot; &quot;</span>.join(word[:<span class="n">1</span>].upper() + word[<span class="n">1</span>:].lower() <span class="k">for</span> word <span class="k">in</span> words)
+
+
+<span class="k">def</span> <span class="t">word_count</span>(text):
+    <span class="n">&quot;&quot;&quot;How many words are in the text? Any amount of white space separates words.&quot;&quot;&quot;</span>
+    <span class="k">return</span> len(text.split())
+
+
+<span class="k">def</span> <span class="t">is_palindrome</span>(text):
+    <span class="n">&quot;&quot;&quot;Does the text read the same both ways, ignoring case, spaces and punctuation?&quot;&quot;&quot;</span>
+    letters = [ch.lower() <span class="k">for</span> ch <span class="k">in</span> text <span class="k">if</span> ch.isalnum()]
+    <span class="k">return</span> letters == letters[::-<span class="n">1</span>]
+
+
+<span class="k">def</span> <span class="t">format_receipt</span>(items, width=<span class="n">34</span>):
+    <span class="n">&quot;&quot;&quot;Lay out (name, quantity, price in paise) items as aligned receipt lines.
+
+    Returns a list of lines: one per item, a rule, and the total.
+    &quot;&quot;&quot;</span>
+    lines = []
+    total = <span class="n">0</span>
+    <span class="k">for</span> name, quantity, price <span class="k">in</span> items:
+        amount = quantity * price
+        total += amount
+        label = f&quot;{name} x{quantity}&quot;
+        lines.append(f&quot;{label:&lt;{width - <span class="n">10</span>}}{_rupees(amount):&gt;10}&quot;)
+    lines.append(<span class="n">&quot;-&quot;</span> * width)
+    lines.append(f&quot;{<span class="n">&#x27;Total&#x27;</span>:&lt;{width - <span class="n">10</span>}}{_rupees(total):&gt;10}&quot;)
+    <span class="k">return</span> lines
+
+
+<span class="k">def</span> <span class="t">_rupees</span>(paise):
+    <span class="n">&quot;&quot;&quot;Whole paise as rupees: 123456 -&gt; &#x27;1,234.56&#x27;. The leading underscore says: for use in this file only.&quot;&quot;&quot;</span>
+    whole, rest = divmod(paise, <span class="n">100</span>)
+    <span class="k">return</span> f&quot;{whole:,}.{rest:02d}&quot;</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;A tour of strings, then the six tools at work.&quot;&quot;&quot;</span>
+<span class="k">from</span> text_tools <span class="k">import</span> clean_name, format_receipt, is_palindrome, mask_email, slugify, word_count
+
+
+<span class="k">def</span> <span class="t">slicing_tour</span>():
+    word = <span class="n">&quot;Python&quot;</span>
+    print(f&quot;word = {word!r}&quot;)
+    print(f&quot;  word[0]    = {word[<span class="n">0</span>]!r}      the first character&quot;)
+    print(f&quot;  word[-1]   = {word[-<span class="n">1</span>]!r}      the last character&quot;)
+    print(f&quot;  word[1:4]  = {word[<span class="n">1</span>:<span class="n">4</span>]!r}   from 1 up to, but not including, 4&quot;)
+    print(f&quot;  word[:2]   = {word[:<span class="n">2</span>]!r}     the first two&quot;)
+    print(f&quot;  word[2:]   = {word[<span class="n">2</span>:]!r}   everything from 2&quot;)
+    print(f&quot;  word[::2]  = {word[::<span class="n">2</span>]!r}    every second character&quot;)
+    print(f&quot;  word[::-1] = {word[::-<span class="n">1</span>]!r}  reversed&quot;)
+    print(f&quot;  len(word)  = {len(word)}&quot;)
+
+
+<span class="k">def</span> <span class="t">methods_tour</span>():
+    text = <span class="n">&quot;  Learn Python, one line at a time.  &quot;</span>
+    print(f&quot;text = {text!r}&quot;)
+    print(f&quot;  strip()           {text.strip()!r}&quot;)
+    print(f&quot;  lower()           {text.strip().lower()!r}&quot;)
+    print(f&quot;  replace(&#x27;one&#x27;, &#x27;1&#x27;) {text.strip().replace(<span class="n">&#x27;one&#x27;</span>, <span class="n">&#x27;1&#x27;</span>)!r}&quot;)
+    print(f&quot;  split(&#x27;,&#x27;)        {text.strip().split(<span class="n">&#x27;,&#x27;</span>)}&quot;)
+    print(f&quot;  startswith(&#x27;Learn&#x27;) {text.strip().startswith(<span class="n">&#x27;Learn&#x27;</span>)}&quot;)
+    print(f&quot;  find(&#x27;Python&#x27;)    {text.find(<span class="n">&#x27;Python&#x27;</span>)}&quot;)
+    print(f&quot;  &#x27;-&#x27;.join([&#x27;a&#x27;, &#x27;b&#x27;, &#x27;c&#x27;]) = {<span class="n">&#x27;-&#x27;</span>.join([<span class="n">&#x27;a&#x27;</span>, <span class="n">&#x27;b&#x27;</span>, <span class="n">&#x27;c&#x27;</span>])!r}&quot;)
+    print(f&quot;  &#x27;ab&#x27; * 3, &#x27;a&#x27; + &#x27;b&#x27;       = {<span class="n">&#x27;ab&#x27;</span> * <span class="n">3</span>!r}, {<span class="n">&#x27;a&#x27;</span> + <span class="n">&#x27;b&#x27;</span>!r}&quot;)
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    slicing_tour()
+    print()
+    methods_tour()
+
+    print()
+    print(<span class="n">&quot;Slugs:&quot;</span>)
+    <span class="k">for</span> title <span class="k">in</span> (<span class="n">&quot;Hello, World!&quot;</span>, <span class="n">&quot;  Python 3.12: What&#x27;s New?  &quot;</span>, <span class="n">&quot;Already-a-slug&quot;</span>):
+        print(f&quot;  {title!r:&lt;32} -&gt; {slugify(title)!r}&quot;)
+
+    print()
+    print(<span class="n">&quot;Masked emails:&quot;</span>)
+    <span class="k">for</span> email <span class="k">in</span> (<span class="n">&quot;priya.nair@example.com&quot;</span>, <span class="n">&quot;a@b.in&quot;</span>, <span class="n">&quot;not-an-email&quot;</span>):
+        print(f&quot;  {email:&lt;24} -&gt; {mask_email(email)}&quot;)
+
+    print()
+    print(<span class="n">&quot;Names:&quot;</span>)
+    <span class="k">for</span> name <span class="k">in</span> (<span class="n">&quot;  aSHA   verma &quot;</span>, <span class="n">&quot;they&#x27;re&quot;</span>, <span class="n">&quot;MARY ANN smith&quot;</span>):
+        print(f&quot;  {name!r:&lt;22} -&gt; {clean_name(name)!r}&quot;)
+    quote_name = <span class="n">&quot;they&#x27;re&quot;</span>
+    print(f&quot;  for comparison, {quote_name!r}.title() -&gt; {quote_name.title()!r}&quot;)
+
+    print()
+    print(<span class="n">&quot;Words and palindromes:&quot;</span>)
+    spaced = <span class="n">&quot;  one  two\tthree\nfour &quot;</span>
+    print(f&quot;  word_count({spaced!r}) = {word_count(spaced)}&quot;)
+    <span class="k">for</span> phrase <span class="k">in</span> (<span class="n">&quot;A man, a plan, a canal: Panama&quot;</span>, <span class="n">&quot;Python&quot;</span>):
+        print(f&quot;  is_palindrome({phrase!r}) = {is_palindrome(phrase)}&quot;)
+
+    print()
+    print(<span class="n">&quot;A receipt:&quot;</span>)
+    items = [(<span class="n">&quot;Notebook&quot;</span>, <span class="n">3</span>, <span class="n">4_500</span>), (<span class="n">&quot;Pen&quot;</span>, <span class="n">10</span>, <span class="n">1_250</span>), (<span class="n">&quot;Desk lamp&quot;</span>, <span class="n">1</span>, <span class="n">129_900</span>)]
+    <span class="k">for</span> line <span class="k">in</span> format_receipt(items):
+        print(<span class="n">&quot; &quot;</span>, line)
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+word = &#x27;Python&#x27;
+  word[0]    = &#x27;P&#x27;      the first character
+  word[-1]   = &#x27;n&#x27;      the last character
+  word[1:4]  = &#x27;yth&#x27;   from 1 up to, but not including, 4
+  word[:2]   = &#x27;Py&#x27;     the first two
+  word[2:]   = &#x27;thon&#x27;   everything from 2
+  word[::2]  = &#x27;Pto&#x27;    every second character
+  word[::-1] = &#x27;nohtyP&#x27;  reversed
+  len(word)  = 6
+
+text = &#x27;  Learn Python, one line at a time.  &#x27;
+  strip()           &#x27;Learn Python, one line at a time.&#x27;
+  lower()           &#x27;learn python, one line at a time.&#x27;
+  replace(&#x27;one&#x27;, &#x27;1&#x27;) &#x27;Learn Python, 1 line at a time.&#x27;
+  split(&#x27;,&#x27;)        [&#x27;Learn Python&#x27;, &#x27; one line at a time.&#x27;]
+  startswith(&#x27;Learn&#x27;) True
+  find(&#x27;Python&#x27;)    8
+  &#x27;-&#x27;.join([&#x27;a&#x27;, &#x27;b&#x27;, &#x27;c&#x27;]) = &#x27;a-b-c&#x27;
+  &#x27;ab&#x27; * 3, &#x27;a&#x27; + &#x27;b&#x27;       = &#x27;ababab&#x27;, &#x27;ab&#x27;
+
+Slugs:
+  &#x27;Hello, World!&#x27;                  -&gt; &#x27;hello-world&#x27;
+  &quot;  Python 3.12: What&#x27;s New?  &quot;   -&gt; &#x27;python-3-12-what-s-new&#x27;
+  &#x27;Already-a-slug&#x27;                 -&gt; &#x27;already-a-slug&#x27;
+
+Masked emails:
+  priya.nair@example.com   -&gt; p***@example.com
+  a@b.in                   -&gt; a***@b.in
+  not-an-email             -&gt; not-an-email
+
+Names:
+  &#x27;  aSHA   verma &#x27;      -&gt; &#x27;Asha Verma&#x27;
+  &quot;they&#x27;re&quot;              -&gt; &quot;They&#x27;re&quot;
+  &#x27;MARY ANN smith&#x27;       -&gt; &#x27;Mary Ann Smith&#x27;
+  for comparison, &quot;they&#x27;re&quot;.title() -&gt; &quot;They&#x27;Re&quot;
+
+Words and palindromes:
+  word_count(&#x27;  one  two\tthree\nfour &#x27;) = 4
+  is_palindrome(&#x27;A man, a plan, a canal: Panama&#x27;) = True
+  is_palindrome(&#x27;Python&#x27;) = False
+
+A receipt:
+  Notebook x3                 135.00
+  Pen x10                     125.00
+  Desk lamp x1              1,299.00
+  ----------------------------------
+  Total                     1,559.00
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 28 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Add your own word to <code class="mono">slicing_tour()</code> and predict the output of each slice before you run it.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">initials(name)</code>: <code class="mono">&quot;asha kumari verma&quot;</code> gives <code class="mono">&quot;A.K.V.&quot;</code>.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Add a slug for a title with an accented letter, such as &quot;Café&quot;. What happens? Why?</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">truncate(text, limit)</code> that ends in <code class="mono">...</code> when it cuts something, and never returns more than <code class="mono">limit</code> characters.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Make <code class="mono">format_receipt</code> accept a currency symbol and show it in front of every amount.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Write <code class="mono">caesar(text, shift)</code>: shift every letter along the alphabet, keep case, leave other characters, and make <code class="mono">caesar(caesar(t, 7), -7)</code> give <code class="mono">t</code> back.</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: a letter changed in place, a slice that ends one early, and a method result that was thrown away. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">01-fundamentals/08-text-formatting-toolkit</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-09.html"><span class="k2">Next</span><span class="v">09 Form Data Cleaner</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

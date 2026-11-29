@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Form Data Cleaner | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 01 · Fundamentals · Program 09 of 51</p>
+    <h1>Form Data Cleaner</h1>
+    <div class="tags">
+      <span class="tag">Beginner</span>
+      <span class="chip" style="background:#fff">Type casting</span>
+      <span class="chip" style="background:#fff">int / float / bool</span>
+      <span class="chip" style="background:#fff">ValueError</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>Everything that arrives from a form, a file, a command line or a web request arrives as text. The age <code class="mono">&quot;29&quot;</code> is not a number, <code class="mono">&quot;yes&quot;</code> is not a boolean, and <code class="mono">&quot;3.5&quot;</code> is not a whole number, whatever it looks like. Before a program can add, compare or decide, it has to convert.</p>
+        <p>The Form Data Cleaner takes a row of text fields (name, age, salary, newsletter) and turns each into the right type, or says exactly what is wrong with it. It collects every problem instead of stopping at the first, which is what a person filling in a form would want.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-09.svg"><img src="flows/program-09.svg" alt="Flow of Program 09, Form Data Cleaner, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A post-room clerk who opens every envelope: it all arrives as paper, and each item must be checked and filed as the right kind of thing.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>Converters raise ValueError and the caller decides. bool() tests truthiness, not meaning, so a mapping table is the right tool. Validate after converting, and report all errors at once.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>A row of text fields</b> (input): Name, age, salary and newsletter all arrive as strings, whatever they look like.</li><li><b>Convert each field</b> (work): int(), float() and a yes/no table turn text into a number or a boolean.</li><li><b>Catch what cannot convert</b> (check): ValueError is caught per field, and a range check follows each good conversion.</li><li><b>Collect values and problems</b> (store): Good fields go in one dict and every problem becomes one message in a list.</li><li><b>Typed values and a problem list</b> (result): Row by row: OK, or the exact list of what to fix.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Casting traps first, then four form rows, two of them bad.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/form_cleaner.py</b><span class="d">Four converters and one function that uses them all. Read <code class="mono">to_bool</code> carefully.</span></span></li>
+          <li><span class="badge">3</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">4</span><span><b>tests/test_form_cleaner.py</b><span class="d">Every converter, with the strings that break it.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/form_cleaner.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Turns text from a form into typed values, and says what is wrong when it cannot.&quot;&quot;&quot;</span>
+
+TRUE_WORDS = {<span class="n">&quot;yes&quot;</span>, <span class="n">&quot;y&quot;</span>, <span class="n">&quot;true&quot;</span>, <span class="n">&quot;t&quot;</span>, <span class="n">&quot;1&quot;</span>, <span class="n">&quot;on&quot;</span>}
+FALSE_WORDS = {<span class="n">&quot;no&quot;</span>, <span class="n">&quot;n&quot;</span>, <span class="n">&quot;false&quot;</span>, <span class="n">&quot;f&quot;</span>, <span class="n">&quot;0&quot;</span>, <span class="n">&quot;off&quot;</span>}
+
+
+<span class="k">def</span> <span class="t">to_int</span>(text):
+    <span class="n">&quot;&quot;&quot;Convert &#x27;29&#x27; (or &#x27; 29 &#x27;, or &#x27;+29&#x27;) to 29. A fraction such as &#x27;3.5&#x27; is not accepted.
+
+    int() itself accepts surrounding spaces and a sign, and refuses &#x27;3.5&#x27;
+    and &#x27;&#x27;. It raises ValueError, which the caller can catch.
+    &quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="t">int</span>(text)
+
+
+<span class="k">def</span> <span class="t">to_float</span>(text):
+    <span class="n">&quot;&quot;&quot;Convert &#x27;3.5&#x27; to 3.5. Accepts whole numbers too (&#x27;3&#x27; gives 3.0).&quot;&quot;&quot;</span>
+    value = <span class="t">float</span>(text)
+    <span class="k">if</span> value != value <span class="k">or</span> value <span class="k">in</span> (<span class="t">float</span>(<span class="n">&quot;inf&quot;</span>), <span class="t">float</span>(<span class="n">&quot;-inf&quot;</span>)):
+        <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;not a usable number: {text!r}&quot;)  <span class="c"># reject &#x27;nan&#x27; and &#x27;inf&#x27;</span>
+    <span class="k">return</span> value
+
+
+<span class="k">def</span> <span class="t">to_bool</span>(text):
+    <span class="n">&quot;&quot;&quot;Convert a yes/no word to True or False.
+
+    bool(&quot;no&quot;) would be True, and so would bool(&quot;False&quot;): every non-empty
+    string is true. A form needs its own rule, and an unknown word is an
+    error, not a guess.
+    &quot;&quot;&quot;</span>
+    word = text.strip().lower()
+    <span class="k">if</span> word <span class="k">in</span> TRUE_WORDS:
+        <span class="k">return</span> <span class="k">True</span>
+    <span class="k">if</span> word <span class="k">in</span> FALSE_WORDS:
+        <span class="k">return</span> <span class="k">False</span>
+    <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;not a yes or no answer: {text!r}&quot;)
+
+
+<span class="k">def</span> <span class="t">clean_row</span>(row):
+    <span class="n">&quot;&quot;&quot;Convert one form row, a dict of text fields, into (values, problems).
+
+    Required fields: name (text), age (int, 0 to 130), salary (float, not
+    negative), newsletter (yes or no). `values` holds what could be
+    converted. `problems` lists every field that could not, one message each.
+    &quot;&quot;&quot;</span>
+    values = {}
+    problems = []
+
+    name = row.get(<span class="n">&quot;name&quot;</span>, <span class="n">&quot;&quot;</span>).strip()
+    <span class="k">if</span> name:
+        values[<span class="n">&quot;name&quot;</span>] = name
+    <span class="k">else</span>:
+        problems.append(<span class="n">&quot;name: it is empty&quot;</span>)
+
+    <span class="k">for</span> field, convert, low, high <span class="k">in</span> ((<span class="n">&quot;age&quot;</span>, to_int, <span class="n">0</span>, <span class="n">130</span>), (<span class="n">&quot;salary&quot;</span>, to_float, <span class="n">0</span>, <span class="k">None</span>)):
+        <span class="k">try</span>:
+            number = convert(row.get(field, <span class="n">&quot;&quot;</span>))
+        <span class="k">except</span> <span class="t">ValueError</span>:
+            problems.append(f&quot;{field}: {row.get(field, <span class="n">&#x27;&#x27;</span>)!r} is not a valid {convert.__name__[<span class="n">3</span>:]}&quot;)
+            <span class="k">continue</span>
+        <span class="k">if</span> number &lt; low <span class="k">or</span> (high <span class="k">is</span> <span class="k">not</span> <span class="k">None</span> <span class="k">and</span> number &gt; high):
+            problems.append(f&quot;{field}: {number} is out of range&quot;)
+        <span class="k">else</span>:
+            values[field] = number
+
+    <span class="k">try</span>:
+        values[<span class="n">&quot;newsletter&quot;</span>] = to_bool(row.get(<span class="n">&quot;newsletter&quot;</span>, <span class="n">&quot;&quot;</span>))
+    <span class="k">except</span> <span class="t">ValueError</span>:
+        problems.append(f&quot;newsletter: {row.get(<span class="n">&#x27;newsletter&#x27;</span>, <span class="n">&#x27;&#x27;</span>)!r} is not yes or no&quot;)
+
+    <span class="k">return</span> values, problems</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Casting traps, and four form rows cleaned.&quot;&quot;&quot;</span>
+<span class="k">from</span> form_cleaner <span class="k">import</span> clean_row
+
+
+<span class="k">def</span> <span class="t">traps</span>():
+    print(<span class="n">&quot;Casting in action:&quot;</span>)
+    print(f&quot;  int(&#x27;42&#x27;) + 1          = {<span class="t">int</span>(<span class="n">&#x27;42&#x27;</span>) + <span class="n">1</span>}&quot;)
+    print(f&quot;  int(&#x27; 42 &#x27;)            = {<span class="t">int</span>(<span class="n">&#x27; 42 &#x27;</span>)}      (spaces are fine)&quot;)
+    print(f&quot;  float(&#x27;3.5&#x27;) + 1       = {<span class="t">float</span>(<span class="n">&#x27;3.5&#x27;</span>) + <span class="n">1</span>}&quot;)
+    print(f&quot;  str(42) + &#x27;!&#x27;          = {<span class="t">str</span>(<span class="n">42</span>) + <span class="n">&#x27;!&#x27;</span>}&quot;)
+    print(f&quot;  int(3.99)              = {<span class="t">int</span>(<span class="n">3.99</span>)}        (cuts, does not round)&quot;)
+    print(f&quot;  round(3.99)            = {round(<span class="n">3.99</span>)}&quot;)
+    print(f&quot;  round(2.5), round(3.5) = {round(<span class="n">2.5</span>)}, {round(<span class="n">3.5</span>)}   (halves go to the even one)&quot;)
+    print(f&quot;  int(True), float(7)    = {<span class="t">int</span>(<span class="k">True</span>)}, {<span class="t">float</span>(<span class="n">7</span>)}&quot;)
+    print(f&quot;  list(&#x27;abc&#x27;)            = {<span class="t">list</span>(<span class="n">&#x27;abc&#x27;</span>)}&quot;)
+
+    print()
+    print(<span class="n">&quot;Truthiness: what bool() says&quot;</span>)
+    <span class="k">for</span> value <span class="k">in</span> (<span class="n">0</span>, <span class="n">1</span>, -<span class="n">1</span>, <span class="n">&quot;&quot;</span>, <span class="n">&quot;no&quot;</span>, <span class="n">&quot;False&quot;</span>, <span class="k">None</span>, [], [<span class="n">0</span>], <span class="n">0.0</span>):
+        print(f&quot;  bool({value!r:&lt;8}) = {<span class="t">bool</span>(value)}&quot;)
+
+    print()
+    print(<span class="n">&quot;Things that cannot be converted:&quot;</span>)
+    <span class="k">for</span> text <span class="k">in</span> (<span class="n">&quot;3.5&quot;</span>, <span class="n">&quot;&quot;</span>, <span class="n">&quot;ten&quot;</span>, <span class="n">&quot;1,000&quot;</span>):
+        <span class="k">try</span>:
+            <span class="t">int</span>(text)
+        <span class="k">except</span> <span class="t">ValueError</span> <span class="k">as</span> error:
+            print(f&quot;  int({text!r:&lt;6}) -&gt; ValueError: {error}&quot;)
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    traps()
+
+    rows = [
+        {<span class="n">&quot;name&quot;</span>: <span class="n">&quot;Asha Verma&quot;</span>, <span class="n">&quot;age&quot;</span>: <span class="n">&quot;29&quot;</span>, <span class="n">&quot;salary&quot;</span>: <span class="n">&quot;52000.50&quot;</span>, <span class="n">&quot;newsletter&quot;</span>: <span class="n">&quot;yes&quot;</span>},
+        {<span class="n">&quot;name&quot;</span>: <span class="n">&quot;  Bilal  &quot;</span>, <span class="n">&quot;age&quot;</span>: <span class="n">&quot; 41 &quot;</span>, <span class="n">&quot;salary&quot;</span>: <span class="n">&quot;0&quot;</span>, <span class="n">&quot;newsletter&quot;</span>: <span class="n">&quot;No&quot;</span>},
+        {<span class="n">&quot;name&quot;</span>: <span class="n">&quot;&quot;</span>, <span class="n">&quot;age&quot;</span>: <span class="n">&quot;twenty&quot;</span>, <span class="n">&quot;salary&quot;</span>: <span class="n">&quot;-5&quot;</span>, <span class="n">&quot;newsletter&quot;</span>: <span class="n">&quot;maybe&quot;</span>},
+        {<span class="n">&quot;name&quot;</span>: <span class="n">&quot;Chitra&quot;</span>, <span class="n">&quot;age&quot;</span>: <span class="n">&quot;3.5&quot;</span>, <span class="n">&quot;salary&quot;</span>: <span class="n">&quot;1e3&quot;</span>, <span class="n">&quot;newsletter&quot;</span>: <span class="n">&quot;FALSE&quot;</span>},
+    ]
+    print()
+    print(<span class="n">&quot;Form rows:&quot;</span>)
+    <span class="k">for</span> number, row <span class="k">in</span> enumerate(rows, <span class="n">1</span>):
+        values, problems = clean_row(row)
+        print(f&quot;  Row {number}: {<span class="n">&#x27;OK&#x27;</span> <span class="k">if</span> <span class="k">not</span> problems <span class="k">else</span> <span class="t">str</span>(len(problems)) + <span class="n">&#x27; problem(s)&#x27;</span>}&quot;)
+        <span class="k">for</span> key, value <span class="k">in</span> values.items():
+            print(f&quot;    {key:&lt;10} {value!r}&quot;)
+        <span class="k">for</span> problem <span class="k">in</span> problems:
+            print(f&quot;    ! {problem}&quot;)
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+Casting in action:
+  int(&#x27;42&#x27;) + 1          = 43
+  int(&#x27; 42 &#x27;)            = 42      (spaces are fine)
+  float(&#x27;3.5&#x27;) + 1       = 4.5
+  str(42) + &#x27;!&#x27;          = 42!
+  int(3.99)              = 3        (cuts, does not round)
+  round(3.99)            = 4
+  round(2.5), round(3.5) = 2, 4   (halves go to the even one)
+  int(True), float(7)    = 1, 7.0
+  list(&#x27;abc&#x27;)            = [&#x27;a&#x27;, &#x27;b&#x27;, &#x27;c&#x27;]
+
+Truthiness: what bool() says
+  bool(0       ) = False
+  bool(1       ) = True
+  bool(-1      ) = True
+  bool(&#x27;&#x27;      ) = False
+  bool(&#x27;no&#x27;    ) = True
+  bool(&#x27;False&#x27; ) = True
+  bool(None    ) = False
+  bool([]      ) = False
+  bool([0]     ) = True
+  bool(0.0     ) = False
+
+Things that cannot be converted:
+  int(&#x27;3.5&#x27; ) -&gt; ValueError: invalid literal for int() with base 10: &#x27;3.5&#x27;
+  int(&#x27;&#x27;    ) -&gt; ValueError: invalid literal for int() with base 10: &#x27;&#x27;
+  int(&#x27;ten&#x27; ) -&gt; ValueError: invalid literal for int() with base 10: &#x27;ten&#x27;
+  int(&#x27;1,000&#x27;) -&gt; ValueError: invalid literal for int() with base 10: &#x27;1,000&#x27;
+
+Form rows:
+  Row 1: OK
+    name       &#x27;Asha Verma&#x27;
+    age        29
+    salary     52000.5
+    newsletter True
+  Row 2: OK
+    name       &#x27;Bilal&#x27;
+    age        41
+    salary     0.0
+    newsletter False
+  Row 3: 4 problem(s)
+    ! name: it is empty
+    ! age: &#x27;twenty&#x27; is not a valid int
+    ! salary: -5.0 is out of range
+    ! newsletter: &#x27;maybe&#x27; is not yes or no
+  Row 4: 1 problem(s)
+    name       &#x27;Chitra&#x27;
+    salary     1000.0
+    newsletter False
+    ! age: &#x27;3.5&#x27; is not a valid int
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 22 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Add a fifth row to <code class="mono">main()</code> with your own details, and one with a deliberate mistake.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">safe_int(text, default=None)</code> that gives back the default instead of an error.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Find three strings that <code class="mono">float()</code> accepts and <code class="mono">int()</code> does not, and one that both accept.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">parse_money(text)</code> that accepts <code class="mono">&quot;1,299.50&quot;</code> with thousands commas.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Add a <code class="mono">phone</code> field that must be exactly ten digits, and report it like the other fields.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Write <code class="mono">parse_list(&quot;3, 5, x, 8&quot;)</code> returning the whole numbers and the pieces that were not numbers, both in order.</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: <code class="mono">bool()</code> of a word, <code class="mono">int()</code> of a decimal text, and text added to a number. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">01-fundamentals/09-form-data-cleaner</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-10.html"><span class="k2">Next</span><span class="v">10 ATM Menu Simulation</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

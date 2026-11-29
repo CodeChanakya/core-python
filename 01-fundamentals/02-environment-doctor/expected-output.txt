@@ -1,0 +1,4 @@
+[ok  ] Python 3.12 or newer
+[ok  ] The pip module is available
+[ok  ] The venv module is available
+All 3 checks passed. Python is ready.

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 890" width="880" height="890" role="img" aria-labelledby="t d">
+<title id="t">Program 01 flow: Personal Profile Card</title><desc id="d">Flow of Program 01, Personal Profile Card: 1. Give names to the facts; 2. Hand them to build_card; 3. Keep the layout steady; 4. print() writes the card; 5. A neat card on screen</desc>
+<rect width="880" height="890" rx="18" fill="#F8FAFC"/>
+<clipPath id="c"><rect width="880" height="890" rx="18"/></clipPath>
+<g clip-path="url(#c)">
+<rect x="0" y="0" width="880" height="86" fill="#0E1726"/>
+<rect x="0" y="86" width="880" height="5" fill="#B83A0E"/>
+<text x="30" y="34" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#F4A582" letter-spacing="1.2">PHASE 01 · FUNDAMENTALS · PROGRAM 01 OF 51</text>
+<text x="30" y="68" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="27" font-weight="700" fill="#FFFFFF">Personal Profile Card</text>
+<rect x="30" y="112" width="820" height="55" rx="12" fill="#FFF7ED" stroke="#FDBA74"/>
+<text x="50" y="135" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#B83A0E" letter-spacing="1.1">IN EVERYDAY WORDS</text>
+<text x="50" y="158" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="15.5" font-style="italic" fill="#1E293B">A name badge at a conference desk: you hand over a few facts, and a neat card comes back.</text>
+<text x="30" y="193" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#475569" letter-spacing="1.1">HOW IT FLOWS, STEP BY STEP</text>
+<rect x="30" y="207" width="820" height="90" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="207" width="7" height="90" rx="3" fill="#334155"/>
+<circle cx="73" cy="252.0" r="17" fill="#334155"/>
+<text x="73" y="258.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="106" y="235" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">Give names to the facts</text>
+<text x="106" y="257" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">Five facts get a name each: name, age, city, role and what is being</text>
+<text x="106" y="275" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">learned.</text>
+<rect x="756" y="221" width="74" height="22" rx="11" fill="#334155" fill-opacity="0.12"/>
+<text x="793" y="236" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#334155" text-anchor="middle" letter-spacing="1">INPUT</text>
+<text x="830" y="281" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">main.py</text>
+<path d="M73 300 L73 316 M67 310 L73 317 L79 310" stroke="#94A3B8" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30" y="321" width="820" height="90" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="321" width="7" height="90" rx="3" fill="#0F766E"/>
+<circle cx="73" cy="366.0" r="17" fill="#0F766E"/>
+<text x="73" y="372.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="106" y="349" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">Hand them to build_card</text>
+<text x="106" y="371" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">The function turns each fact into text and lays out one labelled line per</text>
+<text x="106" y="389" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">fact.</text>
+<rect x="756" y="335" width="74" height="22" rx="11" fill="#0F766E" fill-opacity="0.12"/>
+<text x="793" y="350" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#0F766E" text-anchor="middle" letter-spacing="1">WORK</text>
+<text x="830" y="395" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">profile_card.py</text>
+<path d="M73 414 L73 430 M67 424 L73 431 L79 424" stroke="#94A3B8" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30" y="435" width="820" height="72" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="435" width="7" height="72" rx="3" fill="#B45309"/>
+<circle cx="73" cy="471.0" r="17" fill="#B45309"/>
+<text x="73" y="477.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="106" y="463" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">Keep the layout steady</text>
+<text x="106" y="485" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">Every label is padded to the same width, so the colons line up.</text>
+<rect x="756" y="449" width="74" height="22" rx="11" fill="#B45309" fill-opacity="0.12"/>
+<text x="793" y="464" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#B45309" text-anchor="middle" letter-spacing="1">CHECK</text>
+<text x="830" y="491" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">profile_card.py</text>
+<path d="M73 510 L73 526 M67 520 L73 527 L79 520" stroke="#94A3B8" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30" y="531" width="820" height="72" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="531" width="7" height="72" rx="3" fill="#0F766E"/>
+<circle cx="73" cy="567.0" r="17" fill="#0F766E"/>
+<text x="73" y="573.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<text x="106" y="559" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">print() writes the card</text>
+<text x="106" y="581" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">print sends the finished text to the terminal, one line at a time.</text>
+<rect x="756" y="545" width="74" height="22" rx="11" fill="#0F766E" fill-opacity="0.12"/>
+<text x="793" y="560" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#0F766E" text-anchor="middle" letter-spacing="1">WORK</text>
+<text x="830" y="587" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">main.py</text>
+<path d="M73 606 L73 622 M67 616 L73 623 L79 616" stroke="#94A3B8" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30" y="627" width="820" height="72" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="627" width="7" height="72" rx="3" fill="#B83A0E"/>
+<circle cx="73" cy="663.0" r="17" fill="#B83A0E"/>
+<text x="73" y="669.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">5</text>
+<text x="106" y="655" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">A neat card on screen</text>
+<text x="106" y="677" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">Nine lines between two borders, the same on every run.</text>
+<rect x="756" y="641" width="74" height="22" rx="11" fill="#B83A0E" fill-opacity="0.12"/>
+<text x="793" y="656" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#B83A0E" text-anchor="middle" letter-spacing="1">RESULT</text>
+<text x="830" y="683" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">expected-output.txt</text>
+<rect x="30" y="727" width="402" height="109" rx="12" fill="#FEF2F2" stroke="#FCA5A5"/>
+<text x="48" y="752" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#B91C1C" letter-spacing="1.1">IF IT GOES WRONG</text>
+<text x="48" y="775" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#450A0A">A missing quote or a misspelled name stops the</text>
+<text x="48" y="794" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#450A0A">program with a message that names the line.</text>
+<rect x="448" y="727" width="402" height="109" rx="12" fill="#F0FDFA" stroke="#5EEAD4"/>
+<text x="466" y="752" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#0F766E" letter-spacing="1.1">FOR EXPERTS</text>
+<text x="466" y="775" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">There is no compile step: the interpreter turns</text>
+<text x="466" y="794" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">source into bytecode in memory and runs it. Names</text>
+<text x="466" y="813" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">are labels on objects, not boxes with types.</text>
+<circle cx="36" cy="862" r="6" fill="#334155"/>
+<text x="48" y="866" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Input</text>
+<circle cx="136" cy="862" r="6" fill="#0F766E"/>
+<text x="148" y="866" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Work</text>
+<circle cx="236" cy="862" r="6" fill="#B45309"/>
+<text x="248" y="866" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Check</text>
+<circle cx="336" cy="862" r="6" fill="#6D28D9"/>
+<text x="348" y="866" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Store</text>
+<circle cx="436" cy="862" r="6" fill="#B83A0E"/>
+<text x="448" y="866" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Result</text>
+<text x="850" y="866" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="600" fill="#64748B" text-anchor="end">CodeChanakya · Core Python</text>
+</g>
+<rect x="0.5" y="0.5" width="879" height="889" rx="18" fill="none" stroke="#CBD5E1"/>
+</svg>

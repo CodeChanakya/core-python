@@ -1,0 +1,19 @@
+Salary slip for Asha Verma
+------------------------------------
+Basic pay                     50,000
+HRA (40% of basic)            20,000
+Bonus                          5,000
+Gross pay                     75,000
+PF (12% of basic)             -6,000
+Tax (10% over 50,000)         -2,500
+------------------------------------
+Net pay                       66,500
+
+A name points at a value, and can be pointed somewhere else:
+  salary = 40000
+  salary = salary + 5_000  ->  45000
+  salary += 1_000          ->  46000
+
+Two names can point at the same value, and swapping needs no helper:
+  before: old_basic=40000 new_basic=45000
+  after : old_basic=45000 new_basic=40000

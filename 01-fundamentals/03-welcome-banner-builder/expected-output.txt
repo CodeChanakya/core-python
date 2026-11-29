@@ -1,0 +1,11 @@
+****************************************
+         Welcome to Core Python         
+****************************************
+
+Hello, Priya!
+Namaste, Priya!
+Hola, Priya!
+Hello, Priya!
+
+Starting in ... 3 ... 2 ... 1 ... Go!
+5 4 3 2 1 Go!

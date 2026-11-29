@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Syntax Checker | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 01 · Fundamentals · Program 04 of 51</p>
+    <h1>Syntax Checker</h1>
+    <div class="tags">
+      <span class="tag">Beginner</span>
+      <span class="chip" style="background:#fff">Indentation</span>
+      <span class="chip" style="background:#fff">Comments</span>
+      <span class="chip" style="background:#fff">compile()</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>Python has very little punctuation, which makes it easy to read and means that the few rules it has are strict. Spaces at the start of a line are part of the grammar. A missing colon is an error. A name cannot be a keyword.</p>
+        <p>The Syntax Checker feeds small pieces of code to Python&#x27;s own parser and reports whether each one is valid, and if not, which kind of error it is and on which line. It also checks that a name follows the style Python programmers expect. By the end you can read most syntax errors without a search.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-04.svg"><img src="flows/program-04.svg" alt="Flow of Program 04, Syntax Checker, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A proofreader who reads a page for mistakes but does not do what it says: she marks the error and the line, nothing more.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>compile() with mode &quot;exec&quot; parses to bytecode without executing, and IndentationError is a subclass of SyntaxError. Messages vary by version, so only the type and line are asserted.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>A snippet of source text</b> (input): Seven small pieces of code, some correct and some broken on purpose.</li><li><b>compile() reads it</b> (work): Python builds the program from the text, and stops at the first mistake. It never runs the code.</li><li><b>Name the kind of error</b> (check): SyntaxError or IndentationError, taken from the exception, with its line number.</li><li><b>Judge the names</b> (check): isidentifier, keyword.iskeyword and one pattern separate bad names from good ones.</li><li><b>A verdict per snippet and name</b> (result): Aligned columns of what Python says.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Seven snippets, each with the verdict Python gives.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/syntax_check.py</b><span class="d">How <code class="mono">compile()</code> is used to ask &quot;is this valid?&quot; without running the code.</span></span></li>
+          <li><span class="badge">3</span><span><b>expected-output.txt</b><span class="d">The verdicts.</span></span></li>
+          <li><span class="badge">4</span><span><b>tests/test_syntax_check.py</b><span class="d">One test per kind of mistake.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/syntax_check.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Asks Python whether a piece of source code is valid, without running it.&quot;&quot;&quot;</span>
+<span class="k">import</span> keyword
+<span class="k">import</span> re
+
+
+<span class="k">def</span> <span class="t">check_source</span>(source):
+    <span class="n">&quot;&quot;&quot;Return &#x27;ok&#x27;, or the kind of error and its line, such as &#x27;SyntaxError at line 2&#x27;.
+
+    compile() reads the source and builds the program, but does not run it,
+    so even `import os; os.remove(...)` is safe to check. Only the kind of
+    error and the line are reported. The wording of the message differs
+    between Python versions, but the kind and the line are stable.
+    &quot;&quot;&quot;</span>
+    <span class="k">try</span>:
+        compile(source, <span class="n">&quot;&lt;snippet&gt;&quot;</span>, <span class="n">&quot;exec&quot;</span>)
+    <span class="k">except</span> <span class="t">SyntaxError</span> <span class="k">as</span> error:  <span class="c"># IndentationError is a kind of SyntaxError</span>
+        <span class="k">return</span> f&quot;{<span class="t">type</span>(error).__name__} at line {error.lineno}&quot;
+    <span class="k">return</span> <span class="n">&quot;ok&quot;</span>
+
+
+<span class="k">def</span> <span class="t">check_name</span>(name):
+    <span class="n">&quot;&quot;&quot;Say whether `name` can be used as a variable name, and whether it follows the style.
+
+    Returns one of: &#x27;ok&#x27;, &#x27;not a valid name&#x27;, &#x27;a reserved word&#x27;, &#x27;valid, but not snake_case&#x27;.
+    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="k">not</span> name.isidentifier():
+        <span class="k">return</span> <span class="n">&quot;not a valid name&quot;</span>
+    <span class="k">if</span> keyword.iskeyword(name):
+        <span class="k">return</span> <span class="n">&quot;a reserved word&quot;</span>
+    <span class="k">if</span> <span class="k">not</span> re.fullmatch(<span class="n">r&quot;_?[a-z][a-z0-9_]*|_&quot;</span>, name):
+        <span class="k">return</span> <span class="n">&quot;valid, but not snake_case&quot;</span>
+    <span class="k">return</span> <span class="n">&quot;ok&quot;</span>
+
+
+<span class="k">def</span> <span class="t">count_statements</span>(source):
+    <span class="n">&quot;&quot;&quot;How many top-level statements does this source have?
+
+    Several statements can share one line with a semicolon, and one
+    statement can take several lines. A statement is what Python counts,
+    not a line.
+    &quot;&quot;&quot;</span>
+    <span class="k">import</span> ast
+    <span class="k">return</span> len(ast.parse(source).body)</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Checks a few snippets of code and a few names, and prints what Python says.&quot;&quot;&quot;</span>
+<span class="k">from</span> syntax_check <span class="k">import</span> check_name, check_source, count_statements
+
+SNIPPETS = [
+    (<span class="n">&quot;a correct line&quot;</span>, <span class="n">&#x27;print(&quot;hello&quot;)&#x27;</span>),
+    (<span class="n">&quot;missing colon&quot;</span>, <span class="n">&quot;if True\n    print(1)&quot;</span>),
+    (<span class="n">&quot;not indented&quot;</span>, <span class="n">&quot;if True:\nprint(1)&quot;</span>),
+    (<span class="n">&quot;too much indent&quot;</span>, <span class="n">&quot;x = 1\n    y = 2&quot;</span>),
+    (<span class="n">&quot;unclosed bracket&quot;</span>, <span class="n">&quot;total = (1 +\n         2&quot;</span>),
+    (<span class="n">&quot;a line continued with a backslash&quot;</span>, <span class="n">&quot;total = 1 + \\\n        2&quot;</span>),
+    (<span class="n">&quot;a keyword as a name&quot;</span>, <span class="n">&quot;class = 5&quot;</span>),
+]
+
+NAMES = [<span class="n">&quot;total_price&quot;</span>, <span class="n">&quot;TotalPrice&quot;</span>, <span class="n">&quot;2fast&quot;</span>, <span class="n">&quot;for&quot;</span>, <span class="n">&quot;_hidden&quot;</span>, <span class="n">&quot;total price&quot;</span>]
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    print(<span class="n">&quot;Is this code valid?&quot;</span>)
+    <span class="k">for</span> label, source <span class="k">in</span> SNIPPETS:
+        print(f&quot;  {label:&lt;34} {check_source(source)}&quot;)
+    print()
+    print(<span class="n">&quot;Is this a good name?&quot;</span>)
+    <span class="k">for</span> name <span class="k">in</span> NAMES:
+        print(f&quot;  {name!r:&lt;14} {check_name(name)}&quot;)
+    print()
+    one_line = <span class="n">&quot;a = 1; b = 2; c = a + b&quot;</span>
+    several_lines = <span class="n">&quot;total = (1 +\n         2 +\n         3)&quot;</span>
+    print(f&quot;Three statements on one line: {count_statements(one_line)} statements&quot;)
+    print(f&quot;One statement on three lines: {count_statements(several_lines)} statement&quot;)
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+Is this code valid?
+  a correct line                     ok
+  missing colon                      SyntaxError at line 1
+  not indented                       IndentationError at line 2
+  too much indent                    IndentationError at line 2
+  unclosed bracket                   SyntaxError at line 1
+  a line continued with a backslash  ok
+  a keyword as a name                SyntaxError at line 1
+
+Is this a good name?
+  &#x27;total_price&#x27;  ok
+  &#x27;TotalPrice&#x27;   valid, but not snake_case
+  &#x27;2fast&#x27;        not a valid name
+  &#x27;for&#x27;          a reserved word
+  &#x27;_hidden&#x27;      ok
+  &#x27;total price&#x27;  not a valid name
+
+Three statements on one line: 3 statements
+One statement on three lines: 1 statement
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 20 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Add your own snippet to <code class="mono">SNIPPETS</code> with a mistake you have made before, and see what Python says.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">is_valid(source)</code> that returns <code class="mono">True</code> or <code class="mono">False</code>.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Find out what a comment is: add <code class="mono"># a comment</code> to a snippet and check that the verdict does not change.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">reserved_words_in(text)</code> that lists the reserved words in a piece of text, in the order they first appear, with no repeats.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Make <code class="mono">check_name</code> also reject names longer than 30 characters, with a message of your own.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Write <code class="mono">first_error_line(source)</code> that returns the line number of the first error, or <code class="mono">None</code>. Do not run the check twice.</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: indentation that matches no block, <code class="mono">=</code> where <code class="mono">==</code> was meant, and a file rejected as a whole before any line runs. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">01-fundamentals/04-syntax-checker</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-05.html"><span class="k2">Next</span><span class="v">05 Employee Salary Calculator</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

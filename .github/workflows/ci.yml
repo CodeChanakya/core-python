@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check-programs:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Compare every program's output with expected-output.txt
+        run: bash scripts/check-all.sh --check
+      - name: Run every program's unit tests
+        run: bash scripts/check-all.sh --test
+      - name: Run the tests of every solution
+        run: bash scripts/check-all.sh --solutions

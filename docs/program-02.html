@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Environment Doctor | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 01 · Fundamentals · Program 02 of 51</p>
+    <h1>Environment Doctor</h1>
+    <div class="tags">
+      <span class="tag">Beginner</span>
+      <span class="chip" style="background:#fff">Installation</span>
+      <span class="chip" style="background:#fff">sys</span>
+      <span class="chip" style="background:#fff">pip</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>Half of all &quot;my code does not work&quot; questions are really &quot;my Python is not set up&quot;. The wrong version, no <code class="mono">pip</code>, a missing <code class="mono">venv</code> module: each one shows up later as a confusing error.</p>
+        <p>The Environment Doctor runs three small checks and says in plain words what is wrong and what to do about it. It is also your first look at the standard library, because the checks are made of <code class="mono">sys</code> and <code class="mono">importlib</code>.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-02.svg"><img src="flows/program-02.svg" alt="Flow of Program 02, Environment Doctor, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A mechanic with a checklist: look at three things, tick or cross each one, and say what to fix.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>Dependencies (version_info, find_spec) are parameters, so tests simulate other machines without touching the real one. Version tuples compare element by element.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>Ask Python about itself</b> (input): sys.version_info gives the version. importlib looks up modules by name.</li><li><b>Check the version</b> (check): The version is compared as a pair of numbers against (3, 12).</li><li><b>Check pip and venv</b> (check): find_spec asks whether each module can be imported, without running it.</li><li><b>Carry each result in a Check</b> (store): A namedtuple holds the name, the verdict and the advice together.</li><li><b>A report and an exit status</b> (result): Ticks and crosses, advice under each cross, and exit code 0 or 1.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Prints the report. Short.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/env_doctor.py</b><span class="d">The three checks, and the small record each one returns.</span></span></li>
+          <li><span class="badge">3</span><span><b>expected-output.txt</b><span class="d">What a healthy installation prints.</span></span></li>
+          <li><span class="badge">4</span><span><b>tests/test_env_doctor.py</b><span class="d">How a check is tested on a machine that is not yours: with a fake version.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/env_doctor.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Checks that this Python installation is ready for the course.&quot;&quot;&quot;</span>
+<span class="k">import</span> importlib.util
+<span class="k">import</span> sys
+<span class="k">from</span> collections <span class="k">import</span> namedtuple
+
+MINIMUM = (<span class="n">3</span>, <span class="n">12</span>)  <span class="c"># the oldest Python the course supports</span>
+
+<span class="c"># A tiny record with three named fields. Programs 24 to 27 build real classes;</span>
+<span class="c"># a namedtuple is the lightest way to carry a few values together.</span>
+Check = namedtuple(<span class="n">&quot;Check&quot;</span>, [<span class="n">&quot;name&quot;</span>, <span class="n">&quot;ok&quot;</span>, <span class="n">&quot;advice&quot;</span>])
+
+
+<span class="k">def</span> <span class="t">check_version</span>(version_info=sys.version_info, minimum=MINIMUM):
+    <span class="n">&quot;&quot;&quot;Is this Python at least the minimum version?
+
+    `version_info` is compared with the minimum as a pair of numbers, so
+    (3, 13) is bigger than (3, 12) and (3, 9) is smaller. Comparing the
+    text &quot;3.9&quot; with &quot;3.12&quot; would go wrong, because &quot;9&quot; sorts after &quot;1&quot;.
+    &quot;&quot;&quot;</span>
+    wanted = f&quot;Python {minimum[<span class="n">0</span>]}.{minimum[<span class="n">1</span>]} or newer&quot;
+    <span class="k">if</span> <span class="t">tuple</span>(version_info[:<span class="n">2</span>]) &gt;= minimum:
+        <span class="k">return</span> Check(wanted, <span class="k">True</span>, <span class="n">&quot;&quot;</span>)
+    found = f&quot;{version_info[<span class="n">0</span>]}.{version_info[<span class="n">1</span>]}&quot;
+    <span class="k">return</span> Check(wanted, <span class="k">False</span>, f&quot;You have {found}. Install a newer Python from python.org.&quot;)
+
+
+<span class="k">def</span> <span class="t">check_module</span>(name, advice, find_spec=importlib.util.find_spec):
+    <span class="n">&quot;&quot;&quot;Can the module called `name` be imported?
+
+    `find_spec` looks for a module without running it, so the check is safe
+    and fast. It is a parameter so a test can pretend a module is missing.
+    &quot;&quot;&quot;</span>
+    found = find_spec(name) <span class="k">is</span> <span class="k">not</span> <span class="k">None</span>
+    <span class="k">return</span> Check(f&quot;The {name} module is available&quot;, found, <span class="n">&quot;&quot;</span> <span class="k">if</span> found <span class="k">else</span> advice)
+
+
+<span class="k">def</span> <span class="t">run_checks</span>(version_info=sys.version_info, find_spec=importlib.util.find_spec):
+    <span class="n">&quot;&quot;&quot;Run every check and return them as a list.&quot;&quot;&quot;</span>
+    <span class="k">return</span> [
+        check_version(version_info),
+        check_module(<span class="n">&quot;pip&quot;</span>, <span class="n">&quot;Install pip: python3 -m ensurepip --upgrade&quot;</span>, find_spec),
+        check_module(<span class="n">&quot;venv&quot;</span>, <span class="n">&quot;Install the venv package for your system, for example: sudo apt install python3-venv&quot;</span>, find_spec),
+    ]
+
+
+<span class="k">def</span> <span class="t">format_report</span>(checks):
+    <span class="n">&quot;&quot;&quot;Turn the checks into the lines the program prints.&quot;&quot;&quot;</span>
+    lines = []
+    <span class="k">for</span> check <span class="k">in</span> checks:
+        mark = <span class="n">&quot;ok  &quot;</span> <span class="k">if</span> check.ok <span class="k">else</span> <span class="n">&quot;FAIL&quot;</span>
+        lines.append(f&quot;[{mark}] {check.name}&quot;)
+        <span class="k">if</span> <span class="k">not</span> check.ok:
+            lines.append(f&quot;       -&gt; {check.advice}&quot;)
+    passed = sum(<span class="n">1</span> <span class="k">for</span> check <span class="k">in</span> checks <span class="k">if</span> check.ok)
+    <span class="k">if</span> passed == len(checks):
+        lines.append(f&quot;All {len(checks)} checks passed. Python is ready.&quot;)
+    <span class="k">else</span>:
+        lines.append(f&quot;{passed} of {len(checks)} checks passed. Fix the lines marked FAIL.&quot;)
+    <span class="k">return</span> lines</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Prints the environment report.
+
+Run it with:  python3 src/main.py
+It exits with status 0 when everything is ready and 1 when something is not.
+&quot;&quot;&quot;</span>
+<span class="k">import</span> sys
+
+<span class="k">from</span> env_doctor <span class="k">import</span> format_report, run_checks
+
+checks = run_checks()
+<span class="k">for</span> line <span class="k">in</span> format_report(checks):
+    print(line)
+
+<span class="c"># The exit status is how a program tells the shell whether it worked.</span>
+sys.exit(<span class="n">0</span> <span class="k">if</span> all(check.ok <span class="k">for</span> check <span class="k">in</span> checks) <span class="k">else</span> <span class="n">1</span>)</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+[ok  ] Python 3.12 or newer
+[ok  ] The pip module is available
+[ok  ] The venv module is available
+All 3 checks passed. Python is ready.
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 11 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Run <code class="mono">python3 --version</code> and <code class="mono">pip --version</code> in your terminal and compare with what the doctor says.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Add a fourth check that text output uses UTF-8.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Change <code class="mono">MINIMUM</code> to <code class="mono">(3, 99)</code> and run the program. Read the advice, then change it back.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write a function that checks any list of module names and returns the ones that are missing.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Add a one-line summary such as <code class="mono">2/3 ok</code> for a status bar.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Add a check that the program is running inside a virtual environment, and decide whether that should count as a failure.</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: versions compared as text, a misspelled module name, and a misspelled attribute. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">01-fundamentals/02-environment-doctor</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-03.html"><span class="k2">Next</span><span class="v">03 Welcome Banner Builder</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

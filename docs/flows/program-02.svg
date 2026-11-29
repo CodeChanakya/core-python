@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 873" width="880" height="873" role="img" aria-labelledby="t d">
+<title id="t">Program 02 flow: Environment Doctor</title><desc id="d">Flow of Program 02, Environment Doctor: 1. Ask Python about itself; 2. Check the version; 3. Check pip and venv; 4. Carry each result in a Check; 5. A report and an exit status</desc>
+<rect width="880" height="873" rx="18" fill="#F8FAFC"/>
+<clipPath id="c"><rect width="880" height="873" rx="18"/></clipPath>
+<g clip-path="url(#c)">
+<rect x="0" y="0" width="880" height="86" fill="#0E1726"/>
+<rect x="0" y="86" width="880" height="5" fill="#B83A0E"/>
+<text x="30" y="34" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#F4A582" letter-spacing="1.2">PHASE 01 · FUNDAMENTALS · PROGRAM 02 OF 51</text>
+<text x="30" y="68" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="27" font-weight="700" fill="#FFFFFF">Environment Doctor</text>
+<rect x="30" y="112" width="820" height="55" rx="12" fill="#FFF7ED" stroke="#FDBA74"/>
+<text x="50" y="135" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#B83A0E" letter-spacing="1.1">IN EVERYDAY WORDS</text>
+<text x="50" y="158" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="15.5" font-style="italic" fill="#1E293B">A mechanic with a checklist: look at three things, tick or cross each one, and say what to fix.</text>
+<text x="30" y="193" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#475569" letter-spacing="1.1">HOW IT FLOWS, STEP BY STEP</text>
+<rect x="30" y="207" width="820" height="72" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="207" width="7" height="72" rx="3" fill="#334155"/>
+<circle cx="73" cy="243.0" r="17" fill="#334155"/>
+<text x="73" y="249.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="106" y="235" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">Ask Python about itself</text>
+<text x="106" y="257" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">sys.version_info gives the version. importlib looks up modules by name.</text>
+<rect x="756" y="221" width="74" height="22" rx="11" fill="#334155" fill-opacity="0.12"/>
+<text x="793" y="236" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#334155" text-anchor="middle" letter-spacing="1">INPUT</text>
+<text x="830" y="263" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">main.py</text>
+<path d="M73 282 L73 298 M67 292 L73 299 L79 292" stroke="#94A3B8" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30" y="303" width="820" height="72" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="303" width="7" height="72" rx="3" fill="#B45309"/>
+<circle cx="73" cy="339.0" r="17" fill="#B45309"/>
+<text x="73" y="345.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="106" y="331" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">Check the version</text>
+<text x="106" y="353" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">The version is compared as a pair of numbers against (3, 12).</text>
+<rect x="756" y="317" width="74" height="22" rx="11" fill="#B45309" fill-opacity="0.12"/>
+<text x="793" y="332" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#B45309" text-anchor="middle" letter-spacing="1">CHECK</text>
+<text x="830" y="359" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">env_doctor.py</text>
+<path d="M73 378 L73 394 M67 388 L73 395 L79 388" stroke="#94A3B8" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30" y="399" width="820" height="72" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="399" width="7" height="72" rx="3" fill="#B45309"/>
+<circle cx="73" cy="435.0" r="17" fill="#B45309"/>
+<text x="73" y="441.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="106" y="427" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">Check pip and venv</text>
+<text x="106" y="449" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">find_spec asks whether each module can be imported, without running it.</text>
+<rect x="756" y="413" width="74" height="22" rx="11" fill="#B45309" fill-opacity="0.12"/>
+<text x="793" y="428" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#B45309" text-anchor="middle" letter-spacing="1">CHECK</text>
+<text x="830" y="455" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">env_doctor.py</text>
+<path d="M73 474 L73 490 M67 484 L73 491 L79 484" stroke="#94A3B8" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30" y="495" width="820" height="72" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="495" width="7" height="72" rx="3" fill="#6D28D9"/>
+<circle cx="73" cy="531.0" r="17" fill="#6D28D9"/>
+<text x="73" y="537.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<text x="106" y="523" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">Carry each result in a Check</text>
+<text x="106" y="545" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">A namedtuple holds the name, the verdict and the advice together.</text>
+<rect x="756" y="509" width="74" height="22" rx="11" fill="#6D28D9" fill-opacity="0.12"/>
+<text x="793" y="524" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#6D28D9" text-anchor="middle" letter-spacing="1">STORE</text>
+<text x="830" y="551" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">env_doctor.py</text>
+<path d="M73 570 L73 586 M67 580 L73 587 L79 580" stroke="#94A3B8" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30" y="591" width="820" height="72" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="591" width="7" height="72" rx="3" fill="#B83A0E"/>
+<circle cx="73" cy="627.0" r="17" fill="#B83A0E"/>
+<text x="73" y="633.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">5</text>
+<text x="106" y="619" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">A report and an exit status</text>
+<text x="106" y="641" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">Ticks and crosses, advice under each cross, and exit code 0 or 1.</text>
+<rect x="756" y="605" width="74" height="22" rx="11" fill="#B83A0E" fill-opacity="0.12"/>
+<text x="793" y="620" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#B83A0E" text-anchor="middle" letter-spacing="1">RESULT</text>
+<text x="830" y="647" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">expected-output.txt</text>
+<rect x="30" y="691" width="402" height="128" rx="12" fill="#FEF2F2" stroke="#FCA5A5"/>
+<text x="48" y="716" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#B91C1C" letter-spacing="1.1">IF IT GOES WRONG</text>
+<text x="48" y="739" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#450A0A">A failed check prints the line FAIL with advice,</text>
+<text x="48" y="758" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#450A0A">and the program exits with status 1.</text>
+<rect x="448" y="691" width="402" height="128" rx="12" fill="#F0FDFA" stroke="#5EEAD4"/>
+<text x="466" y="716" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#0F766E" letter-spacing="1.1">FOR EXPERTS</text>
+<text x="466" y="739" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">Dependencies (version_info, find_spec) are</text>
+<text x="466" y="758" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">parameters, so tests simulate other machines</text>
+<text x="466" y="777" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">without touching the real one. Version tuples</text>
+<text x="466" y="796" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">compare element by element.</text>
+<circle cx="36" cy="845" r="6" fill="#334155"/>
+<text x="48" y="849" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Input</text>
+<circle cx="136" cy="845" r="6" fill="#0F766E"/>
+<text x="148" y="849" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Work</text>
+<circle cx="236" cy="845" r="6" fill="#B45309"/>
+<text x="248" y="849" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Check</text>
+<circle cx="336" cy="845" r="6" fill="#6D28D9"/>
+<text x="348" y="849" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Store</text>
+<circle cx="436" cy="845" r="6" fill="#B83A0E"/>
+<text x="448" y="849" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Result</text>
+<text x="850" y="849" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="600" fill="#64748B" text-anchor="end">CodeChanakya · Core Python</text>
+</g>
+<rect x="0.5" y="0.5" width="879" height="872" rx="18" fill="none" stroke="#CBD5E1"/>
+</svg>
