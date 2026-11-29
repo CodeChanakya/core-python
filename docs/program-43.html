@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Typed and Linted Project | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 06 · Quality · Program 43 of 51</p>
+    <h1>Typed and Linted Project</h1>
+    <div class="tags">
+      <span class="tag">Intermediate</span>
+      <span class="chip" style="background:#fff">mypy</span>
+      <span class="chip" style="background:#fff">ruff</span>
+      <span class="chip" style="background:#fff">type hints</span>
+      <span class="chip" style="background:#fff">Phase 6 project</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>Tests only find the mistakes you thought to test for. Two kinds of tool find a different set without running the code at all. A <b>type checker</b> (<code class="mono">mypy</code>) reads your type hints and proves that you never pass text where a number is needed, or call <code class="mono">.upper()</code> on something that might be <code class="mono">None</code>. A <b>linter</b> (<code class="mono">ruff</code>) reads the code for unused imports, mutable default arguments, <code class="mono">== None</code> and hundreds of other known traps. Both run in a second, on every file, before anyone runs the program.</p>
+        <p>The Phase 6 project is a small, fully typed money <b>ledger</b> in <code class="mono">src/ledger/</code> that passes <code class="mono">mypy --strict</code> and <code class="mono">ruff check</code> with no findings, and a <b>quality gate</b> in <code class="mono">src/qualitygate/</code> that runs both tools from Python and reports each finding as a tool, a file, a line and a code. Two deliberately broken sample files show what each tool catches. The tests run the gate on the project itself, so a type or style mistake in this program fails its own test run.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-43.svg"><img src="flows/program-43.svg" alt="Flow of Program 43, Typed and Linted Project, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A proofreader goes through the manuscript with a red pen before it goes to print, flagging every mistake of a known kind, without ever reading the story aloud.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>mypy performs static analysis on annotations: it infers types of expressions, narrows unions after checks like is None, and reports an error code per rule. ruff is a fast linter and formatter written in Rust, with rule families selected in pyproject.toml. Both exit non-zero on findings, which is what makes them usable as a CI gate; their messages change between versions, their codes do not.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>Code and settings</b> (input): Source files with type hints, and the rules in pyproject.toml.</li><li><b>Run the type checker</b> (work): mypy --strict reads the hints and follows each value through the code.</li><li><b>Run the linter</b> (check): ruff checks style and known bug patterns in a fraction of a second.</li><li><b>Findings as data</b> (store): Each finding becomes a tool, a file, a line and a stable code.</li><li><b>A clean gate, or a list</b> (result): No findings means the code may merge. Otherwise, the exact lines to fix.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Loads transactions, prints a statement, then runs both tools on a good and a bad file.</span></span></li>
+          <li><span class="badge">2</span><span><b>pyproject.toml</b><span class="d">The settings for <code class="mono">mypy</code> and <code class="mono">ruff</code>. Short, and the most useful file to copy into your own projects.</span></span></li>
+          <li><span class="badge">3</span><span><b>src/ledger/types.py</b><span class="d"><code class="mono">NewType</code>, <code class="mono">Literal</code> and <code class="mono">TypedDict</code>: names that stop you mixing things up.</span></span></li>
+          <li><span class="badge">4</span><span><b>src/ledger/model.py</b><span class="d">A frozen dataclass and a <code class="mono">Ledger</code> that returns <code class="mono">Transaction | None</code> honestly.</span></span></li>
+          <li><span class="badge">5</span><span><b>src/ledger/parsing.py</b><span class="d">Turning text into typed values, with one error type for every bad line.</span></span></li>
+          <li><span class="badge">6</span><span><b>src/ledger/generic.py</b><span class="d">A generic function, a bounded type variable and a <code class="mono">Protocol</code>.</span></span></li>
+          <li><span class="badge">7</span><span><b>samples/bad_types.py</b><span class="d">Six type mistakes, one per line. Find them before <code class="mono">mypy</code> does.</span></span></li>
+          <li><span class="badge">8</span><span><b>src/qualitygate/checks.py</b><span class="d">Running <code class="mono">mypy</code> and <code class="mono">ruff</code> as programs and reading what they print.</span></span></li>
+          <li><span class="badge">9</span><span><b>tests/test_quality_gate.py</b><span class="d">The project checks itself.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>pyproject.toml</b></div>
+<pre class="code">[tool.mypy]
+python_version = <span class="n">&quot;3.12&quot;</span>
+strict = true                  <span class="c"># every function needs hints; no hidden Any; no unused ignores</span>
+warn_unreachable = true
+
+[tool.ruff]
+target-version = <span class="n">&quot;py312&quot;</span>
+line-length = <span class="n">120</span>
+src = [<span class="n">&quot;src&quot;</span>]
+
+[tool.ruff.lint]
+select = [
+    <span class="n">&quot;E&quot;</span>, <span class="n">&quot;W&quot;</span>,      <span class="c"># pycodestyle: layout and whitespace</span>
+    <span class="n">&quot;F&quot;</span>,           <span class="c"># pyflakes: unused imports and variables, undefined names</span>
+    <span class="n">&quot;I&quot;</span>,           <span class="c"># isort: import order</span>
+    <span class="n">&quot;B&quot;</span>,           <span class="c"># bugbear: likely bugs such as mutable default arguments</span>
+    <span class="n">&quot;UP&quot;</span>,          <span class="c"># pyupgrade: old syntax that has a newer form</span>
+    <span class="n">&quot;SIM&quot;</span>,         <span class="c"># simplify: needlessly long ways of writing something</span>
+]
+
+[tool.ruff.lint.isort]
+known-first-party = [<span class="n">&quot;ledger&quot;</span>, <span class="n">&quot;qualitygate&quot;</span>]</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/ledger/types.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Names that mean more than `str` and `int`.&quot;&quot;&quot;</span>
+<span class="k">from</span> typing <span class="k">import</span> Literal, NewType, TypedDict
+
+AccountName = NewType(<span class="n">&quot;AccountName&quot;</span>, <span class="t">str</span>)      <span class="c"># still a str at run time, but mypy will not let you pass any str</span>
+Cents = NewType(<span class="n">&quot;Cents&quot;</span>, <span class="t">int</span>)                  <span class="c"># money is whole cents, never a float</span>
+
+Style = Literal[<span class="n">&quot;plain&quot;</span>, <span class="n">&quot;accounting&quot;</span>]         <span class="c"># only these two exact strings are accepted</span>
+
+
+<span class="k">class</span> <span class="t">Row</span>(TypedDict):
+    <span class="n">&quot;&quot;&quot;One line of input before it is checked: a dict that has exactly these keys.&quot;&quot;&quot;</span>
+
+    day: <span class="t">str</span>
+    memo: <span class="t">str</span>
+    amount: <span class="t">str</span>
+    source: <span class="t">str</span>
+    target: <span class="t">str</span></pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/ledger/model.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;The data and the rules.&quot;&quot;&quot;</span>
+<span class="k">from</span> dataclasses <span class="k">import</span> dataclass
+<span class="k">from</span> datetime <span class="k">import</span> date
+
+<span class="k">from</span> .types <span class="k">import</span> AccountName, Cents
+
+
+@dataclass(frozen=<span class="k">True</span>, order=<span class="k">True</span>)
+<span class="k">class</span> <span class="t">Transaction</span>:
+    day: date
+    memo: <span class="t">str</span>
+    amount: Cents
+    source: AccountName
+    target: AccountName
+
+
+<span class="k">class</span> <span class="t">Ledger</span>:
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>) -&gt; <span class="k">None</span>:
+        <span class="k">self</span>._entries: <span class="t">list</span>[Transaction] = []
+
+    <span class="k">def</span> <span class="t">post</span>(<span class="k">self</span>, entry: Transaction) -&gt; <span class="k">None</span>:
+        <span class="k">if</span> entry.amount &lt;= <span class="n">0</span>:
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;amount must be positive&quot;</span>)
+        <span class="k">if</span> entry.source == entry.target:
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;source and target must differ&quot;</span>)
+        <span class="k">self</span>._entries.append(entry)
+
+    @property
+    <span class="k">def</span> <span class="t">entries</span>(<span class="k">self</span>) -&gt; <span class="t">tuple</span>[Transaction, ...]:
+        <span class="n">&quot;&quot;&quot;Oldest first. A tuple, so callers cannot change the ledger through it.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="t">tuple</span>(sorted(<span class="k">self</span>._entries))
+
+    <span class="k">def</span> <span class="t">balance</span>(<span class="k">self</span>, account: AccountName) -&gt; Cents:
+        total = <span class="n">0</span>
+        <span class="k">for</span> entry <span class="k">in</span> <span class="k">self</span>._entries:
+            <span class="k">if</span> entry.target == account:
+                total += entry.amount
+            <span class="k">if</span> entry.source == account:
+                total -= entry.amount
+        <span class="k">return</span> Cents(total)
+
+    <span class="k">def</span> <span class="t">balances</span>(<span class="k">self</span>) -&gt; <span class="t">dict</span>[AccountName, Cents]:
+        names = {entry.source <span class="k">for</span> entry <span class="k">in</span> <span class="k">self</span>._entries} | {entry.target <span class="k">for</span> entry <span class="k">in</span> <span class="k">self</span>._entries}
+        <span class="k">return</span> {name: <span class="k">self</span>.balance(name) <span class="k">for</span> name <span class="k">in</span> sorted(names)}
+
+    <span class="k">def</span> <span class="t">find</span>(<span class="k">self</span>, text: <span class="t">str</span>) -&gt; Transaction | <span class="k">None</span>:
+        <span class="n">&quot;&quot;&quot;The oldest transaction whose memo contains `text`, or None. The return type makes callers check.&quot;&quot;&quot;</span>
+        wanted = text.lower()
+        <span class="k">for</span> entry <span class="k">in</span> <span class="k">self</span>.entries:
+            <span class="k">if</span> wanted <span class="k">in</span> entry.memo.lower():
+                <span class="k">return</span> entry
+        <span class="k">return</span> <span class="k">None</span>
+
+    <span class="k">def</span> <span class="t">largest</span>(<span class="k">self</span>, count: <span class="t">int</span>) -&gt; <span class="t">list</span>[Transaction]:
+        ranked = sorted(<span class="k">self</span>._entries, key=<span class="k">lambda</span> entry: (-entry.amount, entry.day, entry.memo))
+        <span class="k">return</span> ranked[:max(count, <span class="n">0</span>)]</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/ledger/generic.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Functions that work for any type, and still keep the type.&quot;&quot;&quot;</span>
+<span class="k">from</span> collections.abc <span class="k">import</span> Callable, Hashable, Iterable, Sequence
+<span class="k">from</span> typing <span class="k">import</span> Protocol
+
+<span class="k">from</span> .types <span class="k">import</span> Cents
+
+
+<span class="k">def</span> <span class="t">first</span>[T](items: Sequence[T]) -&gt; T | <span class="k">None</span>:
+    <span class="n">&quot;&quot;&quot;The first item, or None. For a list of str the answer is `str | None`; for ints, `int | None`.&quot;&quot;&quot;</span>
+    <span class="k">return</span> items[<span class="n">0</span>] <span class="k">if</span> items <span class="k">else</span> <span class="k">None</span>
+
+
+<span class="k">def</span> <span class="t">group_by</span>[T, K: Hashable](items: Iterable[T], key: Callable[[T], K]) -&gt; <span class="t">dict</span>[K, <span class="t">list</span>[T]]:
+    <span class="n">&quot;&quot;&quot;Group items by a key. K must be usable as a dictionary key (Hashable).&quot;&quot;&quot;</span>
+    groups: <span class="t">dict</span>[K, <span class="t">list</span>[T]] = {}
+    <span class="k">for</span> item <span class="k">in</span> items:
+        groups.setdefault(key(item), []).append(item)
+    <span class="k">return</span> groups
+
+
+<span class="k">class</span> <span class="t">HasAmount</span>(Protocol):
+    <span class="n">&quot;&quot;&quot;Anything with a read-only `amount` in cents. It does not have to inherit from this class.&quot;&quot;&quot;</span>
+
+    @property
+    <span class="k">def</span> <span class="t">amount</span>(<span class="k">self</span>) -&gt; Cents: ...
+
+
+<span class="k">def</span> <span class="t">total_amount</span>(items: Iterable[HasAmount]) -&gt; Cents:
+    <span class="k">return</span> Cents(sum(item.amount <span class="k">for</span> item <span class="k">in</span> items))</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/qualitygate/checks.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Run the type checker and the linter as programs and turn their output into data.&quot;&quot;&quot;</span>
+<span class="k">import</span> json
+<span class="k">import</span> re
+<span class="k">import</span> subprocess
+<span class="k">import</span> sys
+<span class="k">import</span> tempfile
+<span class="k">from</span> collections.abc <span class="k">import</span> Sequence
+<span class="k">from</span> dataclasses <span class="k">import</span> dataclass
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+ROOT = Path(__file__).resolve().parents[<span class="n">2</span>]            <span class="c"># the folder that holds pyproject.toml</span>
+MYPY_LINE = re.compile(
+    <span class="n">r&quot;^(?P&lt;path&gt;.+?):(?P&lt;line&gt;\d+): (?P&lt;level&gt;error|warning): (?P&lt;message&gt;.*?)(?:  \[(?P&lt;code&gt;[a-z-]+)\])?$&quot;</span>
+)
+
+
+<span class="k">class</span> <span class="t">ToolMissing</span>(<span class="t">RuntimeError</span>):
+    <span class="n">&quot;&quot;&quot;mypy or ruff is not installed.&quot;&quot;&quot;</span>
+
+
+@dataclass(frozen=<span class="k">True</span>, order=<span class="k">True</span>)
+<span class="k">class</span> <span class="t">Finding</span>:
+    tool: <span class="t">str</span>
+    path: <span class="t">str</span>
+    line: <span class="t">int</span>
+    code: <span class="t">str</span>
+    message: <span class="t">str</span>
+
+
+<span class="k">def</span> <span class="t">_run</span>(command: <span class="t">list</span>[<span class="t">str</span>], tool: <span class="t">str</span>) -&gt; subprocess.CompletedProcess[<span class="t">str</span>]:
+    result = subprocess.run(command, cwd=ROOT, capture_output=<span class="k">True</span>, text=<span class="k">True</span>, encoding=<span class="n">&quot;utf-8&quot;</span>, check=<span class="k">False</span>)
+    <span class="k">if</span> <span class="n">&quot;No module named&quot;</span> <span class="k">in</span> result.stderr + result.stdout:
+        <span class="k">raise</span> ToolMissing(f&quot;{tool} is not installed: python -m pip install -r requirements-dev.txt&quot;)
+    <span class="k">return</span> result
+
+
+<span class="k">def</span> <span class="t">run_mypy</span>(paths: Sequence[<span class="t">str</span>]) -&gt; <span class="t">list</span>[Finding]:
+    <span class="n">&quot;&quot;&quot;Check files or folders (relative to the project root) with the settings in pyproject.toml.&quot;&quot;&quot;</span>
+    <span class="k">with</span> tempfile.TemporaryDirectory() <span class="k">as</span> cache:
+        command = [sys.executable, <span class="n">&quot;-m&quot;</span>, <span class="n">&quot;mypy&quot;</span>, <span class="n">&quot;--config-file&quot;</span>, <span class="n">&quot;pyproject.toml&quot;</span>, <span class="n">&quot;--show-error-codes&quot;</span>,
+                   <span class="n">&quot;--no-error-summary&quot;</span>, <span class="n">&quot;--no-pretty&quot;</span>, <span class="n">&quot;--no-color-output&quot;</span>, <span class="n">&quot;--cache-dir&quot;</span>, cache, *paths]
+        result = _run(command, <span class="n">&quot;mypy&quot;</span>)
+    <span class="k">if</span> result.returncode <span class="k">not</span> <span class="k">in</span> (<span class="n">0</span>, <span class="n">1</span>):
+        <span class="k">raise</span> <span class="t">RuntimeError</span>(f&quot;mypy failed to run:\n{result.stdout}{result.stderr}&quot;)
+    found = []
+    <span class="k">for</span> text <span class="k">in</span> result.stdout.splitlines():
+        match = MYPY_LINE.match(text)
+        <span class="k">if</span> match:
+            path = match[<span class="n">&quot;path&quot;</span>].replace(<span class="n">&quot;\\&quot;</span>, <span class="n">&quot;/&quot;</span>)
+            found.append(Finding(<span class="n">&quot;mypy&quot;</span>, path, <span class="t">int</span>(match[<span class="n">&quot;line&quot;</span>]), match[<span class="n">&quot;code&quot;</span>] <span class="k">or</span> <span class="n">&quot;?&quot;</span>, match[<span class="n">&quot;message&quot;</span>]))
+    <span class="k">return</span> sorted(found)
+
+
+<span class="k">def</span> <span class="t">run_ruff</span>(paths: Sequence[<span class="t">str</span>]) -&gt; <span class="t">list</span>[Finding]:
+    command = [sys.executable, <span class="n">&quot;-m&quot;</span>, <span class="n">&quot;ruff&quot;</span>, <span class="n">&quot;check&quot;</span>, <span class="n">&quot;--config&quot;</span>, <span class="n">&quot;pyproject.toml&quot;</span>, <span class="n">&quot;--output-format&quot;</span>, <span class="n">&quot;json&quot;</span>,
+               <span class="n">&quot;--no-cache&quot;</span>, *paths]
+    result = _run(command, <span class="n">&quot;ruff&quot;</span>)
+    <span class="k">if</span> result.returncode <span class="k">not</span> <span class="k">in</span> (<span class="n">0</span>, <span class="n">1</span>):
+        <span class="k">raise</span> <span class="t">RuntimeError</span>(f&quot;ruff failed to run:\n{result.stdout}{result.stderr}&quot;)
+    found = []
+    <span class="k">for</span> item <span class="k">in</span> json.loads(result.stdout <span class="k">or</span> <span class="n">&quot;[]&quot;</span>):
+        path = Path(item[<span class="n">&quot;filename&quot;</span>]).resolve().relative_to(ROOT.resolve()).as_posix()
+        found.append(Finding(<span class="n">&quot;ruff&quot;</span>, path, <span class="t">int</span>(item[<span class="n">&quot;location&quot;</span>][<span class="n">&quot;row&quot;</span>]), item.get(<span class="n">&quot;code&quot;</span>) <span class="k">or</span> <span class="n">&quot;?&quot;</span>, <span class="t">str</span>(item[<span class="n">&quot;message&quot;</span>])))
+    <span class="k">return</span> sorted(found)
+
+
+<span class="k">def</span> <span class="t">summary</span>(findings: Sequence[Finding]) -&gt; <span class="t">list</span>[<span class="t">str</span>]:
+    <span class="n">&quot;&quot;&quot;One short line per finding: &#x27;file:line code&#x27;. The words differ between tool versions, the codes do not.&quot;&quot;&quot;</span>
+    <span class="k">return</span> [f&quot;{finding.path}:{finding.line} {finding.code}&quot; <span class="k">for</span> finding <span class="k">in</span> findings]</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;The ledger in use, then the quality gate checking code.&quot;&quot;&quot;</span>
+<span class="k">from</span> ledger <span class="k">import</span> Ledger, format_cents, load, statement
+<span class="k">from</span> qualitygate.checks <span class="k">import</span> ROOT, run_mypy, run_ruff, summary
+
+DATA = ROOT / <span class="n">&quot;data&quot;</span> / <span class="n">&quot;transactions.csv&quot;</span>
+
+
+<span class="k">def</span> <span class="t">show</span>(title: <span class="t">str</span>, lines: <span class="t">list</span>[<span class="t">str</span>]) -&gt; <span class="k">None</span>:
+    print(title)
+    <span class="k">for</span> line <span class="k">in</span> lines <span class="k">or</span> [<span class="n">&quot;(no findings)&quot;</span>]:
+        print(<span class="n">&quot;   &quot;</span>, line)
+    print()
+
+
+<span class="k">def</span> <span class="t">main</span>() -&gt; <span class="k">None</span>:
+    print(<span class="n">&quot;1. Loading typed transactions&quot;</span>)
+    good, problems = load(DATA.read_text(encoding=<span class="n">&quot;utf-8&quot;</span>).splitlines())
+    print(f&quot;    loaded {len(good)}, refused {len(problems)}&quot;)
+    <span class="k">for</span> problem <span class="k">in</span> problems:
+        print(<span class="n">&quot;   &quot;</span>, problem)
+    ledger = Ledger()
+    <span class="k">for</span> entry <span class="k">in</span> good:
+        ledger.post(entry)
+    print()
+
+    print(<span class="n">&quot;2. The statement&quot;</span>)
+    <span class="k">for</span> line <span class="k">in</span> statement(ledger).splitlines():
+        print((<span class="n">&quot;    &quot;</span> + line).rstrip())
+    print()
+
+    print(<span class="n">&quot;3. Questions that may have no answer return None&quot;</span>)
+    found = ledger.find(<span class="n">&quot;bonus&quot;</span>)
+    print(<span class="n">&quot;    find(&#x27;bonus&#x27;)  :&quot;</span>, found)
+    found = ledger.find(<span class="n">&quot;rent&quot;</span>)
+    print(<span class="n">&quot;    find(&#x27;rent&#x27;)   :&quot;</span>, found.memo <span class="k">if</span> found <span class="k">else</span> <span class="k">None</span>, <span class="n">&quot;-&gt;&quot;</span>, format_cents(found.amount) <span class="k">if</span> found <span class="k">else</span> <span class="n">&quot;-&quot;</span>)
+    print()
+
+    show(<span class="n">&quot;4. mypy --strict on the ledger package&quot;</span>, summary(run_mypy([<span class="n">&quot;src/ledger&quot;</span>])))
+    show(<span class="n">&quot;5. mypy on samples/bad_types.py (path:line code)&quot;</span>, summary(run_mypy([<span class="n">&quot;samples/bad_types.py&quot;</span>])))
+    show(<span class="n">&quot;6. ruff on samples/bad_style.py&quot;</span>, summary(run_ruff([<span class="n">&quot;samples/bad_style.py&quot;</span>])))
+    show(<span class="n">&quot;7. ruff on the ledger package&quot;</span>, summary(run_ruff([<span class="n">&quot;src/ledger&quot;</span>])))
+
+    print(<span class="n">&quot;8. Type hints are not checked when the program runs&quot;</span>)
+    <span class="k">from</span> ledger <span class="k">import</span> parse_amount
+    <span class="k">try</span>:
+        print(<span class="n">&quot;    parse_amount(12) -&gt;&quot;</span>, parse_amount(<span class="n">12</span>))             <span class="c"># type: ignore[arg-type]</span>
+    <span class="k">except</span> <span class="t">AttributeError</span> <span class="k">as</span> error:
+        print(<span class="n">&quot;    parse_amount(12) fails only because of what the function does with it:&quot;</span>, <span class="t">type</span>(error).__name__)
+    print(<span class="n">&quot;    mypy would have refused that line before the program ever started&quot;</span>)
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+1. Loading typed transactions
+    loaded 7, refused 3
+    line 8: expected 5 fields, found 1
+    line 9: &#x27;2026-13-01&#x27; is not a date like 2026-06-15
+    line 10: &#x27;ten&#x27; is not an amount
+
+2. The statement
+    2026-06-01  Salary        $2,500.00  employer -&gt; bank
+    2026-06-02  Rent            $900.00  bank -&gt; landlord
+    2026-06-03  Groceries        $84.35  bank -&gt; shop
+    2026-06-05  Coffee beans     $12.50  bank -&gt; shop
+    2026-06-09  Groceries        $61.20  bank -&gt; shop
+    2026-06-10  Book             $19.00  bank -&gt; shop
+    2026-06-15  Refund           $25.00  shop -&gt; bank
+
+    bank         $1,447.95
+    employer   ($2,500.00)
+    landlord       $900.00
+    shop           $152.05
+
+3. Questions that may have no answer return None
+    find(&#x27;bonus&#x27;)  : None
+    find(&#x27;rent&#x27;)   : Rent -&gt; $900.00
+
+4. mypy --strict on the ledger package
+    (no findings)
+
+5. mypy on samples/bad_types.py (path:line code)
+    samples/bad_types.py:10 return-value
+    samples/bad_types.py:19 union-attr
+    samples/bad_types.py:23 arg-type
+    samples/bad_types.py:24 assignment
+    samples/bad_types.py:25 attr-defined
+    samples/bad_types.py:26 call-arg
+
+6. ruff on samples/bad_style.py
+    samples/bad_style.py:1 F401
+    samples/bad_style.py:2 F401
+    samples/bad_style.py:3 F403
+    samples/bad_style.py:6 B006
+    samples/bad_style.py:8 F841
+    samples/bad_style.py:9 E711
+
+7. ruff on the ledger package
+    (no findings)
+
+8. Type hints are not checked when the program runs
+    parse_amount(12) fails only because of what the function does with it: AttributeError
+    mypy would have refused that line before the program ever started
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 63 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Run <code class="mono">python3 -m mypy --strict src/ledger</code> and <code class="mono">python3 -m ruff check src</code>. Then change one <code class="mono">-&gt; Cents</code> in <code class="mono">model.py</code> to <code class="mono">-&gt; str</code> and run mypy again. Read the code in brackets.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">average(values)</code> and <code class="mono">percent_change(old, new)</code> with full hints. Both return <code class="mono">float | None</code>. Check them with <code class="mono">mypy --strict</code>.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write two generic functions with the 3.12 syntax: <code class="mono">chunks[T]</code> (split a list into pieces of a given size) and <code class="mono">unique[T]</code> (remove duplicates, keep the order).</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Add <code class="mono">&quot;T20&quot;</code> (no <code class="mono">print</code> in library code) to the <code class="mono">ruff</code> rules. Which files complain? Decide for each whether to fix it or ignore it, and write down why.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">parse_row(raw)</code> that checks a <code class="mono">dict[str, str]</code> and returns a <code class="mono">TypedDict</code> whose <code class="mono">kind</code> is <code class="mono">Literal[&quot;income&quot;, &quot;expense&quot;]</code>.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Make <code class="mono">tests/</code> pass <code class="mono">mypy --strict</code> too, and add it to <code class="mono">run_mypy</code> in the quality test. What do fixtures need? Then add one deliberate type error to a test and watch the gate fail.</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: a value that may be None, hints that are not enforced at run time, and a list used as a default argument. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">06-quality/43-typed-and-linted-project</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Install the tools first: python3 -m pip install -r requirements-dev.txt</span></div>
+      </div>
+      <a class="navcard" href="index.html#programs"><span class="k2">Next</span><span class="v">44 Background Report Generator (coming soon)</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

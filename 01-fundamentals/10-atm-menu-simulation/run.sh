@@ -2,7 +2,7 @@
 # Runs this program.
 #   ./run.sh              run it (type your own input)
 #   ./run.sh --check      run it and compare the output with expected-output.txt
-#   ./run.sh --test       run the unit tests
+#   ./run.sh --test       run the tests
 #   ./run.sh --solutions  run the tests of the solutions
 set -euo pipefail
 cd "$(dirname "$0")"

@@ -1,0 +1,28 @@
+1. The card works
+   result        : paid (attempts: 1, charge: ch_100)
+   gateway calls : 1 | waits: [] | saved orders: 1
+   e-mails       : ['Order o-1 confirmed']
+
+2. The card is declined (no retry)
+   result        : declined (attempts: 1, charge: None)
+   gateway calls : 1 | waits: [] | saved orders: 0
+   e-mails       : ['Payment declined']
+
+3. The service is down twice, then works
+   result        : paid (attempts: 3, charge: ch_101)
+   gateway calls : 3 | waits: [1, 2] | saved orders: 1
+   e-mails       : ['Order o-1 confirmed']
+
+4. The service stays down
+   result        : unavailable (attempts: 3, charge: None)
+   gateway calls : 3 | waits: [1, 2] | saved orders: 0
+   e-mails       : ['We could not take payment']
+
+5. Order o-1 placed once...
+   result        : paid (attempts: 1, charge: ch_102)
+   gateway calls : 1 | waits: [] | saved orders: 1
+   e-mails       : ['Order o-1 confirmed']
+
+   ...and placed again:
+   result        : duplicate, the gateway was not called again: True
+   paid at       : 2026-06-15T12:00:00+00:00

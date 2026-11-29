@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Automated Business Logic Tests | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 06 · Quality · Program 41 of 51</p>
+    <h1>Automated Business Logic Tests</h1>
+    <div class="tags">
+      <span class="tag">Intermediate</span>
+      <span class="chip" style="background:#fff">pytest</span>
+      <span class="chip" style="background:#fff">fixtures</span>
+      <span class="chip" style="background:#fff">parametrize</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>A shop has rules: ten or more of one item gets 10% off, a coupon needs a minimum spend and an expiry date, orders of 50.00 or more ship free, and tax depends on the region. Every rule is easy to get slightly wrong, and every change to one rule can quietly break another. Nobody wants to re-check forty cases by hand before each release.</p>
+        <p>This program is a small pricing and checkout engine in <code class="mono">src/pricing/</code>, and a <b>test suite</b> that checks every rule in about a second. The suite uses <code class="mono">pytest</code>, which most Python teams use instead of <code class="mono">unittest</code>: tests are plain functions, checks are plain <code class="mono">assert</code> statements, shared setup lives in <b>fixtures</b>, and one test can run against many inputs with <b>parametrize</b>. Phase 6 begins here, so this is the first program that needs something installed.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-41.svg"><img src="flows/program-41.svg" alt="Flow of Program 41, Automated Business Logic Tests, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A till with a checklist taped beside it: every rule has its own tick box, and you can tick all fifty boxes in a second after you change anything.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>pytest collects test_*.py files and test_* functions, rewrites assert statements so a failure shows both sides, builds fixtures by name from the test signature (conftest.py shares them), runs each parametrize case as its own test, and tears down fixtures in reverse order after yield. Decimal with ROUND_HALF_UP gives exact cents; passing today in keeps the code pure.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>A cart and a coupon</b> (input): Items, quantities, prices as text, a region and today&#x27;s date.</li><li><b>Apply the rules in order</b> (work): Bulk discount, then coupon, then tax on the goods, then shipping.</li><li><b>Refuse nonsense</b> (check): Floats, empty carts, expired coupons and unknown regions raise clear errors.</li><li><b>An invoice</b> (store): One frozen record with every amount, so nothing is worked out twice.</li><li><b>A receipt, and a green test run</b> (result): Text for the customer, and fixtures plus parametrize checking every rule.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">The engine in action: rounding, a cart, a coupon, free shipping and tax by region.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/pricing/money.py</b><span class="d">Why money is a <code class="mono">Decimal</code> rounded half-up, and why a <code class="mono">float</code> is refused.</span></span></li>
+          <li><span class="badge">3</span><span><b>src/pricing/cart.py</b><span class="d">A cart that merges lines and rejects bad quantities and prices.</span></span></li>
+          <li><span class="badge">4</span><span><b>src/pricing/discounts.py</b><span class="d">Bulk discount and coupons, with the date passed in.</span></span></li>
+          <li><span class="badge">5</span><span><b>src/pricing/checkout.py</b><span class="d">The order of the rules, ending in an <code class="mono">Invoice</code>.</span></span></li>
+          <li><span class="badge">6</span><span><b>tests/conftest.py</b><span class="d">Fixtures shared by every test file. Read this before the tests.</span></span></li>
+          <li><span class="badge">7</span><span><b>tests/test_checkout.py</b><span class="d">Parametrize, <code class="mono">raises</code>, <code class="mono">monkeypatch</code>, <code class="mono">xfail</code> and a <code class="mono">slow</code> mark.</span></span></li>
+          <li><span class="badge">8</span><span><b>pytest.ini</b><span class="d">Where the tests look for the code, and the marks they may use.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/pricing/money.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Money is a Decimal with two places, rounded half-up. Never a float.&quot;&quot;&quot;</span>
+<span class="k">from</span> decimal <span class="k">import</span> ROUND_HALF_UP, Decimal, InvalidOperation
+
+CENT = Decimal(<span class="n">&quot;0.01&quot;</span>)
+
+
+<span class="k">def</span> <span class="t">to_money</span>(value):
+    <span class="n">&quot;&quot;&quot;Turn a string, int or Decimal into a two-place Decimal. A float is refused on purpose.&quot;&quot;&quot;</span>
+    <span class="k">if</span> isinstance(value, <span class="t">float</span>):
+        <span class="k">raise</span> <span class="t">TypeError</span>(<span class="n">&quot;use a string or Decimal for money, not a float&quot;</span>)
+    <span class="k">try</span>:
+        <span class="k">return</span> Decimal(value).quantize(CENT, rounding=ROUND_HALF_UP)
+    <span class="k">except</span> (InvalidOperation, <span class="t">TypeError</span>, <span class="t">ValueError</span>):
+        <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;{value!r} is not an amount of money&quot;) <span class="k">from</span> <span class="k">None</span>
+
+
+<span class="k">def</span> <span class="t">fmt</span>(amount):
+    <span class="n">&quot;&quot;&quot;Decimal(&#x27;1234.5&#x27;) -&gt; &#x27;$1,234.50&#x27;&quot;&quot;&quot;</span>
+    <span class="k">return</span> f&quot;${amount:,.2f}&quot;</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/pricing/checkout.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Checkout puts the rules in a fixed order:
+   1. bulk discounts   2. coupon   3. tax on the discounted goods (shipping is not taxed)   4. shipping
+&quot;&quot;&quot;</span>
+<span class="k">import</span> os
+<span class="k">from</span> dataclasses <span class="k">import</span> dataclass
+<span class="k">from</span> decimal <span class="k">import</span> Decimal
+
+<span class="k">from</span> .cart <span class="k">import</span> CartError
+<span class="k">from</span> .discounts <span class="k">import</span> bulk_discount, coupon_discount
+<span class="k">from</span> .money <span class="k">import</span> to_money
+
+TAX_RATES = {<span class="n">&quot;CA&quot;</span>: Decimal(<span class="n">&quot;0.0725&quot;</span>), <span class="n">&quot;NY&quot;</span>: Decimal(<span class="n">&quot;0.04&quot;</span>), <span class="n">&quot;TX&quot;</span>: Decimal(<span class="n">&quot;0.0625&quot;</span>), <span class="n">&quot;OR&quot;</span>: Decimal(<span class="n">&quot;0&quot;</span>)}
+FREE_SHIPPING_FROM = Decimal(<span class="n">&quot;50.00&quot;</span>)
+SHIPPING = Decimal(<span class="n">&quot;5.99&quot;</span>)
+
+
+@dataclass(frozen=<span class="k">True</span>)
+<span class="k">class</span> <span class="t">Invoice</span>:
+    region: <span class="t">str</span>
+    subtotal: Decimal
+    bulk: Decimal
+    coupon_code: <span class="t">str</span> | <span class="k">None</span>
+    coupon: Decimal
+    goods: Decimal
+    tax: Decimal
+    shipping: Decimal
+    total: Decimal
+
+
+<span class="k">def</span> <span class="t">default_region</span>():
+    <span class="n">&quot;&quot;&quot;The region from the SHOP_REGION environment variable, or CA.&quot;&quot;&quot;</span>
+    <span class="k">return</span> os.environ.get(<span class="n">&quot;SHOP_REGION&quot;</span>, <span class="n">&quot;CA&quot;</span>)
+
+
+<span class="k">def</span> <span class="t">shipping_cost</span>(goods):
+    <span class="k">return</span> Decimal(<span class="n">&quot;0.00&quot;</span>) <span class="k">if</span> goods &gt;= FREE_SHIPPING_FROM <span class="k">else</span> SHIPPING
+
+
+<span class="k">def</span> <span class="t">checkout</span>(cart, *, region, today, coupon=<span class="k">None</span>):
+    <span class="k">if</span> cart.is_empty:
+        <span class="k">raise</span> CartError(<span class="n">&quot;cannot check out an empty cart&quot;</span>)
+    <span class="k">if</span> region <span class="k">not</span> <span class="k">in</span> TAX_RATES:
+        <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;unknown region {region!r}&quot;)
+    subtotal = cart.subtotal
+    bulk = sum((bulk_discount(line) <span class="k">for</span> line <span class="k">in</span> cart.lines), Decimal(<span class="n">&quot;0.00&quot;</span>))
+    after_bulk = subtotal - bulk
+    coupon_off = coupon_discount(after_bulk, coupon, today) <span class="k">if</span> coupon <span class="k">else</span> Decimal(<span class="n">&quot;0.00&quot;</span>)
+    goods = after_bulk - coupon_off
+    tax = to_money(goods * TAX_RATES[region])
+    shipping = shipping_cost(goods)
+    <span class="k">return</span> Invoice(region, subtotal, bulk, coupon.code <span class="k">if</span> coupon <span class="k">else</span> <span class="k">None</span>, coupon_off,
+                   goods, tax, shipping, goods + tax + shipping)</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>tests/conftest.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Fixtures here are available to every test in this folder, with no import.&quot;&quot;&quot;</span>
+<span class="k">from</span> datetime <span class="k">import</span> date
+<span class="k">from</span> decimal <span class="k">import</span> Decimal
+
+<span class="k">import</span> pytest
+
+<span class="k">from</span> pricing.cart <span class="k">import</span> Cart
+<span class="k">from</span> pricing.discounts <span class="k">import</span> Coupon
+
+
+@pytest.fixture
+<span class="k">def</span> <span class="t">today</span>():
+    <span class="k">return</span> date(<span class="n">2026</span>, <span class="n">6</span>, <span class="n">15</span>)
+
+
+@pytest.fixture
+<span class="k">def</span> <span class="t">cart</span>():
+    <span class="n">&quot;&quot;&quot;A new, empty cart for every test, so tests never share state.&quot;&quot;&quot;</span>
+    <span class="k">return</span> Cart()
+
+
+@pytest.fixture
+<span class="k">def</span> <span class="t">small_cart</span>(cart):
+    <span class="n">&quot;&quot;&quot;4 pens and 2 notebooks: 6.00 + 12.50 = 18.50.&quot;&quot;&quot;</span>
+    cart.add(<span class="n">&quot;PEN&quot;</span>, <span class="n">&quot;Gel pen&quot;</span>, <span class="n">&quot;1.50&quot;</span>, <span class="n">4</span>)
+    cart.add(<span class="n">&quot;BOOK&quot;</span>, <span class="n">&quot;Notebook&quot;</span>, <span class="n">&quot;6.25&quot;</span>, <span class="n">2</span>)
+    <span class="k">return</span> cart
+
+
+@pytest.fixture
+<span class="k">def</span> <span class="t">big_cart</span>(cart):
+    <span class="n">&quot;&quot;&quot;A lamp and ten bulbs: 34.99 + 35.00 = 69.99, with a 3.50 bulk discount on the bulbs.&quot;&quot;&quot;</span>
+    cart.add(<span class="n">&quot;LAMP&quot;</span>, <span class="n">&quot;Desk lamp&quot;</span>, <span class="n">&quot;34.99&quot;</span>)
+    cart.add(<span class="n">&quot;BULB&quot;</span>, <span class="n">&quot;Light bulb&quot;</span>, <span class="n">&quot;3.50&quot;</span>, <span class="n">10</span>)
+    <span class="k">return</span> cart
+
+
+@pytest.fixture
+<span class="k">def</span> <span class="t">save10</span>():
+    <span class="k">return</span> Coupon(<span class="n">&quot;SAVE10&quot;</span>, percent=Decimal(<span class="n">&quot;10&quot;</span>), min_spend=Decimal(<span class="n">&quot;20.00&quot;</span>), expires=date(<span class="n">2026</span>, <span class="n">12</span>, <span class="n">31</span>))
+
+
+@pytest.fixture
+<span class="k">def</span> <span class="t">five_off</span>():
+    <span class="k">return</span> Coupon(<span class="n">&quot;FIVE&quot;</span>, amount=Decimal(<span class="n">&quot;5.00&quot;</span>))
+
+
+@pytest.fixture
+<span class="k">def</span> <span class="t">receipts</span>(tmp_path):
+    <span class="n">&quot;&quot;&quot;A folder for receipts. Code after `yield` runs when the test is over.&quot;&quot;&quot;</span>
+    folder = tmp_path / <span class="n">&quot;receipts&quot;</span>
+    <span class="k">yield</span> folder
+    <span class="k">assert</span> <span class="k">not</span> <span class="t">list</span>(tmp_path.glob(<span class="n">&quot;*.tmp&quot;</span>)), <span class="n">&quot;a test left a temporary file behind&quot;</span></pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>tests/test_checkout.py</b></div>
+<pre class="code"><span class="k">import</span> random
+<span class="k">from</span> datetime <span class="k">import</span> date
+<span class="k">from</span> decimal <span class="k">import</span> Decimal
+
+<span class="k">import</span> pytest
+
+<span class="k">from</span> pricing.cart <span class="k">import</span> Cart, CartError
+<span class="k">from</span> pricing.checkout <span class="k">import</span> TAX_RATES, checkout, default_region, shipping_cost
+<span class="k">from</span> pricing.discounts <span class="k">import</span> Coupon, CouponError
+
+
+<span class="k">def</span> <span class="t">test_a_small_order_pays_shipping</span>(small_cart, today):
+    invoice = checkout(small_cart, region=<span class="n">&quot;CA&quot;</span>, today=today)
+    <span class="k">assert</span> invoice.subtotal == Decimal(<span class="n">&quot;18.50&quot;</span>)
+    <span class="k">assert</span> invoice.bulk == Decimal(<span class="n">&quot;0.00&quot;</span>)
+    <span class="k">assert</span> invoice.tax == Decimal(<span class="n">&quot;1.34&quot;</span>)             <span class="c"># 18.50 x 7.25% = 1.341625</span>
+    <span class="k">assert</span> invoice.shipping == Decimal(<span class="n">&quot;5.99&quot;</span>)
+    <span class="k">assert</span> invoice.total == Decimal(<span class="n">&quot;25.83&quot;</span>)
+
+
+<span class="k">def</span> <span class="t">test_a_big_order_with_bulk_discount</span>(big_cart, today):
+    invoice = checkout(big_cart, region=<span class="n">&quot;CA&quot;</span>, today=today)
+    <span class="k">assert</span> (invoice.subtotal, invoice.bulk, invoice.goods) == (Decimal(<span class="n">&quot;69.99&quot;</span>), Decimal(<span class="n">&quot;3.50&quot;</span>), Decimal(<span class="n">&quot;66.49&quot;</span>))
+    <span class="k">assert</span> (invoice.tax, invoice.shipping, invoice.total) == (Decimal(<span class="n">&quot;4.82&quot;</span>), Decimal(<span class="n">&quot;0.00&quot;</span>), Decimal(<span class="n">&quot;71.31&quot;</span>))
+
+
+<span class="k">def</span> <span class="t">test_a_percent_coupon_comes_after_the_bulk_discount</span>(big_cart, today, save10):
+    invoice = checkout(big_cart, region=<span class="n">&quot;CA&quot;</span>, today=today, coupon=save10)
+    <span class="k">assert</span> invoice.coupon == Decimal(<span class="n">&quot;6.65&quot;</span>)          <span class="c"># 10% of 66.49, not of 69.99</span>
+    <span class="k">assert</span> invoice.coupon_code == <span class="n">&quot;SAVE10&quot;</span>
+    <span class="k">assert</span> (invoice.goods, invoice.tax, invoice.total) == (Decimal(<span class="n">&quot;59.84&quot;</span>), Decimal(<span class="n">&quot;4.34&quot;</span>), Decimal(<span class="n">&quot;64.18&quot;</span>))
+
+
+<span class="k">def</span> <span class="t">test_an_amount_coupon</span>(big_cart, today, five_off):
+    <span class="k">assert</span> checkout(big_cart, region=<span class="n">&quot;CA&quot;</span>, today=today, coupon=five_off).total == Decimal(<span class="n">&quot;65.95&quot;</span>)
+
+
+<span class="k">def</span> <span class="t">test_a_coupon_can_drop_the_order_below_free_shipping</span>(today):
+    cart = Cart()
+    cart.add(<span class="n">&quot;X&quot;</span>, <span class="n">&quot;x&quot;</span>, <span class="n">&quot;52.00&quot;</span>)
+    invoice = checkout(cart, region=<span class="n">&quot;OR&quot;</span>, today=today, coupon=Coupon(<span class="n">&quot;T&quot;</span>, amount=Decimal(<span class="n">&quot;5.00&quot;</span>)))
+    <span class="k">assert</span> (invoice.goods, invoice.shipping, invoice.total) == (Decimal(<span class="n">&quot;47.00&quot;</span>), Decimal(<span class="n">&quot;5.99&quot;</span>), Decimal(<span class="n">&quot;52.99&quot;</span>))
+
+
+@pytest.mark.parametrize(<span class="n">&quot;region, tax, total&quot;</span>, [
+    (<span class="n">&quot;CA&quot;</span>, <span class="n">&quot;7.25&quot;</span>, <span class="n">&quot;107.25&quot;</span>), (<span class="n">&quot;NY&quot;</span>, <span class="n">&quot;4.00&quot;</span>, <span class="n">&quot;104.00&quot;</span>), (<span class="n">&quot;TX&quot;</span>, <span class="n">&quot;6.25&quot;</span>, <span class="n">&quot;106.25&quot;</span>), (<span class="n">&quot;OR&quot;</span>, <span class="n">&quot;0.00&quot;</span>, <span class="n">&quot;100.00&quot;</span>),
+])
+<span class="k">def</span> <span class="t">test_tax_by_region</span>(today, region, tax, total):
+    cart = Cart()
+    cart.add(<span class="n">&quot;DESK&quot;</span>, <span class="n">&quot;Small desk&quot;</span>, <span class="n">&quot;100.00&quot;</span>)
+    invoice = checkout(cart, region=region, today=today)
+    <span class="k">assert</span> (invoice.tax, invoice.total) == (Decimal(tax), Decimal(total))
+
+
+<span class="k">def</span> <span class="t">test_tax_is_rounded_once_on_the_whole_order_not_per_line</span>(today):
+    cart = Cart()
+    <span class="k">for</span> sku <span class="k">in</span> (<span class="n">&quot;A&quot;</span>, <span class="n">&quot;B&quot;</span>, <span class="n">&quot;C&quot;</span>):
+        cart.add(sku, sku, <span class="n">&quot;0.07&quot;</span>)
+    <span class="k">assert</span> checkout(cart, region=<span class="n">&quot;CA&quot;</span>, today=today).tax == Decimal(<span class="n">&quot;0.02&quot;</span>)        <span class="c"># 0.21 x 7.25% = 0.0152</span>
+
+
+@pytest.mark.parametrize(<span class="n">&quot;goods, shipping&quot;</span>, [
+    (<span class="n">&quot;0.00&quot;</span>, <span class="n">&quot;5.99&quot;</span>), (<span class="n">&quot;49.99&quot;</span>, <span class="n">&quot;5.99&quot;</span>), (<span class="n">&quot;50.00&quot;</span>, <span class="n">&quot;0.00&quot;</span>), (<span class="n">&quot;50.01&quot;</span>, <span class="n">&quot;0.00&quot;</span>), (<span class="n">&quot;500&quot;</span>, <span class="n">&quot;0.00&quot;</span>),
+])
+<span class="k">def</span> <span class="t">test_shipping_threshold</span>(goods, shipping):
+    <span class="k">assert</span> shipping_cost(Decimal(goods)) == Decimal(shipping)
+
+
+<span class="k">def</span> <span class="t">test_shipping_is_not_taxed</span>(today):
+    cart = Cart()
+    cart.add(<span class="n">&quot;X&quot;</span>, <span class="n">&quot;x&quot;</span>, <span class="n">&quot;10.00&quot;</span>)
+    invoice = checkout(cart, region=<span class="n">&quot;NY&quot;</span>, today=today)
+    <span class="k">assert</span> invoice.tax == Decimal(<span class="n">&quot;0.40&quot;</span>)
+    <span class="k">assert</span> invoice.total == Decimal(<span class="n">&quot;16.39&quot;</span>)
+
+
+<span class="k">def</span> <span class="t">test_an_empty_cart_cannot_be_checked_out</span>(cart, today):
+    <span class="k">with</span> pytest.raises(CartError, match=<span class="n">&quot;empty cart&quot;</span>):
+        checkout(cart, region=<span class="n">&quot;CA&quot;</span>, today=today)
+
+
+<span class="k">def</span> <span class="t">test_an_unknown_region</span>(small_cart, today):
+    <span class="k">with</span> pytest.raises(<span class="t">ValueError</span>, match=<span class="n">&quot;unknown region &#x27;ZZ&#x27;&quot;</span>):
+        checkout(small_cart, region=<span class="n">&quot;ZZ&quot;</span>, today=today)
+
+
+<span class="k">def</span> <span class="t">test_a_coupon_that_cannot_be_used_stops_the_checkout</span>(small_cart, today, save10):
+    <span class="k">with</span> pytest.raises(CouponError, match=<span class="n">&quot;needs a spend&quot;</span>):       <span class="c"># 18.50 is below its 20.00 minimum</span>
+        checkout(small_cart, region=<span class="n">&quot;CA&quot;</span>, today=today, coupon=save10)
+
+
+<span class="k">def</span> <span class="t">test_checking_out_does_not_change_the_cart</span>(big_cart, today):
+    before = (big_cart.subtotal, len(big_cart))
+    checkout(big_cart, region=<span class="n">&quot;CA&quot;</span>, today=today)
+    <span class="k">assert</span> (big_cart.subtotal, len(big_cart)) == before
+
+
+<span class="k">def</span> <span class="t">test_the_region_comes_from_the_environment</span>(monkeypatch):
+    monkeypatch.setenv(<span class="n">&quot;SHOP_REGION&quot;</span>, <span class="n">&quot;NY&quot;</span>)
+    <span class="k">assert</span> default_region() == <span class="n">&quot;NY&quot;</span>
+    monkeypatch.delenv(<span class="n">&quot;SHOP_REGION&quot;</span>)
+    <span class="k">assert</span> default_region() == <span class="n">&quot;CA&quot;</span>
+
+
+@pytest.mark.xfail(raises=<span class="t">TypeError</span>, strict=<span class="k">True</span>, reason=<span class="n">&quot;two coupons at once is not built yet&quot;</span>)
+<span class="k">def</span> <span class="t">test_two_coupons_at_once</span>(big_cart, today, save10, five_off):
+    checkout(big_cart, region=<span class="n">&quot;CA&quot;</span>, today=today, coupons=[save10, five_off])
+
+
+@pytest.mark.slow
+<span class="k">def</span> <span class="t">test_the_invoice_always_adds_up</span>():
+    <span class="n">&quot;&quot;&quot;500 random carts, always the same ones because the generator is seeded.&quot;&quot;&quot;</span>
+    rng = random.Random(<span class="n">2026</span>)
+    <span class="k">for</span> _ <span class="k">in</span> <span class="t">range</span>(<span class="n">500</span>):
+        cart = Cart()
+        <span class="k">for</span> number <span class="k">in</span> <span class="t">range</span>(rng.randint(<span class="n">1</span>, <span class="n">5</span>)):
+            cart.add(f&quot;S{number}&quot;, <span class="n">&quot;item&quot;</span>, Decimal(rng.randint(<span class="n">0</span>, <span class="n">9999</span>)) / <span class="n">100</span>, rng.randint(<span class="n">1</span>, <span class="n">15</span>))
+        coupon = rng.choice([<span class="k">None</span>,
+                             Coupon(<span class="n">&quot;P&quot;</span>, percent=Decimal(rng.randint(<span class="n">1</span>, <span class="n">100</span>))),
+                             Coupon(<span class="n">&quot;A&quot;</span>, amount=Decimal(rng.randint(<span class="n">1</span>, <span class="n">50</span>)))])
+        region = rng.choice(sorted(TAX_RATES))
+        invoice = checkout(cart, region=region, today=date(<span class="n">2026</span>, <span class="n">6</span>, <span class="n">15</span>), coupon=coupon)
+        <span class="k">assert</span> invoice.total == invoice.goods + invoice.tax + invoice.shipping
+        <span class="k">assert</span> invoice.goods == invoice.subtotal - invoice.bulk - invoice.coupon
+        <span class="k">assert</span> invoice.goods &gt;= <span class="n">0</span> <span class="k">and</span> invoice.tax &gt;= <span class="n">0</span> <span class="k">and</span> invoice.total &gt;= invoice.goods</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;The pricing engine in action. The tests are in tests/; run them with ./run.sh --test&quot;&quot;&quot;</span>
+<span class="k">from</span> datetime <span class="k">import</span> date
+<span class="k">from</span> decimal <span class="k">import</span> Decimal
+
+<span class="k">from</span> pricing.cart <span class="k">import</span> Cart, CartError
+<span class="k">from</span> pricing.checkout <span class="k">import</span> checkout, shipping_cost
+<span class="k">from</span> pricing.discounts <span class="k">import</span> Coupon, CouponError
+<span class="k">from</span> pricing.money <span class="k">import</span> fmt, to_money
+<span class="k">from</span> pricing.receipt <span class="k">import</span> render
+
+TODAY = date(<span class="n">2026</span>, <span class="n">6</span>, <span class="n">15</span>)
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    print(<span class="n">&quot;1. Money is a Decimal, rounded half-up&quot;</span>)
+    print(<span class="n">&quot;   to_money(&#x27;2.675&#x27;)  :&quot;</span>, to_money(<span class="n">&quot;2.675&quot;</span>), <span class="n">&quot;(a float gives 2.67 here)&quot;</span>)
+    print(<span class="n">&quot;   to_money(&#x27;10&#x27;)     :&quot;</span>, to_money(<span class="n">&quot;10&quot;</span>))
+    <span class="k">try</span>:
+        to_money(<span class="n">19.99</span>)
+    <span class="k">except</span> <span class="t">TypeError</span> <span class="k">as</span> error:
+        print(<span class="n">&quot;   to_money(19.99)    :&quot;</span>, error)
+    print()
+
+    cart = Cart()
+    cart.add(<span class="n">&quot;LAMP&quot;</span>, <span class="n">&quot;Desk lamp&quot;</span>, <span class="n">&quot;34.99&quot;</span>)
+    cart.add(<span class="n">&quot;BULB&quot;</span>, <span class="n">&quot;Light bulb&quot;</span>, <span class="n">&quot;3.50&quot;</span>, <span class="n">10</span>)
+    cart.add(<span class="n">&quot;PEN&quot;</span>, <span class="n">&quot;Gel pen&quot;</span>, <span class="n">&quot;1.50&quot;</span>, <span class="n">2</span>)
+    cart.add(<span class="n">&quot;PEN&quot;</span>, <span class="n">&quot;Gel pen&quot;</span>, <span class="n">&quot;1.50&quot;</span>, <span class="n">2</span>)
+    print(<span class="n">&quot;2. A cart merges the same item&quot;</span>)
+    <span class="k">for</span> line <span class="k">in</span> cart.lines:
+        print(f&quot;   {line.sku:&lt;5}{line.name:&lt;12}{line.quantity:&gt;3} x {line.unit_price:&gt;6} = {line.total:&gt;7}&quot;)
+    print(<span class="n">&quot;   units:&quot;</span>, len(cart), <span class="n">&quot;| subtotal:&quot;</span>, fmt(cart.subtotal))
+    print()
+
+    print(<span class="n">&quot;3. Checkout: bulk discount, no coupon, California&quot;</span>)
+    print(render(checkout(cart, region=<span class="n">&quot;CA&quot;</span>, today=TODAY)))
+    print()
+
+    save10 = Coupon(<span class="n">&quot;SAVE10&quot;</span>, percent=Decimal(<span class="n">&quot;10&quot;</span>), min_spend=Decimal(<span class="n">&quot;20.00&quot;</span>), expires=date(<span class="n">2026</span>, <span class="n">12</span>, <span class="n">31</span>))
+    print(<span class="n">&quot;4. The same cart with the SAVE10 coupon&quot;</span>)
+    print(render(checkout(cart, region=<span class="n">&quot;CA&quot;</span>, today=TODAY, coupon=save10)))
+    print()
+
+    print(<span class="n">&quot;5. Coupons that cannot be used&quot;</span>)
+    old = Coupon(<span class="n">&quot;OLD&quot;</span>, amount=Decimal(<span class="n">&quot;5.00&quot;</span>), expires=date(<span class="n">2026</span>, <span class="n">1</span>, <span class="n">31</span>))
+    big = Coupon(<span class="n">&quot;BIG&quot;</span>, percent=Decimal(<span class="n">&quot;20&quot;</span>), min_spend=Decimal(<span class="n">&quot;500.00&quot;</span>))
+    <span class="k">for</span> coupon <span class="k">in</span> (old, big):
+        <span class="k">try</span>:
+            checkout(cart, region=<span class="n">&quot;CA&quot;</span>, today=TODAY, coupon=coupon)
+        <span class="k">except</span> CouponError <span class="k">as</span> error:
+            print(<span class="n">&quot;   &quot;</span>, error)
+    print()
+
+    print(<span class="n">&quot;6. Free shipping starts at exactly 50.00&quot;</span>)
+    <span class="k">for</span> price <span class="k">in</span> (<span class="n">&quot;49.99&quot;</span>, <span class="n">&quot;50.00&quot;</span>):
+        print(f&quot;   goods {price} -&gt; shipping {shipping_cost(Decimal(price))}&quot;)
+    print()
+
+    print(<span class="n">&quot;7. The same 100.00 order in four regions&quot;</span>)
+    single = Cart()
+    single.add(<span class="n">&quot;DESK&quot;</span>, <span class="n">&quot;Small desk&quot;</span>, <span class="n">&quot;100.00&quot;</span>)
+    <span class="k">for</span> region <span class="k">in</span> (<span class="n">&quot;CA&quot;</span>, <span class="n">&quot;NY&quot;</span>, <span class="n">&quot;TX&quot;</span>, <span class="n">&quot;OR&quot;</span>):
+        invoice = checkout(single, region=region, today=TODAY)
+        print(f&quot;   {region}: tax {invoice.tax:&gt;5}  total {invoice.total:&gt;6}&quot;)
+    print()
+
+    print(<span class="n">&quot;8. Mistakes are refused with a clear message&quot;</span>)
+    <span class="k">for</span> label, action <span class="k">in</span> [(<span class="n">&quot;empty cart&quot;</span>, <span class="k">lambda</span>: checkout(Cart(), region=<span class="n">&quot;CA&quot;</span>, today=TODAY)),
+                          (<span class="n">&quot;quantity 0&quot;</span>, <span class="k">lambda</span>: Cart().add(<span class="n">&quot;X&quot;</span>, <span class="n">&quot;x&quot;</span>, <span class="n">&quot;1.00&quot;</span>, <span class="n">0</span>)),
+                          (<span class="n">&quot;unknown region&quot;</span>, <span class="k">lambda</span>: checkout(single, region=<span class="n">&quot;ZZ&quot;</span>, today=TODAY))]:
+        <span class="k">try</span>:
+            action()
+        <span class="k">except</span> (CartError, <span class="t">ValueError</span>) <span class="k">as</span> error:
+            print(f&quot;   {label:&lt;15}: {error}&quot;)
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+1. Money is a Decimal, rounded half-up
+   to_money(&#x27;2.675&#x27;)  : 2.68 (a float gives 2.67 here)
+   to_money(&#x27;10&#x27;)     : 10.00
+   to_money(19.99)    : use a string or Decimal for money, not a float
+
+2. A cart merges the same item
+   BULB Light bulb   10 x   3.50 =   35.00
+   LAMP Desk lamp     1 x  34.99 =   34.99
+   PEN  Gel pen       4 x   1.50 =    6.00
+   units: 15 | subtotal: $75.99
+
+3. Checkout: bulk discount, no coupon, California
+Subtotal                $75.99
+Bulk discount           $-3.50
+Tax (CA)                 $5.26
+Shipping                 $0.00
+TOTAL                   $77.75
+
+4. The same cart with the SAVE10 coupon
+Subtotal                $75.99
+Bulk discount           $-3.50
+Coupon SAVE10           $-7.25
+Tax (CA)                 $4.73
+Shipping                 $0.00
+TOTAL                   $69.97
+
+5. Coupons that cannot be used
+    coupon OLD expired on 2026-01-31
+    coupon BIG needs a spend of $500.00
+
+6. Free shipping starts at exactly 50.00
+   goods 49.99 -&gt; shipping 5.99
+   goods 50.00 -&gt; shipping 0.00
+
+7. The same 100.00 order in four regions
+   CA: tax  7.25  total 107.25
+   NY: tax  4.00  total 104.00
+   TX: tax  6.25  total 106.25
+   OR: tax  0.00  total 100.00
+
+8. Mistakes are refused with a clear message
+   empty cart     : cannot check out an empty cart
+   quantity 0     : quantity must be a whole number of at least 1
+   unknown region : unknown region &#x27;ZZ&#x27;
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 91 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Run <code class="mono">./run.sh --test</code>. Find the test names made by one <code class="mono">parametrize</code> (they end in <code class="mono">[...]</code>). Which test id has the text <code class="mono">half-up</code> in it?</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">loyalty_discount(subtotal, points)</code>: 0% under 100 points, 5% from 100, 10% from 500. Test every boundary with <code class="mono">parametrize</code>.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">latest_receipt(folder)</code> that returns the highest-numbered receipt file name. Test it with a fixture built on <code class="mono">tmp_path</code>.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Add a test that proves the 5.99 shipping charge is not taxed, using a region with a tax rate above zero. Then change <code class="mono">checkout.py</code> to tax shipping and watch it fail.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">split_evenly(total, people)</code>: split an amount into cents so the parts add up exactly. 10.00 between 3 gives 3.34, 3.33, 3.33.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Add a <code class="mono">--region</code> command-line option in <code class="mono">conftest.py</code> with <code class="mono">pytest_addoption</code>, and a fixture that returns it. Run the tax tests for one region with <code class="mono">pytest --region NY</code>.</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: money as a float, tests that share state, and a test with no assert. The last two need pytest installed. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">06-quality/41-automated-business-logic-tests</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Install the tools first: python3 -m pip install -r requirements-dev.txt</span></div>
+      </div>
+      <a class="navcard" href="program-42.html"><span class="k2">Next</span><span class="v">42 Payment Service with Test Doubles</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

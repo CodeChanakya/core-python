@@ -1,0 +1,44 @@
+1. Money is a Decimal, rounded half-up
+   to_money('2.675')  : 2.68 (a float gives 2.67 here)
+   to_money('10')     : 10.00
+   to_money(19.99)    : use a string or Decimal for money, not a float
+
+2. A cart merges the same item
+   BULB Light bulb   10 x   3.50 =   35.00
+   LAMP Desk lamp     1 x  34.99 =   34.99
+   PEN  Gel pen       4 x   1.50 =    6.00
+   units: 15 | subtotal: $75.99
+
+3. Checkout: bulk discount, no coupon, California
+Subtotal                $75.99
+Bulk discount           $-3.50
+Tax (CA)                 $5.26
+Shipping                 $0.00
+TOTAL                   $77.75
+
+4. The same cart with the SAVE10 coupon
+Subtotal                $75.99
+Bulk discount           $-3.50
+Coupon SAVE10           $-7.25
+Tax (CA)                 $4.73
+Shipping                 $0.00
+TOTAL                   $69.97
+
+5. Coupons that cannot be used
+    coupon OLD expired on 2026-01-31
+    coupon BIG needs a spend of $500.00
+
+6. Free shipping starts at exactly 50.00
+   goods 49.99 -> shipping 5.99
+   goods 50.00 -> shipping 0.00
+
+7. The same 100.00 order in four regions
+   CA: tax  7.25  total 107.25
+   NY: tax  4.00  total 104.00
+   TX: tax  6.25  total 106.25
+   OR: tax  0.00  total 100.00
+
+8. Mistakes are refused with a clear message
+   empty cart     : cannot check out an empty cart
+   quantity 0     : quantity must be a whole number of at least 1
+   unknown region : unknown region 'ZZ'

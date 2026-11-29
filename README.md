@@ -7,7 +7,7 @@
 
 <p align="center">
   <img alt="Python 3.12 or newer" src="https://img.shields.io/badge/Python-3.12%2B-B83A0E">
-  <img alt="Programs ready" src="https://img.shields.io/badge/programs%20ready-40%20of%2051-0F766E">
+  <img alt="Programs ready" src="https://img.shields.io/badge/programs%20ready-43%20of%2051-0F766E">
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-0E1726">
   <a href="https://github.com/codechanakya/core-python/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/codechanakya/core-python/actions/workflows/ci.yml/badge.svg"></a>
 </p>
@@ -24,7 +24,7 @@
 
 It follows a fixed path: smallest building block first, then the next idea that depends on it, until you can design, write and test a small system yourself.
 
-> **Status:** Phases 1 to 5 (Programs 1 to 40) are ready. The rest are planned and appear below as they are built. Every ready program lists the Python versions and platform it was run on. No program needs anything beyond Python itself, so there is nothing to install for the first 40.
+> **Status:** Phases 1 to 6 (Programs 1 to 43) are ready. The rest are planned and appear below as they are built. Every ready program lists the Python versions and platform it was run on. Programs 1 to 40 need nothing beyond Python itself. From Phase 6 on, the tests use `pytest`, and Program 43 uses `mypy` and `ruff`: install them once with `python3 -m pip install -r requirements-dev.txt`.
 
 ## Start here
 
@@ -129,6 +129,11 @@ Each ready program has a flow diagram in three layers: a story in everyday words
   </tr>
   <tr>
     <td align="center" valign="top"><a href="05-real-world-python/40-shippable-package"><img alt="Flow of Program 40, Shippable Package, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-40.svg" width="290"></a><br><b>40 · Shippable Package</b></td>
+    <td align="center" valign="top"><a href="06-quality/41-automated-business-logic-tests"><img alt="Flow of Program 41, Automated Business Logic Tests, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-41.svg" width="290"></a><br><b>41 · Automated Business Logic Tests</b></td>
+    <td align="center" valign="top"><a href="06-quality/42-payment-service-with-test-doubles"><img alt="Flow of Program 42, Payment Service with Test Doubles, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-42.svg" width="290"></a><br><b>42 · Payment Service with Test Doubles</b></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="06-quality/43-typed-and-linted-project"><img alt="Flow of Program 43, Typed and Linted Project, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-43.svg" width="290"></a><br><b>43 · Typed and Linted Project</b></td>
   </tr>
 </table>
 
@@ -222,9 +227,9 @@ Colour code: slate is input, teal is work, amber is a check, violet is stored da
 
 | No. | Program | Concepts | Status |
 |---|---|---|---|
-| 41 | Automated Business Logic Tests | pytest, Fixtures, parametrize | Planned |
-| 42 | Payment Service with Test Doubles | Mocking, Dependency injection | Planned |
-| 43 | Typed and Linted Project | mypy, ruff | Planned |
+| 41 | [Automated Business Logic Tests](06-quality/41-automated-business-logic-tests) | pytest, Fixtures, parametrize | Ready |
+| 42 | [Payment Service with Test Doubles](06-quality/42-payment-service-with-test-doubles) | Mocking, Dependency injection | Ready |
+| 43 | [Typed and Linted Project](06-quality/43-typed-and-linted-project) | mypy, ruff | Ready |
 
 </details>
 
@@ -261,7 +266,7 @@ Open one program and you know where everything is in all of them:
 ├── README.md             problem, flow picture, how to run
 ├── run.sh                one command, no setup  (--check, --test, --solutions)
 ├── src/                  the program, in reading order
-├── tests/                unit tests, written with unittest from the standard library
+├── tests/                tests: unittest in Phases 1 to 5, pytest from Phase 6
 ├── expected-output.txt   what a correct run prints
 ├── exercises/            six tasks with progressive hints, no solutions
 ├── broken/               three files with one deliberate bug each, and their real messages
