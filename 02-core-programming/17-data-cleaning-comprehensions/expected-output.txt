@@ -1,0 +1,21 @@
+Names: ['Asha Rao', 'Bilal', 'Chitra  Nair', 'Dev']
+Same result as the loop: True
+Initials: ['AR', 'B', 'CN', 'D']
+Lengths: {'Asha Rao': 8, 'Bilal': 5, 'Chitra  Nair': 12, 'Dev': 3}
+
+Ages: [34, 17, 21, 18, 9]
+Adults: [34, 21, 18]
+Labels: ['adult', 'minor', 'adult', 'adult', 'minor']
+Any minor? True
+Total age: 99
+
+Emails: ['asha@mail.com', 'bilal@mail.com', 'dev@mail.com']
+Raw count: 5 | clean count: 3
+
+Squares of 1 to 5: [1, 4, 9, 16, 25]
+Flatten: [1, 2, 3, 4, 5]
+Transpose: [[1, 4], [2, 5], [3, 6]]
+
+A generator is not a list: generator
+Its values, once: [1, 4, 9]
+Used up, so now: []

@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Number Pattern Printer | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 02 · Core Programming · Program 12 of 51</p>
+    <h1>Number Pattern Printer</h1>
+    <div class="tags">
+      <span class="tag">Beginner</span>
+      <span class="chip" style="background:#fff">for</span>
+      <span class="chip" style="background:#fff">while</span>
+      <span class="chip" style="background:#fff">break / continue</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>Computers are good at doing the same thing a thousand times without getting bored. Loops are how you ask for that. The Number Pattern Printer uses them to draw triangles and pyramids, print a multiplication table, play FizzBuzz, add up the digits of a number, follow a Collatz chain, and list the primes.</p>
+        <p>None of these is hard on its own. Together they cover the questions every loop raises: how many times will it run, what changes on each pass, and what makes it stop.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-12.svg"><img src="flows/program-12.svg" alt="Flow of Program 12, Number Pattern Printer, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A bell-ringer on a clock tower: do one action, check whether it is time to stop, and go round again until the check says so.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>for walks an iterable, while tests a condition. break and continue change the flow of the nearest loop only. The for-else clause runs when the loop finishes without break. Returning data rather than printing keeps the functions testable.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>A size or a starting number</b> (input): Rows for a shape, a limit for FizzBuzz, a start for a Collatz chain.</li><li><b>for: go through a known range</b> (work): range(1, rows + 1) gives each row number once, in order.</li><li><b>while: repeat until a condition fails</b> (check): digit_sum keeps dropping the last digit until nothing is left.</li><li><b>break, continue and else</b> (store): break leaves the loop, continue skips to the next pass, else runs when nothing broke out.</li><li><b>Lines of text and lists</b> (result): Functions return data and main.py prints it under headings.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Prints every pattern with a heading.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/patterns.py</b><span class="d">Eight functions. Start with <code class="mono">triangle</code>, then <code class="mono">digit_sum</code>.</span></span></li>
+          <li><span class="badge">3</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">4</span><span><b>tests/test_patterns.py</b><span class="d">Small inputs with answers you can check by hand.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/patterns.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Loops: patterns, tables and small number puzzles. Every function returns data; main.py prints it.&quot;&quot;&quot;</span>
+
+
+<span class="k">def</span> <span class="t">triangle</span>(rows):
+    <span class="n">&quot;&quot;&quot;A right triangle of stars. Row 1 has one star, row 2 has two, and so on.&quot;&quot;&quot;</span>
+    lines = []
+    <span class="k">for</span> row <span class="k">in</span> <span class="t">range</span>(<span class="n">1</span>, rows + <span class="n">1</span>):       <span class="c"># range(1, 4) gives 1, 2, 3: the end is not included</span>
+        lines.append(<span class="n">&quot;*&quot;</span> * row)
+    <span class="k">return</span> lines
+
+
+<span class="k">def</span> <span class="t">pyramid</span>(rows):
+    <span class="n">&quot;&quot;&quot;A centred pyramid. Each row has spaces on the left, then an odd number of stars.&quot;&quot;&quot;</span>
+    lines = []
+    <span class="k">for</span> row <span class="k">in</span> <span class="t">range</span>(<span class="n">1</span>, rows + <span class="n">1</span>):
+        spaces = <span class="n">&quot; &quot;</span> * (rows - row)
+        stars = <span class="n">&quot;*&quot;</span> * (<span class="n">2</span> * row - <span class="n">1</span>)
+        lines.append(spaces + stars)
+    <span class="k">return</span> lines
+
+
+<span class="k">def</span> <span class="t">number_staircase</span>(rows):
+    <span class="n">&quot;&quot;&quot;1 / 12 / 123 ... a nested loop builds each row one digit at a time.&quot;&quot;&quot;</span>
+    lines = []
+    <span class="k">for</span> row <span class="k">in</span> <span class="t">range</span>(<span class="n">1</span>, rows + <span class="n">1</span>):
+        text = <span class="n">&quot;&quot;</span>
+        <span class="k">for</span> digit <span class="k">in</span> <span class="t">range</span>(<span class="n">1</span>, row + <span class="n">1</span>):
+            text += <span class="t">str</span>(digit)
+        lines.append(text)
+    <span class="k">return</span> lines
+
+
+<span class="k">def</span> <span class="t">multiplication_table</span>(number, up_to=<span class="n">10</span>):
+    <span class="n">&quot;&quot;&quot;Lines such as &#x27;7 x 3 = 21&#x27;.&quot;&quot;&quot;</span>
+    <span class="k">return</span> [f&quot;{number} x {k} = {number * k}&quot; <span class="k">for</span> k <span class="k">in</span> <span class="t">range</span>(<span class="n">1</span>, up_to + <span class="n">1</span>)]
+
+
+<span class="k">def</span> <span class="t">fizzbuzz</span>(limit):
+    <span class="n">&quot;&quot;&quot;Words for 1..limit: multiples of 3 say Fizz, of 5 say Buzz, of both say FizzBuzz.&quot;&quot;&quot;</span>
+    words = []
+    <span class="k">for</span> n <span class="k">in</span> <span class="t">range</span>(<span class="n">1</span>, limit + <span class="n">1</span>):
+        <span class="k">if</span> n % <span class="n">15</span> == <span class="n">0</span>:
+            words.append(<span class="n">&quot;FizzBuzz&quot;</span>)
+        <span class="k">elif</span> n % <span class="n">3</span> == <span class="n">0</span>:
+            words.append(<span class="n">&quot;Fizz&quot;</span>)
+        <span class="k">elif</span> n % <span class="n">5</span> == <span class="n">0</span>:
+            words.append(<span class="n">&quot;Buzz&quot;</span>)
+        <span class="k">else</span>:
+            words.append(<span class="t">str</span>(n))
+    <span class="k">return</span> words
+
+
+<span class="k">def</span> <span class="t">digit_sum</span>(number):
+    <span class="n">&quot;&quot;&quot;Add the digits of a whole number with a while loop: 1234 -&gt; 10.&quot;&quot;&quot;</span>
+    number = abs(number)
+    total = <span class="n">0</span>
+    <span class="k">while</span> number &gt; <span class="n">0</span>:                    <span class="c"># runs until nothing is left</span>
+        total += number % <span class="n">10</span>             <span class="c"># the last digit</span>
+        number //= <span class="n">10</span>                    <span class="c"># drop the last digit</span>
+    <span class="k">return</span> total
+
+
+<span class="k">def</span> <span class="t">collatz_steps</span>(start):
+    <span class="n">&quot;&quot;&quot;The Collatz chain: halve when even, otherwise 3n + 1, until 1. Returns the whole chain.&quot;&quot;&quot;</span>
+    <span class="k">if</span> start &lt; <span class="n">1</span>:
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;start must be 1 or more&quot;</span>)
+    chain = [start]
+    <span class="k">while</span> chain[-<span class="n">1</span>] != <span class="n">1</span>:
+        n = chain[-<span class="n">1</span>]
+        chain.append(n // <span class="n">2</span> <span class="k">if</span> n % <span class="n">2</span> == <span class="n">0</span> <span class="k">else</span> <span class="n">3</span> * n + <span class="n">1</span>)
+    <span class="k">return</span> chain
+
+
+<span class="k">def</span> <span class="t">first_multiple_above</span>(step, floor):
+    <span class="n">&quot;&quot;&quot;The first multiple of `step` that is greater than `floor`. Uses break to stop early.&quot;&quot;&quot;</span>
+    n = step
+    <span class="k">while</span> <span class="k">True</span>:                          <span class="c"># an endless loop that break ends from the inside</span>
+        <span class="k">if</span> n &gt; floor:
+            <span class="k">break</span>
+        n += step
+    <span class="k">return</span> n
+
+
+<span class="k">def</span> <span class="t">odd_numbers</span>(limit):
+    <span class="n">&quot;&quot;&quot;1..limit without the even ones, using continue to skip them.&quot;&quot;&quot;</span>
+    found = []
+    <span class="k">for</span> n <span class="k">in</span> <span class="t">range</span>(<span class="n">1</span>, limit + <span class="n">1</span>):
+        <span class="k">if</span> n % <span class="n">2</span> == <span class="n">0</span>:
+            <span class="k">continue</span>                     <span class="c"># go straight to the next n</span>
+        found.append(n)
+    <span class="k">return</span> found
+
+
+<span class="k">def</span> <span class="t">primes_up_to</span>(limit):
+    <span class="n">&quot;&quot;&quot;All primes up to limit. The for-else runs `else` only when the loop was not broken.&quot;&quot;&quot;</span>
+    primes = []
+    <span class="k">for</span> candidate <span class="k">in</span> <span class="t">range</span>(<span class="n">2</span>, limit + <span class="n">1</span>):
+        <span class="k">for</span> divisor <span class="k">in</span> <span class="t">range</span>(<span class="n">2</span>, candidate):
+            <span class="k">if</span> candidate % divisor == <span class="n">0</span>:
+                <span class="k">break</span>                    <span class="c"># found a divisor: not a prime</span>
+        <span class="k">else</span>:
+            primes.append(candidate)     <span class="c"># no break happened: a prime</span>
+    <span class="k">return</span> primes</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Prints every pattern, each under a heading.&quot;&quot;&quot;</span>
+<span class="k">import</span> patterns
+
+
+<span class="k">def</span> <span class="t">show</span>(title, lines):
+    print(f&quot;--- {title}&quot;)
+    <span class="k">for</span> line <span class="k">in</span> lines:
+        print(line)
+    print()
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    show(<span class="n">&quot;Triangle, 4 rows&quot;</span>, patterns.triangle(<span class="n">4</span>))
+    show(<span class="n">&quot;Pyramid, 4 rows&quot;</span>, patterns.pyramid(<span class="n">4</span>))
+    show(<span class="n">&quot;Number staircase, 5 rows&quot;</span>, patterns.number_staircase(<span class="n">5</span>))
+    show(<span class="n">&quot;Table of 7, first five lines&quot;</span>, patterns.multiplication_table(<span class="n">7</span>, <span class="n">5</span>))
+    show(<span class="n">&quot;FizzBuzz to 15&quot;</span>, [<span class="n">&quot; &quot;</span>.join(patterns.fizzbuzz(<span class="n">15</span>))])
+    show(<span class="n">&quot;Digit sums&quot;</span>, [f&quot;{n} -&gt; {patterns.digit_sum(n)}&quot; <span class="k">for</span> n <span class="k">in</span> (<span class="n">7</span>, <span class="n">1234</span>, <span class="n">999</span>, <span class="n">0</span>)])
+    chain = patterns.collatz_steps(<span class="n">6</span>)
+    show(<span class="n">&quot;Collatz from 6&quot;</span>, [<span class="n">&quot; -&gt; &quot;</span>.join(map(<span class="t">str</span>, chain)), f&quot;{len(chain) - <span class="n">1</span>} steps&quot;])
+    show(<span class="n">&quot;First multiple of 7 above 50&quot;</span>, [<span class="t">str</span>(patterns.first_multiple_above(<span class="n">7</span>, <span class="n">50</span>))])
+    show(<span class="n">&quot;Odd numbers to 10&quot;</span>, [<span class="t">str</span>(patterns.odd_numbers(<span class="n">10</span>))])
+    show(<span class="n">&quot;Primes to 30&quot;</span>, [<span class="t">str</span>(patterns.primes_up_to(<span class="n">30</span>))])
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+--- Triangle, 4 rows
+*
+**
+***
+****
+
+--- Pyramid, 4 rows
+   *
+  ***
+ *****
+*******
+
+--- Number staircase, 5 rows
+1
+12
+123
+1234
+12345
+
+--- Table of 7, first five lines
+7 x 1 = 7
+7 x 2 = 14
+7 x 3 = 21
+7 x 4 = 28
+7 x 5 = 35
+
+--- FizzBuzz to 15
+1 2 Fizz 4 Buzz Fizz 7 8 Fizz Buzz 11 Fizz 13 14 FizzBuzz
+
+--- Digit sums
+7 -&gt; 7
+1234 -&gt; 10
+999 -&gt; 27
+0 -&gt; 0
+
+--- Collatz from 6
+6 -&gt; 3 -&gt; 10 -&gt; 5 -&gt; 16 -&gt; 8 -&gt; 4 -&gt; 2 -&gt; 1
+8 steps
+
+--- First multiple of 7 above 50
+56
+
+--- Odd numbers to 10
+[1, 3, 5, 7, 9]
+
+--- Primes to 30
+[2, 3, 5, 7, 11, 13, 17, 19, 23, 29]
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 20 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">reverse_triangle(rows)</code> so the widest row comes first.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Print the table of 12 up to 20 lines, and check the last line by hand.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">diamond(size)</code>: a pyramid followed by the same pyramid upside down.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Change <code class="mono">fizzbuzz</code> so the words come from a dictionary of {3: &quot;Fizz&quot;, 5: &quot;Buzz&quot;}.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">count_collatz_steps(start, limit)</code> that gives up with <code class="mono">ValueError</code> after <code class="mono">limit</code> steps.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Rewrite <code class="mono">primes_up_to</code> so each candidate is only tested against divisors up to its square root.</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: <code class="mono">range</code> stopping one short, a missing colon, and a loop body with no indent. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">02-core-programming/12-number-pattern-printer</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-13.html"><span class="k2">Next</span><span class="v">13 Student Marks Analyzer</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

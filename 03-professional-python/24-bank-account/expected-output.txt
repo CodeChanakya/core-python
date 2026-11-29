@@ -1,0 +1,31 @@
+print(account): Asha: 1000.00
+repr(account) : BankAccount('Bilal', 250, minimum=100)
+In a list     : [BankAccount('Asha', 1000, minimum=0), BankAccount('Chitra', 75.5, minimum=0)]
+Bank name     : CodeChanakya Bank | same for all: True
+Accounts opened: 3
+
+deposit 500   -> 1500
+withdraw 200  -> 1300
+bilal can withdraw at most 150 (minimum is 100 )
+Refused: cannot withdraw 200.00: only 150.00 available
+   needed 200 but available 150
+deposit(0) refused: the amount must be more than zero
+deposit(-5) refused: the amount must be more than zero
+deposit('100') refused: the amount must be more than zero
+
+After Asha pays Chitra 300: Asha: 1000.00 | Chitra: 375.50
+Chitra cannot send 5000. Bilal still has 250
+Interest at 5% on Asha: 50.0
+
+Asha's statement:
+   deposit      500.00     1500.00
+   withdraw     200.00     1300.00
+   withdraw     300.00     1000.00
+   deposit       50.00     1050.00
+   balance                 1050.00
+
+Reading is allowed, writing is not:
+   asha.balance = 1050.0
+   asha.balance = 1000000 -> AttributeError
+Equal accounts compare equal: True
+Different objects, though: False

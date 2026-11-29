@@ -1,0 +1,51 @@
+1. Reading requirements.txt
+   requests           ==      2.31.0
+   flask-sqlalchemy   >=      3.0
+   pytest             ~=      8.1.0
+   rich               (any)
+   problem: line 6: flask-sqlalchemy is listed twice
+   problem: line 7: cannot understand 'numpy>>1.0'
+   not pinned to an exact version: ['flask-sqlalchemy', 'pytest', 'rich']
+
+2. Versions are numbers, not text
+   '1.10' < '1.9' as text   : True (wrong)
+   (1, 10) < (1, 9) as tuple: False (right)
+   pytest~=8.1.0    with 8.1.7   -> True
+   pytest~=8.1.0    with 8.2.0   -> False
+   rich>=13         with 13.0    -> True
+
+3. Does the installed set match?
+   missing: ['rich']
+   wrong  : flask-sqlalchemy 2.5.1 does not meet >=3.0
+
+4. Scaffolding a project
+   created .gitignore
+   created README.md
+   created requirements.txt
+   created src/budget_app/__init__.py
+   created tests/test_smoke.py
+   requirements.txt now holds:
+      flask-sqlalchemy>=3.0
+      pytest~=8.1.0
+      requests==2.31.0
+      rich
+
+5. Creating a virtual environment
+   is it a virtual environment? True
+   is the project folder one?   False
+   pyvenv.cfg has the keys we expect: True
+   system packages visible? false
+   its Python exists: True
+   creating it again is refused
+
+6. Activating, written for each shell
+   bash       source .venv/bin/activate
+   fish       source .venv/bin/activate.fish
+   powershell .venv\Scripts\Activate.ps1
+   cmd        .venv\Scripts\activate.bat
+
+7. Are we inside one right now?
+   prefix /usr, base /usr             -> inside one? False
+   prefix /work/app/.venv, base /usr  -> inside one? True
+   (main.py does not print the answer for this very run: it depends on how you started it)
+After the with block the folder is gone: True

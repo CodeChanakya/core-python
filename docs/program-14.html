@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coordinate Planner | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 02 · Core Programming · Program 14 of 51</p>
+    <h1>Coordinate Planner</h1>
+    <div class="tags">
+      <span class="tag">Beginner</span>
+      <span class="chip" style="background:#fff">Tuples</span>
+      <span class="chip" style="background:#fff">Unpacking</span>
+      <span class="chip" style="background:#fff">namedtuple</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>A point on a map is two numbers that belong together: x and y. A list could hold them, but a list invites changes, and nobody wants a point that quietly moves. A tuple is a fixed group. Once made, it cannot be edited, which makes it safe to pass around and safe to use as a dictionary key.</p>
+        <p>The Coordinate Planner stores places as tuples, measures distances, finds the nearest stop, walks a route, and shows the tuple tricks you will see in real Python code every day: unpacking, swapping, returning several values and <code class="mono">namedtuple</code>.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-14.svg"><img src="flows/program-14.svg" alt="Flow of Program 14, Coordinate Planner, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A set of map pins: each pin has a fixed position that you can read, measure and compare, but never edit. To move a pin you make a new one.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>Tuples are immutable sequences, so they are hashable when their items are, and can be dictionary keys or set members. Returning several values is really returning one tuple. namedtuple adds field names without losing tuple behaviour.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>Points as tuples</b> (input): (3, 4) and four named Stop pins.</li><li><b>Unpack into names</b> (work): x, y = point splits the pair; first, *rest = items splits a longer one.</li><li><b>Measure and compare</b> (check): distance, manhattan and nearest use the unpacked numbers.</li><li><b>Never edit, always rebuild</b> (store): move returns a new tuple. The original stays as it was.</li><li><b>Distances, a route and a box</b> (result): Numbers and tuples printed in order.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Four stops and a route, with unpacking along the way.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/planner.py</b><span class="d">Read <code class="mono">distance</code>, <code class="mono">nearest</code> and <code class="mono">route_length</code> in that order.</span></span></li>
+          <li><span class="badge">3</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">4</span><span><b>tests/test_planner.py</b><span class="d">Includes a test that a tuple really cannot be changed.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/planner.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Points on a grid, held as tuples.&quot;&quot;&quot;</span>
+<span class="k">from</span> collections <span class="k">import</span> namedtuple
+<span class="k">from</span> math <span class="k">import</span> sqrt
+
+Stop = namedtuple(<span class="n">&quot;Stop&quot;</span>, [<span class="n">&quot;name&quot;</span>, <span class="n">&quot;x&quot;</span>, <span class="n">&quot;y&quot;</span>])     <span class="c"># a tuple whose items have names</span>
+
+ORIGIN = (<span class="n">0</span>, <span class="n">0</span>)
+
+
+<span class="k">def</span> <span class="t">distance</span>(a, b):
+    <span class="n">&quot;&quot;&quot;Straight-line distance between two (x, y) points.&quot;&quot;&quot;</span>
+    ax, ay = a                      <span class="c"># unpacking: the tuple is split into two names</span>
+    bx, by = b
+    <span class="k">return</span> sqrt((ax - bx) ** <span class="n">2</span> + (ay - by) ** <span class="n">2</span>)
+
+
+<span class="k">def</span> <span class="t">manhattan</span>(a, b):
+    <span class="n">&quot;&quot;&quot;Distance along the streets: across, then up.&quot;&quot;&quot;</span>
+    <span class="k">return</span> abs(a[<span class="n">0</span>] - b[<span class="n">0</span>]) + abs(a[<span class="n">1</span>] - b[<span class="n">1</span>])
+
+
+<span class="k">def</span> <span class="t">midpoint</span>(a, b):
+    <span class="n">&quot;&quot;&quot;The point halfway between two points, as a new tuple.&quot;&quot;&quot;</span>
+    <span class="k">return</span> ((a[<span class="n">0</span>] + b[<span class="n">0</span>]) / <span class="n">2</span>, (a[<span class="n">1</span>] + b[<span class="n">1</span>]) / <span class="n">2</span>)
+
+
+<span class="k">def</span> <span class="t">move</span>(point, dx, dy):
+    <span class="n">&quot;&quot;&quot;Tuples cannot change, so &#x27;moving&#x27; a point means making a new one.&quot;&quot;&quot;</span>
+    x, y = point
+    <span class="k">return</span> (x + dx, y + dy)
+
+
+<span class="k">def</span> <span class="t">swap_axes</span>(point):
+    <span class="n">&quot;&quot;&quot;(x, y) becomes (y, x).&quot;&quot;&quot;</span>
+    x, y = point
+    x, y = y, x                     <span class="c"># the right side is packed into a tuple first, then unpacked</span>
+    <span class="k">return</span> (x, y)
+
+
+<span class="k">def</span> <span class="t">min_max</span>(values):
+    <span class="n">&quot;&quot;&quot;Return the smallest and the largest value together. A function can return a tuple.&quot;&quot;&quot;</span>
+    <span class="k">return</span> min(values), max(values)
+
+
+<span class="k">def</span> <span class="t">bounding_box</span>(points):
+    <span class="n">&quot;&quot;&quot;The two corners of the smallest rectangle that holds every point.&quot;&quot;&quot;</span>
+    xs = [x <span class="k">for</span> x, _ <span class="k">in</span> points]
+    ys = [y <span class="k">for</span> _, y <span class="k">in</span> points]
+    low_x, high_x = min_max(xs)
+    low_y, high_y = min_max(ys)
+    <span class="k">return</span> (low_x, low_y), (high_x, high_y)
+
+
+<span class="k">def</span> <span class="t">nearest</span>(start, stops):
+    <span class="n">&quot;&quot;&quot;The stop closest to `start`. Returns the Stop, or raises if there are none.&quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="k">not</span> stops:
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;no stops to choose from&quot;</span>)
+    <span class="k">return</span> min(stops, key=<span class="k">lambda</span> stop: distance(start, (stop.x, stop.y)))
+
+
+<span class="k">def</span> <span class="t">route_length</span>(start, stops):
+    <span class="n">&quot;&quot;&quot;Length of the walk start -&gt; each stop in order.&quot;&quot;&quot;</span>
+    total = <span class="n">0.0</span>
+    here = start
+    <span class="k">for</span> stop <span class="k">in</span> stops:
+        there = (stop.x, stop.y)
+        total += distance(here, there)
+        here = there
+    <span class="k">return</span> total
+
+
+<span class="k">def</span> <span class="t">first_and_rest</span>(items):
+    <span class="n">&quot;&quot;&quot;Star unpacking: the first item, then a list of everything else.&quot;&quot;&quot;</span>
+    first, *rest = items
+    <span class="k">return</span> first, rest
+
+
+<span class="k">def</span> <span class="t">visit_counts</span>(points):
+    <span class="n">&quot;&quot;&quot;Count visits per point. A tuple can be a dictionary key; a list cannot.&quot;&quot;&quot;</span>
+    counts = {}
+    <span class="k">for</span> point <span class="k">in</span> points:
+        counts[point] = counts.get(point, <span class="n">0</span>) + <span class="n">1</span>
+    <span class="k">return</span> counts</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Four stops and a route.&quot;&quot;&quot;</span>
+<span class="k">import</span> planner
+<span class="k">from</span> planner <span class="k">import</span> ORIGIN, Stop
+
+STOPS = [
+    Stop(<span class="n">&quot;Library&quot;</span>, <span class="n">3</span>, <span class="n">4</span>),
+    Stop(<span class="n">&quot;Market&quot;</span>, <span class="n">6</span>, <span class="n">8</span>),
+    Stop(<span class="n">&quot;Station&quot;</span>, <span class="n">1</span>, <span class="n">1</span>),
+    Stop(<span class="n">&quot;Park&quot;</span>, <span class="n">10</span>, <span class="n">2</span>),
+]
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    point = (<span class="n">3</span>, <span class="n">4</span>)
+    x, y = point
+    print(<span class="n">&quot;Point:&quot;</span>, point, <span class="n">&quot;-&gt; x is&quot;</span>, x, <span class="n">&quot;and y is&quot;</span>, y)
+    print(<span class="n">&quot;Type:&quot;</span>, <span class="t">type</span>(point).__name__, <span class="n">&quot;| length:&quot;</span>, len(point))
+    print(<span class="n">&quot;Distance to the origin:&quot;</span>, planner.distance(ORIGIN, point))
+    print(<span class="n">&quot;Manhattan distance:&quot;</span>, planner.manhattan(ORIGIN, point))
+    print(<span class="n">&quot;Midpoint of the origin and (3, 4):&quot;</span>, planner.midpoint(ORIGIN, point))
+    print(<span class="n">&quot;Moved by (2, -1):&quot;</span>, planner.move(point, <span class="n">2</span>, -<span class="n">1</span>), <span class="n">&quot;| original:&quot;</span>, point)
+    print(<span class="n">&quot;Axes swapped:&quot;</span>, planner.swap_axes(point))
+    print()
+
+    print(<span class="n">&quot;Stops:&quot;</span>)
+    <span class="k">for</span> stop <span class="k">in</span> STOPS:
+        print(f&quot;  {stop.name:&lt;8} at ({stop.x}, {stop.y})&quot;)
+    closest = planner.nearest(ORIGIN, STOPS)
+    print(<span class="n">&quot;Nearest to the origin:&quot;</span>, closest.name)
+    print(f&quot;Walking all four in order: {planner.route_length(ORIGIN, STOPS):.2f}&quot;)
+    print(<span class="n">&quot;A Stop is still a tuple:&quot;</span>, STOPS[<span class="n">0</span>], <span class="n">&quot;| first item:&quot;</span>, STOPS[<span class="n">0</span>][<span class="n">0</span>])
+    print()
+
+    coords = [(s.x, s.y) <span class="k">for</span> s <span class="k">in</span> STOPS]
+    print(<span class="n">&quot;Bounding box:&quot;</span>, planner.bounding_box(coords))
+    first, rest = planner.first_and_rest(STOPS)
+    print(<span class="n">&quot;First stop:&quot;</span>, first.name, <span class="n">&quot;| others:&quot;</span>, [s.name <span class="k">for</span> s <span class="k">in</span> rest])
+    print(<span class="n">&quot;Visits:&quot;</span>, sorted(planner.visit_counts([(<span class="n">1</span>, <span class="n">1</span>), (<span class="n">2</span>, <span class="n">2</span>), (<span class="n">1</span>, <span class="n">1</span>)]).items()))
+    print()
+
+    a, b = <span class="n">1</span>, <span class="n">2</span>
+    a, b = b, a
+    print(<span class="n">&quot;Swapped without a temporary variable:&quot;</span>, a, b)
+    single = (<span class="n">5</span>,)
+    print(<span class="n">&quot;A one-item tuple needs a comma:&quot;</span>, single, <span class="n">&quot;| without it:&quot;</span>, <span class="t">type</span>((<span class="n">5</span>)).__name__)
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+Point: (3, 4) -&gt; x is 3 and y is 4
+Type: tuple | length: 2
+Distance to the origin: 5.0
+Manhattan distance: 7
+Midpoint of the origin and (3, 4): (1.5, 2.0)
+Moved by (2, -1): (5, 3) | original: (3, 4)
+Axes swapped: (4, 3)
+
+Stops:
+  Library  at (3, 4)
+  Market   at (6, 8)
+  Station  at (1, 1)
+  Park     at (10, 2)
+Nearest to the origin: Station
+Walking all four in order: 27.66
+A Stop is still a tuple: Stop(name=&#x27;Library&#x27;, x=3, y=4) | first item: Library
+
+Bounding box: ((1, 1), (10, 8))
+First stop: Library | others: [&#x27;Market&#x27;, &#x27;Station&#x27;, &#x27;Park&#x27;]
+Visits: [((1, 1), 2), ((2, 2), 1)]
+
+Swapped without a temporary variable: 2 1
+A one-item tuple needs a comma: (5,) | without it: int
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 19 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Add a fifth stop to <code class="mono">STOPS</code> and predict which stop is now nearest to the origin.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">farthest_pair(points)</code> returning the two points furthest apart.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">centroid(points)</code>, the average x and the average y as a tuple.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Make <code class="mono">Stop</code> carry a <code class="mono">kind</code> (&quot;shop&quot;, &quot;park&quot;) and print stops grouped by kind.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write a test that proves <code class="mono">move</code> does not change the original point.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Write <code class="mono">sort_by_distance(start, points)</code> without calling <code class="mono">sqrt</code>.</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: assigning to a tuple item, the wrong number of names when unpacking, and <code class="mono">(5)</code> that is not a tuple. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">02-core-programming/14-coordinate-planner</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-15.html"><span class="k2">Next</span><span class="v">15 Unique Visitors Tracker</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,2 @@
+import surely_not_installed_package
+print(surely_not_installed_package.__version__)

@@ -7,7 +7,7 @@
 
 <p align="center">
   <img alt="Python 3.12 or newer" src="https://img.shields.io/badge/Python-3.12%2B-B83A0E">
-  <img alt="Programs ready" src="https://img.shields.io/badge/programs%20ready-10%20of%2051-0F766E">
+  <img alt="Programs ready" src="https://img.shields.io/badge/programs%20ready-28%20of%2051-0F766E">
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-0E1726">
   <a href="https://github.com/codechanakya/core-python/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/codechanakya/core-python/actions/workflows/ci.yml/badge.svg"></a>
 </p>
@@ -24,7 +24,7 @@
 
 It follows a fixed path: smallest building block first, then the next idea that depends on it, until you can design, write and test a small system yourself.
 
-> **Status:** Phase 1 (Programs 1 to 10) is ready. The rest are planned and appear below as they are built. Every ready program lists the Python versions and platform it was run on. No program needs anything beyond Python itself, so there is nothing to install for the first 28.
+> **Status:** Phases 1 to 3 (Programs 1 to 28) are ready. The rest are planned and appear below as they are built. Every ready program lists the Python versions and platform it was run on. No program needs anything beyond Python itself, so there is nothing to install for the first 28.
 
 ## Start here
 
@@ -79,6 +79,36 @@ Each ready program has a flow diagram in three layers: a story in everyday words
   </tr>
   <tr>
     <td align="center" valign="top"><a href="01-fundamentals/10-atm-menu-simulation"><img alt="Flow of Program 10, ATM Menu Simulation, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-10.svg" width="290"></a><br><b>10 · ATM Menu Simulation</b></td>
+    <td align="center" valign="top"><a href="02-core-programming/11-grade-calculator"><img alt="Flow of Program 11, Grade Calculator, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-11.svg" width="290"></a><br><b>11 · Grade Calculator</b></td>
+    <td align="center" valign="top"><a href="02-core-programming/12-number-pattern-printer"><img alt="Flow of Program 12, Number Pattern Printer, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-12.svg" width="290"></a><br><b>12 · Number Pattern Printer</b></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="02-core-programming/13-student-marks-analyzer"><img alt="Flow of Program 13, Student Marks Analyzer, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-13.svg" width="290"></a><br><b>13 · Student Marks Analyzer</b></td>
+    <td align="center" valign="top"><a href="02-core-programming/14-coordinate-planner"><img alt="Flow of Program 14, Coordinate Planner, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-14.svg" width="290"></a><br><b>14 · Coordinate Planner</b></td>
+    <td align="center" valign="top"><a href="02-core-programming/15-unique-visitors-tracker"><img alt="Flow of Program 15, Unique Visitors Tracker, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-15.svg" width="290"></a><br><b>15 · Unique Visitors Tracker</b></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="02-core-programming/16-phone-book"><img alt="Flow of Program 16, Phone Book, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-16.svg" width="290"></a><br><b>16 · Phone Book</b></td>
+    <td align="center" valign="top"><a href="02-core-programming/17-data-cleaning-comprehensions"><img alt="Flow of Program 17, Data Cleaning with Comprehensions, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-17.svg" width="290"></a><br><b>17 · Data Cleaning with Comprehensions</b></td>
+    <td align="center" valign="top"><a href="02-core-programming/18-reusable-tax-functions"><img alt="Flow of Program 18, Reusable Tax Functions, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-18.svg" width="290"></a><br><b>18 · Reusable Tax Functions</b></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="02-core-programming/19-sorting-toolkit"><img alt="Flow of Program 19, Sorting Toolkit, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-19.svg" width="290"></a><br><b>19 · Sorting Toolkit</b></td>
+    <td align="center" valign="top"><a href="02-core-programming/20-scope-closures-lab"><img alt="Flow of Program 20, Scope and Closures Lab, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-20.svg" width="290"></a><br><b>20 · Scope and Closures Lab</b></td>
+    <td align="center" valign="top"><a href="03-professional-python/21-unit-converter-package"><img alt="Flow of Program 21, Unit Converter Package, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-21.svg" width="290"></a><br><b>21 · Unit Converter Package</b></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="03-professional-python/22-expense-file-manager"><img alt="Flow of Program 22, Expense File Manager, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-22.svg" width="290"></a><br><b>22 · Expense File Manager</b></td>
+    <td align="center" valign="top"><a href="03-professional-python/23-safe-calculator"><img alt="Flow of Program 23, Safe Calculator, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-23.svg" width="290"></a><br><b>23 · Safe Calculator</b></td>
+    <td align="center" valign="top"><a href="03-professional-python/24-bank-account"><img alt="Flow of Program 24, Bank Account, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-24.svg" width="290"></a><br><b>24 · Bank Account</b></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="03-professional-python/25-employee-department"><img alt="Flow of Program 25, Employee and Department, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-25.svg" width="290"></a><br><b>25 · Employee and Department</b></td>
+    <td align="center" valign="top"><a href="03-professional-python/26-vehicle-hierarchy"><img alt="Flow of Program 26, Vehicle Hierarchy, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-26.svg" width="290"></a><br><b>26 · Vehicle Hierarchy</b></td>
+    <td align="center" valign="top"><a href="03-professional-python/27-payment-methods"><img alt="Flow of Program 27, Payment Methods, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-27.svg" width="290"></a><br><b>27 · Payment Methods</b></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="03-professional-python/28-project-setup-virtualenv"><img alt="Flow of Program 28, Project Setup with Virtual Environments, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-28.svg" width="290"></a><br><b>28 · Project Setup with Virtual Environments</b></td>
   </tr>
 </table>
 
@@ -110,16 +140,16 @@ Colour code: slate is input, teal is work, amber is a check, violet is stored da
 
 | No. | Program | Concepts | Status |
 |---|---|---|---|
-| 11 | Grade Calculator | if / elif / else, match | Planned |
-| 12 | Number Pattern Printer | for / while, break / continue | Planned |
-| 13 | Student Marks Analyzer | Lists, Slicing | Planned |
-| 14 | Coordinate Planner | Tuples, Unpacking | Planned |
-| 15 | Unique Visitors Tracker | Sets, Set algebra | Planned |
-| 16 | Phone Book | Dictionaries, get / items | Planned |
-| 17 | Data Cleaning with Comprehensions | List comprehensions, Dict and set comprehensions | Planned |
-| 18 | Reusable Tax Functions | Functions, Arguments, Return values | Planned |
-| 19 | Sorting Toolkit | Lambda, sorted / key | Planned |
-| 20 | Scope and Closures Lab | LEGB, global / nonlocal | Planned |
+| 11 | [Grade Calculator](02-core-programming/11-grade-calculator) | if / elif / else, match | Ready |
+| 12 | [Number Pattern Printer](02-core-programming/12-number-pattern-printer) | for / while, break / continue | Ready |
+| 13 | [Student Marks Analyzer](02-core-programming/13-student-marks-analyzer) | Lists, Slicing | Ready |
+| 14 | [Coordinate Planner](02-core-programming/14-coordinate-planner) | Tuples, Unpacking | Ready |
+| 15 | [Unique Visitors Tracker](02-core-programming/15-unique-visitors-tracker) | Sets, Set algebra | Ready |
+| 16 | [Phone Book](02-core-programming/16-phone-book) | Dictionaries, get / items | Ready |
+| 17 | [Data Cleaning with Comprehensions](02-core-programming/17-data-cleaning-comprehensions) | List comprehensions, Dict and set comprehensions | Ready |
+| 18 | [Reusable Tax Functions](02-core-programming/18-reusable-tax-functions) | Functions, Arguments, Return values | Ready |
+| 19 | [Sorting Toolkit](02-core-programming/19-sorting-toolkit) | Lambda, sorted / key | Ready |
+| 20 | [Scope and Closures Lab](02-core-programming/20-scope-closures-lab) | LEGB, global / nonlocal | Ready |
 
 </details>
 
@@ -128,14 +158,14 @@ Colour code: slate is input, teal is work, amber is a check, violet is stored da
 
 | No. | Program | Concepts | Status |
 |---|---|---|---|
-| 21 | Unit Converter Package | Modules, Packages, import | Planned |
-| 22 | Expense File Manager | File handling, with open | Planned |
-| 23 | Safe Calculator | try / except, Custom exceptions | Planned |
-| 24 | Bank Account | Classes, Encapsulation | Planned |
-| 25 | Employee and Department | Objects, Composition | Planned |
-| 26 | Vehicle Hierarchy | Inheritance, super() | Planned |
-| 27 | Payment Methods | Polymorphism, Duck typing | Planned |
-| 28 | Project Setup with Virtual Environments | venv, pip, requirements | Planned |
+| 21 | [Unit Converter Package](03-professional-python/21-unit-converter-package) | Modules, Packages, import | Ready |
+| 22 | [Expense File Manager](03-professional-python/22-expense-file-manager) | File handling, with open | Ready |
+| 23 | [Safe Calculator](03-professional-python/23-safe-calculator) | try / except, Custom exceptions | Ready |
+| 24 | [Bank Account](03-professional-python/24-bank-account) | Classes, Encapsulation | Ready |
+| 25 | [Employee and Department](03-professional-python/25-employee-department) | Objects, Composition | Ready |
+| 26 | [Vehicle Hierarchy](03-professional-python/26-vehicle-hierarchy) | Inheritance, super() | Ready |
+| 27 | [Payment Methods](03-professional-python/27-payment-methods) | Polymorphism, Duck typing | Ready |
+| 28 | [Project Setup with Virtual Environments](03-professional-python/28-project-setup-virtualenv) | venv, pip, requirements | Ready |
 
 </details>
 

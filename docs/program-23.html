@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safe Calculator | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 03 · Professional Python · Program 23 of 51</p>
+    <h1>Safe Calculator</h1>
+    <div class="tags">
+      <span class="tag">Intermediate</span>
+      <span class="chip" style="background:#fff">try / except</span>
+      <span class="chip" style="background:#fff">raise</span>
+      <span class="chip" style="background:#fff">Custom errors</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>Programs meet trouble all the time: a user types &quot;abc&quot; where a number belongs, a division by zero, a square root of a negative number. Without a plan, the program stops with a wall of red text. With a plan, it says &quot;that is not a number&quot; and carries on.</p>
+        <p>The Safe Calculator never crashes on bad input. It parses numbers, applies operators, and turns every failure into a clear message through its own small family of exceptions. It also shows the parts of <code class="mono">try</code> that people skip (<code class="mono">else</code> and <code class="mono">finally</code>), and the one habit that makes bugs invisible: a bare <code class="mono">except:</code>.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-23.svg"><img src="flows/program-23.svg" alt="Flow of Program 23, Safe Calculator, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A safety net under a trapeze: the performer does the risky move inside the net, and if they fall, the net catches them and the show goes on.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>Exceptions form a class hierarchy; except matches by isinstance, top to bottom. raise X from Y chains the cause. else runs when try raised nothing, finally always runs. Custom exception classes let callers catch your errors without catching everything.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>A line typed by a person</b> (input): Good, bad, empty or silly: the calculator must survive all of it.</li><li><b>try: attempt the risky part</b> (work): Parse the numbers and apply the operator inside a try block.</li><li><b>except: catch the named errors</b> (check): ParseError and CalcError are caught in order, most specific first.</li><li><b>else and finally</b> (store): else runs only if nothing failed; finally runs every time.</li><li><b>A message, never a crash</b> (result): run_line always returns text, so a loop of inputs never stops half way.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Runs thirteen lines of input through the calculator, good and bad.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/calc.py</b><span class="d">Read the three exception classes first, then <code class="mono">apply</code>, then <code class="mono">run_line</code>.</span></span></li>
+          <li><span class="badge">3</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">4</span><span><b>tests/test_calc.py</b><span class="d">Each error is checked for its <b>type</b> and its message.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/calc.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;A calculator that turns every failure into a clear message instead of a crash.&quot;&quot;&quot;</span>
+<span class="k">import</span> math
+
+
+<span class="k">class</span> <span class="t">CalcError</span>(<span class="t">Exception</span>):
+    <span class="n">&quot;&quot;&quot;The base of all calculator errors. Catch this to catch any of them.&quot;&quot;&quot;</span>
+
+
+<span class="k">class</span> <span class="t">ParseError</span>(CalcError):
+    <span class="n">&quot;&quot;&quot;The text could not be understood.&quot;&quot;&quot;</span>
+
+
+<span class="k">class</span> <span class="t">MathDomainError</span>(CalcError):
+    <span class="n">&quot;&quot;&quot;The numbers are fine, but the operation is not defined for them.&quot;&quot;&quot;</span>
+
+
+OPERATORS = (<span class="n">&quot;+&quot;</span>, <span class="n">&quot;-&quot;</span>, <span class="n">&quot;*&quot;</span>, <span class="n">&quot;/&quot;</span>, <span class="n">&quot;//&quot;</span>, <span class="n">&quot;%&quot;</span>, <span class="n">&quot;**&quot;</span>)
+
+
+<span class="k">def</span> <span class="t">parse_number</span>(text):
+    <span class="n">&quot;&quot;&quot;Turn text into a number. Whole numbers stay whole, others become floats.&quot;&quot;&quot;</span>
+    text = text.strip()
+    <span class="k">try</span>:
+        <span class="k">return</span> <span class="t">int</span>(text)
+    <span class="k">except</span> <span class="t">ValueError</span>:
+        <span class="k">pass</span>                                           <span class="c"># not a whole number: try a decimal</span>
+    <span class="k">try</span>:
+        <span class="k">return</span> <span class="t">float</span>(text)
+    <span class="k">except</span> <span class="t">ValueError</span> <span class="k">as</span> error:
+        <span class="c"># `from error` keeps the original error attached as the cause</span>
+        <span class="k">raise</span> ParseError(f&quot;{text!r} is not a number&quot;) <span class="k">from</span> error
+
+
+<span class="k">def</span> <span class="t">apply</span>(operator, left, right):
+    <span class="n">&quot;&quot;&quot;Do one operation. Raises CalcError (or a subclass) for anything that cannot be done.&quot;&quot;&quot;</span>
+    <span class="k">try</span>:
+        <span class="k">if</span> operator == <span class="n">&quot;+&quot;</span>:
+            <span class="k">return</span> left + right
+        <span class="k">if</span> operator == <span class="n">&quot;-&quot;</span>:
+            <span class="k">return</span> left - right
+        <span class="k">if</span> operator == <span class="n">&quot;*&quot;</span>:
+            <span class="k">return</span> left * right
+        <span class="k">if</span> operator == <span class="n">&quot;/&quot;</span>:
+            <span class="k">return</span> left / right
+        <span class="k">if</span> operator == <span class="n">&quot;//&quot;</span>:
+            <span class="k">return</span> left // right
+        <span class="k">if</span> operator == <span class="n">&quot;%&quot;</span>:
+            <span class="k">return</span> left % right
+        <span class="k">if</span> operator == <span class="n">&quot;**&quot;</span>:
+            <span class="k">if</span> abs(right) &gt; <span class="n">1000</span>:                      <span class="c"># a guard: 2 ** 100000000 would take ages and fill memory</span>
+                <span class="k">raise</span> MathDomainError(<span class="n">&quot;the exponent is too large&quot;</span>)
+            <span class="k">return</span> left ** right
+    <span class="k">except</span> <span class="t">ZeroDivisionError</span> <span class="k">as</span> error:
+        <span class="k">raise</span> MathDomainError(<span class="n">&quot;cannot divide by zero&quot;</span>) <span class="k">from</span> error
+    <span class="k">except</span> <span class="t">OverflowError</span> <span class="k">as</span> error:
+        <span class="k">raise</span> MathDomainError(<span class="n">&quot;the result is too large&quot;</span>) <span class="k">from</span> error
+    <span class="k">raise</span> ParseError(f&quot;unknown operator {operator!r}&quot;)
+
+
+<span class="k">def</span> <span class="t">square_root</span>(value):
+    <span class="n">&quot;&quot;&quot;The square root, with a calculator error for a negative number.&quot;&quot;&quot;</span>
+    <span class="k">if</span> value &lt; <span class="n">0</span>:
+        <span class="k">raise</span> MathDomainError(<span class="n">&quot;cannot take the square root of a negative number&quot;</span>)
+    <span class="k">return</span> math.sqrt(value)
+
+
+<span class="k">def</span> <span class="t">evaluate</span>(line):
+    <span class="n">&quot;&quot;&quot;Evaluate &#x27;left operator right&#x27;, such as &#x27;12 + 7&#x27; or &#x27;sqrt 16&#x27;.&quot;&quot;&quot;</span>
+    parts = line.split()
+    <span class="k">if</span> len(parts) == <span class="n">2</span> <span class="k">and</span> parts[<span class="n">0</span>] == <span class="n">&quot;sqrt&quot;</span>:
+        <span class="k">return</span> square_root(parse_number(parts[<span class="n">1</span>]))
+    <span class="k">if</span> len(parts) != <span class="n">3</span>:
+        <span class="k">raise</span> ParseError(<span class="n">&quot;write it as: number operator number&quot;</span>)
+    left, operator, right = parts
+    <span class="k">return</span> apply(operator, parse_number(left), parse_number(right))
+
+
+<span class="k">def</span> <span class="t">run_line</span>(line):
+    <span class="n">&quot;&quot;&quot;Never raises. Returns a line of text for the user, whatever they typed.&quot;&quot;&quot;</span>
+    <span class="k">try</span>:
+        result = evaluate(line)
+    <span class="k">except</span> ParseError <span class="k">as</span> error:                        <span class="c"># most specific first</span>
+        <span class="k">return</span> f&quot;cannot read that: {error}&quot;
+    <span class="k">except</span> CalcError <span class="k">as</span> error:                         <span class="c"># then the base class</span>
+        <span class="k">return</span> f&quot;cannot calculate: {error}&quot;
+    <span class="k">else</span>:                                              <span class="c"># runs only when NO error happened</span>
+        <span class="k">if</span> isinstance(result, <span class="t">float</span>) <span class="k">and</span> result.is_integer():
+            result = <span class="t">int</span>(result)
+        <span class="k">return</span> f&quot;{line.strip()} = {result}&quot;
+
+
+<span class="k">def</span> <span class="t">attempt</span>(function, *args, log):
+    <span class="n">&quot;&quot;&quot;Call `function`. Returns (&#x27;ok&#x27;, value) or (&#x27;failed&#x27;, error text).
+    `log` records the order of events, to show when else and finally run.&quot;&quot;&quot;</span>
+    <span class="k">try</span>:
+        log.append(<span class="n">&quot;try&quot;</span>)
+        value = function(*args)
+    <span class="k">except</span> (CalcError, <span class="t">ValueError</span>) <span class="k">as</span> error:
+        log.append(<span class="n">&quot;except&quot;</span>)
+        <span class="k">return</span> <span class="n">&quot;failed&quot;</span>, <span class="t">str</span>(error)
+    <span class="k">else</span>:
+        log.append(<span class="n">&quot;else&quot;</span>)
+        <span class="k">return</span> <span class="n">&quot;ok&quot;</span>, value
+    <span class="k">finally</span>:
+        log.append(<span class="n">&quot;finally&quot;</span>)                          <span class="c"># always runs, even after return</span>
+
+
+<span class="k">def</span> <span class="t">safe_divide</span>(a, b, default=<span class="k">None</span>):
+    <span class="n">&quot;&quot;&quot;a / b, or `default` when b is zero. &#x27;Ask forgiveness&#x27;: try it, and handle the failure.&quot;&quot;&quot;</span>
+    <span class="k">try</span>:
+        <span class="k">return</span> a / b
+    <span class="k">except</span> <span class="t">ZeroDivisionError</span>:
+        <span class="k">return</span> default
+
+
+<span class="k">def</span> <span class="t">first_number</span>(texts):
+    <span class="n">&quot;&quot;&quot;The first text that is a number, or None. Errors are used as a signal and then dropped.&quot;&quot;&quot;</span>
+    <span class="k">for</span> text <span class="k">in</span> texts:
+        <span class="k">try</span>:
+            <span class="k">return</span> parse_number(text)
+        <span class="k">except</span> ParseError:
+            <span class="k">continue</span>
+    <span class="k">return</span> <span class="k">None</span></pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Runs thirteen lines of input through the calculator, good and bad.&quot;&quot;&quot;</span>
+<span class="k">import</span> calc
+
+LINES = [
+    <span class="n">&quot;12 + 7&quot;</span>,
+    <span class="n">&quot;10 / 4&quot;</span>,
+    <span class="n">&quot;10 // 4&quot;</span>,
+    <span class="n">&quot;2 ** 10&quot;</span>,
+    <span class="n">&quot;7 % 3&quot;</span>,
+    <span class="n">&quot;8 / 0&quot;</span>,
+    <span class="n">&quot;abc + 1&quot;</span>,
+    <span class="n">&quot;5 ^ 2&quot;</span>,
+    <span class="n">&quot;3 +&quot;</span>,
+    <span class="n">&quot;sqrt 144&quot;</span>,
+    <span class="n">&quot;sqrt -4&quot;</span>,
+    <span class="n">&quot;2 ** 100000000&quot;</span>,
+    <span class="n">&quot;10.0 ** 400&quot;</span>,
+]
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    <span class="k">for</span> line <span class="k">in</span> LINES:
+        print(f&quot;{line:&lt;16}-&gt; {calc.run_line(line)}&quot;)
+    print()
+
+    print(<span class="n">&quot;The order of events:&quot;</span>)
+    <span class="k">for</span> function, args <span class="k">in</span> ((calc.evaluate, (<span class="n">&quot;1 + 1&quot;</span>,)), (calc.evaluate, (<span class="n">&quot;1 / 0&quot;</span>,))):
+        log = []
+        outcome = calc.attempt(function, *args, log=log)
+        print(f&quot;  {args[<span class="n">0</span>]:&lt;8} {<span class="n">&#x27; &gt; &#x27;</span>.join(log):&lt;28} {outcome}&quot;)
+    print()
+
+    print(<span class="n">&quot;The family of errors:&quot;</span>)
+    <span class="k">for</span> cls <span class="k">in</span> (calc.ParseError, calc.MathDomainError):
+        print(<span class="n">&quot;  &quot;</span>, <span class="n">&quot; -&gt; &quot;</span>.join(parent.__name__ <span class="k">for</span> parent <span class="k">in</span> cls.__mro__[:-<span class="n">1</span>]))
+    print(<span class="n">&quot;   ParseError is a CalcError:&quot;</span>, issubclass(calc.ParseError, calc.CalcError))
+    print()
+
+    print(<span class="n">&quot;safe_divide(9, 3):&quot;</span>, calc.safe_divide(<span class="n">9</span>, <span class="n">3</span>))
+    print(<span class="n">&quot;safe_divide(9, 0):&quot;</span>, calc.safe_divide(<span class="n">9</span>, <span class="n">0</span>), <span class="n">&quot;| with a default:&quot;</span>, calc.safe_divide(<span class="n">9</span>, <span class="n">0</span>, default=<span class="n">0</span>))
+    print(<span class="n">&quot;first_number([&#x27;x&#x27;, &#x27;&#x27;, &#x27;4.5&#x27;, &#x27;9&#x27;]):&quot;</span>, calc.first_number([<span class="n">&quot;x&quot;</span>, <span class="n">&quot;&quot;</span>, <span class="n">&quot;4.5&quot;</span>, <span class="n">&quot;9&quot;</span>]))
+    print()
+
+    <span class="k">try</span>:
+        calc.apply(<span class="n">&quot;/&quot;</span>, <span class="n">1</span>, <span class="n">0</span>)
+    <span class="k">except</span> calc.MathDomainError <span class="k">as</span> error:
+        print(<span class="n">&quot;The error:&quot;</span>, error)
+        print(<span class="n">&quot;Its cause :&quot;</span>, <span class="t">type</span>(error.__cause__).__name__, <span class="n">&quot;-&quot;</span>, error.__cause__)
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+12 + 7          -&gt; 12 + 7 = 19
+10 / 4          -&gt; 10 / 4 = 2.5
+10 // 4         -&gt; 10 // 4 = 2
+2 ** 10         -&gt; 2 ** 10 = 1024
+7 % 3           -&gt; 7 % 3 = 1
+8 / 0           -&gt; cannot calculate: cannot divide by zero
+abc + 1         -&gt; cannot read that: &#x27;abc&#x27; is not a number
+5 ^ 2           -&gt; cannot read that: unknown operator &#x27;^&#x27;
+3 +             -&gt; cannot read that: write it as: number operator number
+sqrt 144        -&gt; sqrt 144 = 12
+sqrt -4         -&gt; cannot calculate: cannot take the square root of a negative number
+2 ** 100000000  -&gt; cannot calculate: the exponent is too large
+10.0 ** 400     -&gt; cannot calculate: the result is too large
+
+The order of events:
+  1 + 1    try &gt; else &gt; finally         (&#x27;ok&#x27;, 2)
+  1 / 0    try &gt; except &gt; finally       (&#x27;failed&#x27;, &#x27;cannot divide by zero&#x27;)
+
+The family of errors:
+   ParseError -&gt; CalcError -&gt; Exception -&gt; BaseException
+   MathDomainError -&gt; CalcError -&gt; Exception -&gt; BaseException
+   ParseError is a CalcError: True
+
+safe_divide(9, 3): 3.0
+safe_divide(9, 0): None | with a default: 0
+first_number([&#x27;x&#x27;, &#x27;&#x27;, &#x27;4.5&#x27;, &#x27;9&#x27;]): 4.5
+
+The error: cannot divide by zero
+Its cause : ZeroDivisionError - division by zero
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 30 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Add <code class="mono">&quot;abs 5&quot;</code> as a one-word operator to <code class="mono">evaluate</code>, and add two tests.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Change the exponent limit in <code class="mono">apply</code> from 1000 to 10 and see which tests fail. Why does <code class="mono">10.0 ** 400</code> give a different message from <code class="mono">2 ** 100000000</code>?</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">average(texts)</code> that ignores texts that are not numbers and raises <code class="mono">ParseError</code> when none are left.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">percentage(part, whole)</code> raising <code class="mono">MathDomainError</code> when the whole is zero.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write a <code class="mono">NegativeAmountError(ValueError)</code> and <code class="mono">check_amount(amount)</code> that raises it.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Add a <code class="mono">history</code> list to <code class="mono">run_line</code> that records every line and its outcome, using <code class="mono">finally</code>.</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: a bare <code class="mono">except:</code> that hides a typo, handlers in the wrong order, and raising a string. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">03-professional-python/23-safe-calculator</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-24.html"><span class="k2">Next</span><span class="v">24 Bank Account</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

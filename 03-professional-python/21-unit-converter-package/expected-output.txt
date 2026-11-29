@@ -1,0 +1,33 @@
+This file's __name__ is __main__
+The package's __name__ is converter | version 1.0
+A module inside it: converter.length
+
+1. converter.convert(...)
+   100 c -> f : 212.0
+   0 k -> c   : -273.15
+   -40 c -> f : -40.0
+
+2. convert(...) imported by name
+   5 km -> mile: 3.106856
+   1 lb -> g   : 453.59237
+   12 INCH -> cm: 30.48
+
+3. one function, renamed
+   1 mile in ft: 5280.0
+
+Errors the package raises:
+   (1, 'm', 'kg')         -> UnitError: cannot convert length to mass
+   (1, 'parsec', 'm')     -> UnitError: unknown unit: 'parsec'
+   (-500, 'c', 'k')       -> ValueError: that is colder than absolute zero
+
+The command line, as cli.run() sees it:
+   5 km mile      -> 5 km = 3.10686 mile
+   abc km m       -> error: 'abc' is not a number
+   1 m            -> usage: python -m converter VALUE FROM TO     (for example: 5 km mile)
+
+Units available:
+   length: cm, ft, inch, km, m, mile, mm
+   mass: g, kg, lb, oz, tonne
+   temperature: c, f, k
+
+From a terminal, inside the folder src/:   python -m converter 5 km mile

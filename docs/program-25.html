@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Employee and Department | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 03 · Professional Python · Program 25 of 51</p>
+    <h1>Employee and Department</h1>
+    <div class="tags">
+      <span class="tag">Intermediate</span>
+      <span class="chip" style="background:#fff">Composition</span>
+      <span class="chip" style="background:#fff">has-a</span>
+      <span class="chip" style="background:#fff">Dunder methods</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>A company is not one object. It has departments, a department has employees, an employee has a salary and a role. Real programs are made of objects like these, each holding or using others. The relationship &quot;a department <b>has</b> employees&quot; is called <b>composition</b>, and it is how most real designs are built.</p>
+        <p>This program builds three small classes: <code class="mono">Employee</code>, <code class="mono">Department</code> and <code class="mono">Company</code>. A department adds, removes and finds employees, works out payroll and averages, gives raises, and behaves like a collection (<code class="mono">len(dept)</code>, <code class="mono">&quot;Asha&quot; in dept</code>, <code class="mono">for person in dept</code>). The company moves a person from one department to another without ever copying them.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-25.svg"><img src="flows/program-25.svg" alt="Flow of Program 25, Employee and Department, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A company org chart: the company holds departments, each department holds people, and moving a person means lifting the same person from one box and placing them in another.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>Composition models has-a relationships: a Department owns a list of Employees and exposes a collection interface via __len__, __iter__ and __contains__. Objects are shared by reference, so moving an object preserves its identity.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>People built as objects</b> (input): Employee(&quot;Asha&quot;, &quot;developer&quot;, 90000) and its friends.</li><li><b>A department holds a list of them</b> (work): add, find and remove manage the group, and a department can be looped over.</li><li><b>Rules at each level</b> (check): No duplicate names, no negative raises, no empty averages.</li><li><b>Move, do not copy</b> (store): transfer removes the object from one list and adds the same object to another.</li><li><b>Totals that stay consistent</b> (result): Headcount and payroll are the same before and after a transfer.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Builds a company of three departments and runs a quarter of changes.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/company.py</b><span class="d">Read <code class="mono">Employee</code>, then <code class="mono">Department</code>, then <code class="mono">Company</code>: each uses the one before.</span></span></li>
+          <li><span class="badge">3</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">4</span><span><b>tests/test_company.py</b><span class="d">Per-class tests, and tests for the way the classes work together.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/company.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Three classes that work together: Employee, Department and Company.&quot;&quot;&quot;</span>
+
+
+<span class="k">class</span> <span class="t">DuplicateEmployeeError</span>(<span class="t">ValueError</span>):
+    <span class="n">&quot;&quot;&quot;A department already has someone with that name.&quot;&quot;&quot;</span>
+
+
+<span class="k">class</span> <span class="t">EmployeeNotFoundError</span>(<span class="t">LookupError</span>):
+    <span class="n">&quot;&quot;&quot;No employee with that name.&quot;&quot;&quot;</span>
+
+
+<span class="k">class</span> <span class="t">Employee</span>:
+    <span class="n">&quot;&quot;&quot;One person. Salary is a whole number of rupees per month, so there are no rounding problems.&quot;&quot;&quot;</span>
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, name, role, salary):
+        <span class="k">if</span> <span class="k">not</span> name.strip():
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;an employee needs a name&quot;</span>)
+        <span class="k">if</span> salary &lt;= <span class="n">0</span>:
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;salary must be more than zero&quot;</span>)
+        <span class="k">self</span>.name = name.strip()
+        <span class="k">self</span>.role = role
+        <span class="k">self</span>.salary = <span class="t">int</span>(salary)
+
+    <span class="k">def</span> <span class="t">give_raise</span>(<span class="k">self</span>, percent):
+        <span class="n">&quot;&quot;&quot;Raise the salary by a percentage, rounded down to a whole rupee. Returns the new salary.&quot;&quot;&quot;</span>
+        <span class="k">if</span> percent &lt; <span class="n">0</span>:
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;a raise cannot be negative&quot;</span>)
+        <span class="k">self</span>.salary = <span class="k">self</span>.salary * (<span class="n">100</span> + percent) // <span class="n">100</span>
+        <span class="k">return</span> <span class="k">self</span>.salary
+
+    <span class="k">def</span> <span class="t">__str__</span>(<span class="k">self</span>):
+        <span class="k">return</span> f&quot;{<span class="k">self</span>.name} ({<span class="k">self</span>.role}, {<span class="k">self</span>.salary:,})&quot;
+
+    <span class="k">def</span> <span class="t">__repr__</span>(<span class="k">self</span>):
+        <span class="k">return</span> f&quot;Employee({<span class="k">self</span>.name!r}, {<span class="k">self</span>.role!r}, {<span class="k">self</span>.salary})&quot;
+
+
+<span class="k">class</span> <span class="t">Department</span>:
+    <span class="n">&quot;&quot;&quot;A named group of Employee objects. The department HAS employees; it is not an employee itself.&quot;&quot;&quot;</span>
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, name, employees=<span class="k">None</span>):
+        <span class="k">self</span>.name = name
+        <span class="k">self</span>._employees = []                   <span class="c"># a new list for every department</span>
+        <span class="k">for</span> employee <span class="k">in</span> employees <span class="k">or</span> []:       <span class="c"># `or []` replaces None with an empty list</span>
+            <span class="k">self</span>.add(employee)
+
+    <span class="c"># ----- behaving like a collection -----</span>
+    <span class="k">def</span> <span class="t">__len__</span>(<span class="k">self</span>):
+        <span class="n">&quot;&quot;&quot;What len(department) returns.&quot;&quot;&quot;</span>
+        <span class="k">return</span> len(<span class="k">self</span>._employees)
+
+    <span class="k">def</span> <span class="t">__iter__</span>(<span class="k">self</span>):
+        <span class="n">&quot;&quot;&quot;Lets you write `for person in department`.&quot;&quot;&quot;</span>
+        <span class="k">return</span> iter(<span class="k">self</span>._employees)
+
+    <span class="k">def</span> <span class="t">__contains__</span>(<span class="k">self</span>, name):
+        <span class="n">&quot;&quot;&quot;Lets you write `&quot;Asha&quot; in department`.&quot;&quot;&quot;</span>
+        <span class="k">return</span> any(e.name == name <span class="k">for</span> e <span class="k">in</span> <span class="k">self</span>._employees)
+
+    <span class="c"># ----- managing the people -----</span>
+    <span class="k">def</span> <span class="t">add</span>(<span class="k">self</span>, employee):
+        <span class="n">&quot;&quot;&quot;Add a person. Names must be unique inside the department.&quot;&quot;&quot;</span>
+        <span class="k">if</span> employee.name <span class="k">in</span> <span class="k">self</span>:              <span class="c"># uses __contains__ above</span>
+            <span class="k">raise</span> DuplicateEmployeeError(f&quot;{employee.name} is already in {<span class="k">self</span>.name}&quot;)
+        <span class="k">self</span>._employees.append(employee)
+
+    <span class="k">def</span> <span class="t">find</span>(<span class="k">self</span>, name):
+        <span class="n">&quot;&quot;&quot;The Employee with that name, or EmployeeNotFoundError.&quot;&quot;&quot;</span>
+        <span class="k">for</span> employee <span class="k">in</span> <span class="k">self</span>._employees:
+            <span class="k">if</span> employee.name == name:
+                <span class="k">return</span> employee
+        <span class="k">raise</span> EmployeeNotFoundError(f&quot;{name} is not in {<span class="k">self</span>.name}&quot;)
+
+    <span class="k">def</span> <span class="t">remove</span>(<span class="k">self</span>, name):
+        <span class="n">&quot;&quot;&quot;Take a person out and return them (the object itself, not a copy).&quot;&quot;&quot;</span>
+        employee = <span class="k">self</span>.find(name)
+        <span class="k">self</span>._employees.remove(employee)
+        <span class="k">return</span> employee
+
+    <span class="c"># ----- questions about the group -----</span>
+    <span class="k">def</span> <span class="t">payroll</span>(<span class="k">self</span>):
+        <span class="n">&quot;&quot;&quot;The total monthly salary of everyone.&quot;&quot;&quot;</span>
+        <span class="k">return</span> sum(e.salary <span class="k">for</span> e <span class="k">in</span> <span class="k">self</span>._employees)
+
+    <span class="k">def</span> <span class="t">average_salary</span>(<span class="k">self</span>):
+        <span class="n">&quot;&quot;&quot;The mean salary, rounded to 2 places. An empty department has none.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="k">not</span> <span class="k">self</span>._employees:
+            <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;{<span class="k">self</span>.name} has no employees&quot;)
+        <span class="k">return</span> round(<span class="k">self</span>.payroll() / len(<span class="k">self</span>._employees), <span class="n">2</span>)
+
+    <span class="k">def</span> <span class="t">highest_paid</span>(<span class="k">self</span>):
+        <span class="n">&quot;&quot;&quot;The best paid person, or None for an empty department. The first one wins a tie.&quot;&quot;&quot;</span>
+        best = <span class="k">None</span>
+        <span class="k">for</span> employee <span class="k">in</span> <span class="k">self</span>._employees:
+            <span class="k">if</span> best <span class="k">is</span> <span class="k">None</span> <span class="k">or</span> employee.salary &gt; best.salary:
+                best = employee
+        <span class="k">return</span> best
+
+    <span class="k">def</span> <span class="t">by_role</span>(<span class="k">self</span>):
+        <span class="n">&quot;&quot;&quot;{role: [names]} with the roles in alphabetical order.&quot;&quot;&quot;</span>
+        groups = {}
+        <span class="k">for</span> employee <span class="k">in</span> <span class="k">self</span>._employees:
+            groups.setdefault(employee.role, []).append(employee.name)
+        <span class="k">return</span> <span class="t">dict</span>(sorted(groups.items()))
+
+    <span class="k">def</span> <span class="t">give_everyone_a_raise</span>(<span class="k">self</span>, percent):
+        <span class="n">&quot;&quot;&quot;Raise every salary. Returns the extra monthly cost to the company.&quot;&quot;&quot;</span>
+        before = <span class="k">self</span>.payroll()
+        <span class="k">for</span> employee <span class="k">in</span> <span class="k">self</span>._employees:
+            employee.give_raise(percent)
+        <span class="k">return</span> <span class="k">self</span>.payroll() - before
+
+    <span class="k">def</span> <span class="t">__str__</span>(<span class="k">self</span>):
+        people = <span class="n">&quot;person&quot;</span> <span class="k">if</span> len(<span class="k">self</span>) == <span class="n">1</span> <span class="k">else</span> <span class="n">&quot;people&quot;</span>
+        <span class="k">return</span> f&quot;{<span class="k">self</span>.name} ({len(<span class="k">self</span>)} {people}, payroll {<span class="k">self</span>.payroll():,})&quot;
+
+
+<span class="k">class</span> <span class="t">Company</span>:
+    <span class="n">&quot;&quot;&quot;A named set of departments.&quot;&quot;&quot;</span>
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, name):
+        <span class="k">self</span>.name = name
+        <span class="k">self</span>._departments = {}
+
+    <span class="k">def</span> <span class="t">add_department</span>(<span class="k">self</span>, department):
+        <span class="k">if</span> department.name <span class="k">in</span> <span class="k">self</span>._departments:
+            <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;there is already a department called {department.name}&quot;)
+        <span class="k">self</span>._departments[department.name] = department
+        <span class="k">return</span> department
+
+    <span class="k">def</span> <span class="t">department</span>(<span class="k">self</span>, name):
+        <span class="k">try</span>:
+            <span class="k">return</span> <span class="k">self</span>._departments[name]
+        <span class="k">except</span> <span class="t">KeyError</span>:
+            <span class="k">raise</span> <span class="t">LookupError</span>(f&quot;no department called {name}&quot;) <span class="k">from</span> <span class="k">None</span>    <span class="c"># hide the KeyError, show ours</span>
+
+    <span class="k">def</span> <span class="t">transfer</span>(<span class="k">self</span>, name, from_department, to_department):
+        <span class="n">&quot;&quot;&quot;Move a person between departments. The SAME object moves; nothing is copied.
+        If the new department already has that name, the person goes back and the error is raised.&quot;&quot;&quot;</span>
+        source, target = <span class="k">self</span>.department(from_department), <span class="k">self</span>.department(to_department)
+        employee = source.remove(name)
+        <span class="k">try</span>:
+            target.add(employee)
+        <span class="k">except</span> DuplicateEmployeeError:
+            source.add(employee)               <span class="c"># put them back, so a failed transfer loses nobody</span>
+            <span class="k">raise</span>
+
+    <span class="k">def</span> <span class="t">headcount</span>(<span class="k">self</span>):
+        <span class="k">return</span> sum(len(d) <span class="k">for</span> d <span class="k">in</span> <span class="k">self</span>._departments.values())
+
+    <span class="k">def</span> <span class="t">total_payroll</span>(<span class="k">self</span>):
+        <span class="k">return</span> sum(d.payroll() <span class="k">for</span> d <span class="k">in</span> <span class="k">self</span>._departments.values())
+
+    <span class="k">def</span> <span class="t">department_names</span>(<span class="k">self</span>):
+        <span class="k">return</span> sorted(<span class="k">self</span>._departments)</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Builds a company of three departments and runs a quarter of changes.&quot;&quot;&quot;</span>
+<span class="k">from</span> company <span class="k">import</span> (Company, Department, DuplicateEmployeeError, Employee,
+                     EmployeeNotFoundError)
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    acme = Company(<span class="n">&quot;Acme&quot;</span>)
+    engineering = acme.add_department(Department(<span class="n">&quot;Engineering&quot;</span>, [
+        Employee(<span class="n">&quot;Asha&quot;</span>, <span class="n">&quot;developer&quot;</span>, <span class="n">90_000</span>),
+        Employee(<span class="n">&quot;Bilal&quot;</span>, <span class="n">&quot;developer&quot;</span>, <span class="n">80_000</span>),
+        Employee(<span class="n">&quot;Chitra&quot;</span>, <span class="n">&quot;tester&quot;</span>, <span class="n">70_000</span>),
+    ]))
+    sales = acme.add_department(Department(<span class="n">&quot;Sales&quot;</span>))
+    sales.add(Employee(<span class="n">&quot;Dev&quot;</span>, <span class="n">&quot;manager&quot;</span>, <span class="n">85_000</span>))
+    sales.add(Employee(<span class="n">&quot;Esha&quot;</span>, <span class="n">&quot;executive&quot;</span>, <span class="n">50_000</span>))
+    acme.add_department(Department(<span class="n">&quot;HR&quot;</span>, [Employee(<span class="n">&quot;Farid&quot;</span>, <span class="n">&quot;manager&quot;</span>, <span class="n">60_000</span>)]))
+
+    print(<span class="n">&quot;Departments:&quot;</span>, acme.department_names())
+    print(<span class="n">&quot;Headcount:&quot;</span>, acme.headcount(), <span class="n">&quot;| payroll:&quot;</span>, f&quot;{acme.total_payroll():,}&quot;)
+    <span class="k">for</span> name <span class="k">in</span> acme.department_names():
+        print(<span class="n">&quot;  &quot;</span>, acme.department(name))
+    print()
+
+    print(<span class="n">&quot;Looking inside Engineering&quot;</span>)
+    print(<span class="n">&quot;   people:&quot;</span>, len(engineering), <span class="n">&quot;| Asha in it?&quot;</span>, <span class="n">&quot;Asha&quot;</span> <span class="k">in</span> engineering, <span class="n">&quot;| Zed in it?&quot;</span>, <span class="n">&quot;Zed&quot;</span> <span class="k">in</span> engineering)
+    print(<span class="n">&quot;   names :&quot;</span>, [person.name <span class="k">for</span> person <span class="k">in</span> engineering])
+    print(<span class="n">&quot;   average salary:&quot;</span>, engineering.average_salary())
+    print(<span class="n">&quot;   highest paid  :&quot;</span>, engineering.highest_paid())
+    print(<span class="n">&quot;   by role       :&quot;</span>, engineering.by_role())
+    print(<span class="n">&quot;   repr          :&quot;</span>, repr(engineering.find(<span class="n">&quot;Chitra&quot;</span>)))
+    print()
+
+    print(<span class="n">&quot;A 10% raise for Engineering costs&quot;</span>, f&quot;{engineering.give_everyone_a_raise(<span class="n">10</span>):,}&quot;, <span class="n">&quot;a month more&quot;</span>)
+    print(<span class="n">&quot;   Asha now earns&quot;</span>, f&quot;{engineering.find(<span class="n">&#x27;Asha&#x27;</span>).salary:,}&quot;)
+    print()
+
+    chitra = engineering.find(<span class="n">&quot;Chitra&quot;</span>)
+    acme.transfer(<span class="n">&quot;Chitra&quot;</span>, <span class="n">&quot;Engineering&quot;</span>, <span class="n">&quot;Sales&quot;</span>)
+    print(<span class="n">&quot;Chitra moved to Sales.&quot;</span>)
+    print(<span class="n">&quot;   Same object in the new place?&quot;</span>, acme.department(<span class="n">&quot;Sales&quot;</span>).find(<span class="n">&quot;Chitra&quot;</span>) <span class="k">is</span> chitra)
+    print(<span class="n">&quot;   Engineering:&quot;</span>, len(engineering), <span class="n">&quot;| Sales:&quot;</span>, len(acme.department(<span class="n">&quot;Sales&quot;</span>)))
+    print(<span class="n">&quot;   Company headcount is still&quot;</span>, acme.headcount())
+    print()
+
+    print(<span class="n">&quot;Things that are refused:&quot;</span>)
+    <span class="k">try</span>:
+        acme.department(<span class="n">&quot;Sales&quot;</span>).add(Employee(<span class="n">&quot;Dev&quot;</span>, <span class="n">&quot;intern&quot;</span>, <span class="n">10_000</span>))
+    <span class="k">except</span> DuplicateEmployeeError <span class="k">as</span> error:
+        print(<span class="n">&quot;   duplicate :&quot;</span>, error)
+    <span class="k">try</span>:
+        engineering.find(<span class="n">&quot;Nobody&quot;</span>)
+    <span class="k">except</span> EmployeeNotFoundError <span class="k">as</span> error:
+        print(<span class="n">&quot;   not found :&quot;</span>, error)
+    <span class="k">try</span>:
+        acme.department(<span class="n">&quot;Legal&quot;</span>)
+    <span class="k">except</span> <span class="t">LookupError</span> <span class="k">as</span> error:
+        print(<span class="n">&quot;   no such department:&quot;</span>, error)
+    acme.department(<span class="n">&quot;HR&quot;</span>).add(Employee(<span class="n">&quot;Esha&quot;</span>, <span class="n">&quot;analyst&quot;</span>, <span class="n">40_000</span>))      <span class="c"># a second Esha, in another department</span>
+    <span class="k">try</span>:
+        acme.transfer(<span class="n">&quot;Esha&quot;</span>, <span class="n">&quot;Sales&quot;</span>, <span class="n">&quot;HR&quot;</span>)
+    <span class="k">except</span> DuplicateEmployeeError <span class="k">as</span> error:
+        print(<span class="n">&quot;   transfer clash:&quot;</span>, error)
+    print(<span class="n">&quot;   Esha is still in Sales:&quot;</span>, <span class="n">&quot;Esha&quot;</span> <span class="k">in</span> acme.department(<span class="n">&quot;Sales&quot;</span>), <span class="n">&quot;| headcount:&quot;</span>, acme.headcount())
+    print()
+
+    empty = Department(<span class="n">&quot;Legal&quot;</span>)
+    print(<span class="n">&quot;An empty department:&quot;</span>, empty, <span class="n">&quot;| highest paid:&quot;</span>, empty.highest_paid())
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+Departments: [&#x27;Engineering&#x27;, &#x27;HR&#x27;, &#x27;Sales&#x27;]
+Headcount: 6 | payroll: 435,000
+   Engineering (3 people, payroll 240,000)
+   HR (1 person, payroll 60,000)
+   Sales (2 people, payroll 135,000)
+
+Looking inside Engineering
+   people: 3 | Asha in it? True | Zed in it? False
+   names : [&#x27;Asha&#x27;, &#x27;Bilal&#x27;, &#x27;Chitra&#x27;]
+   average salary: 80000.0
+   highest paid  : Asha (developer, 90,000)
+   by role       : {&#x27;developer&#x27;: [&#x27;Asha&#x27;, &#x27;Bilal&#x27;], &#x27;tester&#x27;: [&#x27;Chitra&#x27;]}
+   repr          : Employee(&#x27;Chitra&#x27;, &#x27;tester&#x27;, 70000)
+
+A 10% raise for Engineering costs 24,000 a month more
+   Asha now earns 99,000
+
+Chitra moved to Sales.
+   Same object in the new place? True
+   Engineering: 2 | Sales: 3
+   Company headcount is still 6
+
+Things that are refused:
+   duplicate : Dev is already in Sales
+   not found : Nobody is not in Engineering
+   no such department: no department called Legal
+   transfer clash: Esha is already in HR
+   Esha is still in Sales: True | headcount: 7
+
+An empty department: Legal (0 people, payroll 0) | highest paid: None
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 27 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Add a fourth department with two people and print the company payroll before and after.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Add a <code class="mono">find</code> for the whole company: <code class="mono">company.find_employee(name)</code> returning the person and the department name.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">top_earners(department, count)</code> that returns the best paid people.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">salary_report(department)</code> returning aligned text lines and a total.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">merge_departments(first, second, new_name)</code> that refuses duplicate names.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Make an <code class="mono">Intern</code> that is an <code class="mono">Employee</code> with a fixed salary of 15,000 and no raises. Which methods do you override?</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: a misspelt attribute, the same object held in two lists, and a mutable default argument in <code class="mono">__init__</code>. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">03-professional-python/25-employee-department</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-26.html"><span class="k2">Next</span><span class="v">26 Vehicle Hierarchy</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>
