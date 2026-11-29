@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 1027" width="880" height="1027" role="img" aria-labelledby="t d">
+<title id="t">Program 35 flow: Log Pattern Finder</title><desc id="d">Flow of Program 35, Log Pattern Finder: 1. A log file, line by line; 2. Match the pattern; 3. Check the meaning; 4. Build a LogEntry; 5. Filter, count, print</desc>
+<rect width="880" height="1027" rx="18" fill="#F8FAFC"/>
+<clipPath id="c"><rect width="880" height="1027" rx="18"/></clipPath>
+<g clip-path="url(#c)">
+<rect x="0" y="0" width="880" height="86" fill="#0E1726"/>
+<rect x="0" y="86" width="880" height="5" fill="#B83A0E"/>
+<text x="30" y="34" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#F4A582" letter-spacing="1.2">PHASE 04 · PYTHONIC PYTHON · PROGRAM 35 OF 51</text>
+<text x="30" y="68" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="27" font-weight="700" fill="#FFFFFF">Log Pattern Finder</text>
+<rect x="30" y="112" width="820" height="97" rx="12" fill="#FFF7ED" stroke="#FDBA74"/>
+<text x="50" y="135" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#B83A0E" letter-spacing="1.1">IN EVERYDAY WORDS</text>
+<text x="50" y="158" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="15.5" font-style="italic" fill="#1E293B">A post-room sorter holding a stencil with cut-out windows: each envelope is laid under it, the</text>
+<text x="50" y="179" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="15.5" font-style="italic" fill="#1E293B">date, level and module show through the windows, and envelopes that do not fit go into the</text>
+<text x="50" y="200" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="15.5" font-style="italic" fill="#1E293B">damaged tray.</text>
+<text x="30" y="235" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#475569" letter-spacing="1.1">HOW IT FLOWS, STEP BY STEP</text>
+<rect x="30" y="249" width="820" height="72" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="249" width="7" height="72" rx="3" fill="#334155"/>
+<circle cx="73" cy="285.0" r="17" fill="#334155"/>
+<text x="73" y="291.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="106" y="277" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">A log file, line by line</text>
+<text x="106" y="299" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">A generator reads one line at a time inside a with block.</text>
+<rect x="756" y="263" width="74" height="22" rx="11" fill="#334155" fill-opacity="0.12"/>
+<text x="793" y="278" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#334155" text-anchor="middle" letter-spacing="1">INPUT</text>
+<text x="830" y="305" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">reader.py</text>
+<path d="M73 324 L73 340 M67 334 L73 341 L79 334" stroke="#94A3B8" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30" y="345" width="820" height="90" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="345" width="7" height="90" rx="3" fill="#0F766E"/>
+<circle cx="73" cy="390.0" r="17" fill="#0F766E"/>
+<text x="73" y="396.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="106" y="373" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">Match the pattern</text>
+<text x="106" y="395" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">One regular expression with named groups cuts out date, level, module and</text>
+<text x="106" y="413" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">message.</text>
+<rect x="756" y="359" width="74" height="22" rx="11" fill="#0F766E" fill-opacity="0.12"/>
+<text x="793" y="374" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#0F766E" text-anchor="middle" letter-spacing="1">WORK</text>
+<text x="830" y="419" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">patterns.py</text>
+<path d="M73 438 L73 454 M67 448 L73 455 L79 448" stroke="#94A3B8" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30" y="459" width="820" height="90" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="459" width="7" height="90" rx="3" fill="#B45309"/>
+<circle cx="73" cy="504.0" r="17" fill="#B45309"/>
+<text x="73" y="510.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="106" y="487" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">Check the meaning</text>
+<text x="106" y="509" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">strptime rejects month 32, and an unknown level is not matched, so the</text>
+<text x="106" y="527" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">line is counted as damaged.</text>
+<rect x="756" y="473" width="74" height="22" rx="11" fill="#B45309" fill-opacity="0.12"/>
+<text x="793" y="488" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#B45309" text-anchor="middle" letter-spacing="1">CHECK</text>
+<text x="830" y="533" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">entries.py</text>
+<path d="M73 552 L73 568 M67 562 L73 569 L79 562" stroke="#94A3B8" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30" y="573" width="820" height="72" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="573" width="7" height="72" rx="3" fill="#6D28D9"/>
+<circle cx="73" cy="609.0" r="17" fill="#6D28D9"/>
+<text x="73" y="615.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<text x="106" y="601" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">Build a LogEntry</text>
+<text x="106" y="623" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">A frozen dataclass with an IntEnum level and the key=value fields.</text>
+<rect x="756" y="587" width="74" height="22" rx="11" fill="#6D28D9" fill-opacity="0.12"/>
+<text x="793" y="602" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#6D28D9" text-anchor="middle" letter-spacing="1">STORE</text>
+<text x="830" y="629" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">entries.py</text>
+<path d="M73 648 L73 664 M67 658 L73 665 L79 658" stroke="#94A3B8" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30" y="669" width="820" height="72" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="669" width="7" height="72" rx="3" fill="#B83A0E"/>
+<circle cx="73" cy="705.0" r="17" fill="#B83A0E"/>
+<text x="73" y="711.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">5</text>
+<text x="106" y="697" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">Filter, count, print</text>
+<text x="106" y="719" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">Chained filters, Counter and groupby give the report, with e-mails masked.</text>
+<rect x="756" y="683" width="74" height="22" rx="11" fill="#B83A0E" fill-opacity="0.12"/>
+<text x="793" y="698" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#B83A0E" text-anchor="middle" letter-spacing="1">RESULT</text>
+<text x="830" y="725" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">report.py</text>
+<rect x="30" y="769" width="402" height="204" rx="12" fill="#FEF2F2" stroke="#FCA5A5"/>
+<text x="48" y="794" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#B91C1C" letter-spacing="1.1">IF IT GOES WRONG</text>
+<text x="48" y="817" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#450A0A">search returns None when nothing fits, greedy .*</text>
+<text x="48" y="836" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#450A0A">swallows too much, and an unescaped dot matches</text>
+<text x="48" y="855" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#450A0A">any character.</text>
+<rect x="448" y="769" width="402" height="204" rx="12" fill="#F0FDFA" stroke="#5EEAD4"/>
+<text x="466" y="794" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#0F766E" letter-spacing="1.1">FOR EXPERTS</text>
+<text x="466" y="817" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">A compiled pattern is an automaton-like object</text>
+<text x="466" y="836" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">reused across calls; re.compile is cached</text>
+<text x="466" y="855" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">internally but lru_cache makes the reuse explicit.</text>
+<text x="466" y="874" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">match anchors at the start, search scans,</text>
+<text x="466" y="893" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">fullmatch needs the whole string. Lazy quantifiers</text>
+<text x="466" y="912" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">backtrack less on wide inputs, and a generator</text>
+<text x="466" y="931" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">reading under with keeps memory flat however large</text>
+<text x="466" y="950" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">the file is.</text>
+<circle cx="36" cy="999" r="6" fill="#334155"/>
+<text x="48" y="1003" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Input</text>
+<circle cx="136" cy="999" r="6" fill="#0F766E"/>
+<text x="148" y="1003" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Work</text>
+<circle cx="236" cy="999" r="6" fill="#B45309"/>
+<text x="248" y="1003" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Check</text>
+<circle cx="336" cy="999" r="6" fill="#6D28D9"/>
+<text x="348" y="1003" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Store</text>
+<circle cx="436" cy="999" r="6" fill="#B83A0E"/>
+<text x="448" y="1003" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Result</text>
+<text x="850" y="1003" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="600" fill="#64748B" text-anchor="end">CodeChanakya · Core Python</text>
+</g>
+<rect x="0.5" y="0.5" width="879" height="1026" rx="18" fill="none" stroke="#CBD5E1"/>
+</svg>

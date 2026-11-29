@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 1082" width="880" height="1082" role="img" aria-labelledby="t d">
+<title id="t">Program 40 flow: Shippable Package</title><desc id="d">Flow of Program 40, Shippable Package: 1. A project folder; 2. Check the label; 3. Agree on the version; 4. Pack the wheel; 5. Verify, install, run</desc>
+<rect width="880" height="1082" rx="18" fill="#F8FAFC"/>
+<clipPath id="c"><rect width="880" height="1082" rx="18"/></clipPath>
+<g clip-path="url(#c)">
+<rect x="0" y="0" width="880" height="86" fill="#0E1726"/>
+<rect x="0" y="86" width="880" height="5" fill="#B83A0E"/>
+<text x="30" y="34" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#F4A582" letter-spacing="1.2">PHASE 05 · REAL-WORLD PYTHON · PROGRAM 40 OF 51</text>
+<text x="30" y="68" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="27" font-weight="700" fill="#FFFFFF">Shippable Package</text>
+<rect x="30" y="112" width="820" height="97" rx="12" fill="#FFF7ED" stroke="#FDBA74"/>
+<text x="50" y="135" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#B83A0E" letter-spacing="1.1">IN EVERYDAY WORDS</text>
+<text x="50" y="158" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="15.5" font-style="italic" fill="#1E293B">Shipping a parcel: you fill in the label (pyproject.toml), pack the goods in a box with a</text>
+<text x="50" y="179" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="15.5" font-style="italic" fill="#1E293B">packing list (the wheel and its RECORD), check every item against the list, and the receiver</text>
+<text x="50" y="200" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="15.5" font-style="italic" fill="#1E293B">unpacks it into the right shelf and can return it by the same list.</text>
+<text x="30" y="235" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#475569" letter-spacing="1.1">HOW IT FLOWS, STEP BY STEP</text>
+<rect x="30" y="249" width="820" height="72" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="249" width="7" height="72" rx="3" fill="#334155"/>
+<circle cx="73" cy="285.0" r="17" fill="#334155"/>
+<text x="73" y="291.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="106" y="277" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">A project folder</text>
+<text x="106" y="299" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">pyproject.toml, src/&lt;package&gt;/ and a README.</text>
+<rect x="756" y="263" width="74" height="22" rx="11" fill="#334155" fill-opacity="0.12"/>
+<text x="793" y="278" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#334155" text-anchor="middle" letter-spacing="1">INPUT</text>
+<text x="830" y="305" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">example/pyproject.toml</text>
+<path d="M73 324 L73 340 M67 334 L73 341 L79 334" stroke="#94A3B8" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30" y="345" width="820" height="90" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="345" width="7" height="90" rx="3" fill="#0F766E"/>
+<circle cx="73" cy="390.0" r="17" fill="#0F766E"/>
+<text x="73" y="396.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="106" y="373" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">Check the label</text>
+<text x="106" y="395" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">tomllib reads the file and problems() lists anything wrong before anything</text>
+<text x="106" y="413" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">is built.</text>
+<rect x="756" y="359" width="74" height="22" rx="11" fill="#0F766E" fill-opacity="0.12"/>
+<text x="793" y="374" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#0F766E" text-anchor="middle" letter-spacing="1">WORK</text>
+<text x="830" y="419" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">project.py</text>
+<path d="M73 438 L73 454 M67 448 L73 455 L79 448" stroke="#94A3B8" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30" y="459" width="820" height="90" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="459" width="7" height="90" rx="3" fill="#B45309"/>
+<circle cx="73" cy="504.0" r="17" fill="#B45309"/>
+<text x="73" y="510.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="106" y="487" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">Agree on the version</text>
+<text x="106" y="509" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">pyproject.toml and __version__ must say the same, and versions compare as</text>
+<text x="106" y="527" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">numbers.</text>
+<rect x="756" y="473" width="74" height="22" rx="11" fill="#B45309" fill-opacity="0.12"/>
+<text x="793" y="488" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#B45309" text-anchor="middle" letter-spacing="1">CHECK</text>
+<text x="830" y="533" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">versions.py</text>
+<path d="M73 552 L73 568 M67 562 L73 569 L79 562" stroke="#94A3B8" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30" y="573" width="820" height="90" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="573" width="7" height="90" rx="3" fill="#6D28D9"/>
+<circle cx="73" cy="618.0" r="17" fill="#6D28D9"/>
+<text x="73" y="624.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<text x="106" y="601" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">Pack the wheel</text>
+<text x="106" y="623" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">A zip with the files, METADATA, WHEEL, entry_points and a RECORD of every</text>
+<text x="106" y="641" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">hash.</text>
+<rect x="756" y="587" width="74" height="22" rx="11" fill="#6D28D9" fill-opacity="0.12"/>
+<text x="793" y="602" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#6D28D9" text-anchor="middle" letter-spacing="1">STORE</text>
+<text x="830" y="647" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">wheel.py</text>
+<path d="M73 666 L73 682 M67 676 L73 683 L79 676" stroke="#94A3B8" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30" y="687" width="820" height="90" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="687" width="7" height="90" rx="3" fill="#B83A0E"/>
+<circle cx="73" cy="732.0" r="17" fill="#B83A0E"/>
+<text x="73" y="738.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">5</text>
+<text x="106" y="715" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">Verify, install, run</text>
+<text x="106" y="737" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">Hashes are checked, unsafe paths refused, the package imports, its command</text>
+<text x="106" y="755" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">runs, and uninstall removes only what RECORD lists.</text>
+<rect x="756" y="701" width="74" height="22" rx="11" fill="#B83A0E" fill-opacity="0.12"/>
+<text x="793" y="716" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#B83A0E" text-anchor="middle" letter-spacing="1">RESULT</text>
+<text x="830" y="761" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">expected-output.txt</text>
+<rect x="30" y="805" width="402" height="223" rx="12" fill="#FEF2F2" stroke="#FCA5A5"/>
+<text x="48" y="830" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#B91C1C" letter-spacing="1.1">IF IT GOES WRONG</text>
+<text x="48" y="853" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#450A0A">An uninstalled package cannot be imported,</text>
+<text x="48" y="872" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#450A0A">versions compared as text sort wrongly, and</text>
+<text x="48" y="891" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#450A0A">tomllib needs a file opened in binary mode.</text>
+<rect x="448" y="805" width="402" height="223" rx="12" fill="#F0FDFA" stroke="#5EEAD4"/>
+<text x="466" y="830" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#0F766E" letter-spacing="1.1">FOR EXPERTS</text>
+<text x="466" y="853" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">A pure-Python wheel is a zip with a fixed layout:</text>
+<text x="466" y="872" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">package files plus NAME-VERSION.dist-</text>
+<text x="466" y="891" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">info/{METADATA,WHEEL,RECORD,entry_points.txt}.</text>
+<text x="466" y="910" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">Installers verify RECORD hashes, reject path</text>
+<text x="466" y="929" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">traversal, and unpack into site-packages; console</text>
+<text x="466" y="948" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">scripts are generated from entry_points.</text>
+<text x="466" y="967" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">importlib.metadata reads the same dist-info at run</text>
+<text x="466" y="986" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">time, which is why version("x") and entry_points()</text>
+<text x="466" y="1005" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">work without importing x.</text>
+<circle cx="36" cy="1054" r="6" fill="#334155"/>
+<text x="48" y="1058" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Input</text>
+<circle cx="136" cy="1054" r="6" fill="#0F766E"/>
+<text x="148" y="1058" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Work</text>
+<circle cx="236" cy="1054" r="6" fill="#B45309"/>
+<text x="248" y="1058" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Check</text>
+<circle cx="336" cy="1054" r="6" fill="#6D28D9"/>
+<text x="348" y="1058" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Store</text>
+<circle cx="436" cy="1054" r="6" fill="#B83A0E"/>
+<text x="448" y="1058" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Result</text>
+<text x="850" y="1058" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="600" fill="#64748B" text-anchor="end">CodeChanakya · Core Python</text>
+</g>
+<rect x="0.5" y="0.5" width="879" height="1081" rx="18" fill="none" stroke="#CBD5E1"/>
+</svg>

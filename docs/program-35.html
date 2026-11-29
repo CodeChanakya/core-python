@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log Pattern Finder | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 04 · Pythonic Python · Program 35 of 51</p>
+    <h1>Log Pattern Finder</h1>
+    <div class="tags">
+      <span class="tag">Intermediate</span>
+      <span class="chip" style="background:#fff">regex</span>
+      <span class="chip" style="background:#fff">groups</span>
+      <span class="chip" style="background:#fff">Phase 4 project</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>Every real system writes logs, and logs are text. Somewhere inside thousands of lines is the one error, the one user, the one address you need. A <b>regular expression</b> is a pattern for text: &quot;four digits, a dash, two digits&quot; describes a date without naming any date. Python&#x27;s <code class="mono">re</code> module finds, cuts out and rewrites text that fits a pattern.</p>
+        <p>The Log Pattern Finder is the project that closes Phase 4. It reads a log file lazily with a generator, uses a regular expression to turn each line into a <code class="mono">LogEntry</code> dataclass with an <code class="mono">IntEnum</code> level, caches compiled patterns with a decorator, counts with <code class="mono">collections</code>, groups repeated lines with <code class="mono">itertools</code>, and masks e-mail addresses before printing. Damaged lines are counted, not allowed to crash the run.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-35.svg"><img src="flows/program-35.svg" alt="Flow of Program 35, Log Pattern Finder, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A post-room sorter holding a stencil with cut-out windows: each envelope is laid under it, the date, level and module show through the windows, and envelopes that do not fit go into the damaged tray.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>A compiled pattern is an automaton-like object reused across calls; re.compile is cached internally but lru_cache makes the reuse explicit. match anchors at the start, search scans, fullmatch needs the whole string. Lazy quantifiers backtrack less on wide inputs, and a generator reading under with keeps memory flat however large the file is.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>A log file, line by line</b> (input): A generator reads one line at a time inside a with block.</li><li><b>Match the pattern</b> (work): One regular expression with named groups cuts out date, level, module and message.</li><li><b>Check the meaning</b> (check): strptime rejects month 32, and an unknown level is not matched, so the line is counted as damaged.</li><li><b>Build a LogEntry</b> (store): A frozen dataclass with an IntEnum level and the key=value fields.</li><li><b>Filter, count, print</b> (result): Chained filters, Counter and groupby give the report, with e-mails masked.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Runs the whole project on a fixed log written to a temporary folder.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/logfinder/patterns.py</b><span class="d">Start here. Every regular expression lives in this one file, each with a comment.</span></span></li>
+          <li><span class="badge">3</span><span><b>src/logfinder/entries.py</b><span class="d">Turns a matched line into a <code class="mono">LogEntry</code>, and refuses impossible dates.</span></span></li>
+          <li><span class="badge">4</span><span><b>src/logfinder/reader.py</b><span class="d">A generator that reads one line at a time, plus small filters you can chain.</span></span></li>
+          <li><span class="badge">5</span><span><b>src/logfinder/report.py</b><span class="d">Counting, grouping and the text report.</span></span></li>
+          <li><span class="badge">6</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">7</span><span><b>tests/test_logfinder.py</b><span class="d">Patterns, parsing, reading, filtering and reporting, each tested alone.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/logfinder/patterns.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Every regular expression in the project, in one place.&quot;&quot;&quot;</span>
+<span class="k">import</span> re
+<span class="k">from</span> functools <span class="k">import</span> lru_cache
+
+<span class="c"># A log line looks like:  2026-03-02 09:15:07 ERROR [payments] Card declined user=alice</span>
+<span class="c"># re.VERBOSE lets us spread the pattern over several lines and add comments.</span>
+LINE = re.compile(<span class="n">r&quot;&quot;&quot;
+    ^(?P&lt;when&gt;\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}:\d{2})   # date and time
+    \s+(?P&lt;level&gt;DEBUG|INFO|WARNING|ERROR|CRITICAL)   # one of five words
+    \s+\[(?P&lt;module&gt;[\w.-]+)\]                        # [module-name]
+    \s+(?P&lt;message&gt;.*?)\s*$                           # the rest, without trailing spaces
+&quot;&quot;&quot;</span>, re.VERBOSE)
+
+PAIR = re.compile(<span class="n">r&quot;\b(\w+)=(\S+)&quot;</span>)                   <span class="c"># key=value (no spaces inside the value)</span>
+IP = re.compile(<span class="n">r&quot;\b(?:\d{1,3}\.){3}\d{1,3}\b&quot;</span>)       <span class="c"># four groups of 1-3 digits, joined by dots</span>
+EMAIL = re.compile(<span class="n">r&quot;\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b&quot;</span>)
+DURATION = re.compile(<span class="n">r&quot;\b(?P&lt;number&gt;\d+)(?P&lt;unit&gt;ms|s|m)\b&quot;</span>)   <span class="c"># 30s, 250ms, 5m</span>
+SEPARATORS = re.compile(<span class="n">r&quot;[,;]\s*&quot;</span>)                   <span class="c"># a comma or semicolon, then any spaces</span>
+
+
+<span class="k">def</span> <span class="t">find_pairs</span>(message):
+    <span class="n">&quot;&quot;&quot;&#x27;user=alice id=7&#x27; -&gt; {&#x27;user&#x27;: &#x27;alice&#x27;, &#x27;id&#x27;: &#x27;7&#x27;}&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="t">dict</span>(PAIR.findall(message))
+
+
+<span class="k">def</span> <span class="t">valid_ip</span>(text):
+    <span class="n">&quot;&quot;&quot;The pattern only checks the shape. Each part must also be 255 or less.&quot;&quot;&quot;</span>
+    <span class="k">return</span> IP.fullmatch(text) <span class="k">is</span> <span class="k">not</span> <span class="k">None</span> <span class="k">and</span> all(<span class="t">int</span>(part) &lt;= <span class="n">255</span> <span class="k">for</span> part <span class="k">in</span> text.split(<span class="n">&quot;.&quot;</span>))
+
+
+<span class="k">def</span> <span class="t">find_ips</span>(text):
+    <span class="k">return</span> [candidate <span class="k">for</span> candidate <span class="k">in</span> IP.findall(text) <span class="k">if</span> valid_ip(candidate)]
+
+
+<span class="k">def</span> <span class="t">find_durations</span>(text):
+    <span class="n">&quot;&quot;&quot;&#x27;Timeout after 30s then 250ms&#x27; -&gt; [(30, &#x27;s&#x27;), (250, &#x27;ms&#x27;)]&quot;&quot;&quot;</span>
+    <span class="k">return</span> [(<span class="t">int</span>(m[<span class="n">&quot;number&quot;</span>]), m[<span class="n">&quot;unit&quot;</span>]) <span class="k">for</span> m <span class="k">in</span> DURATION.finditer(text)]
+
+
+<span class="k">def</span> <span class="t">mask_emails</span>(text):
+    <span class="n">&quot;&quot;&quot;alice@example.com -&gt; a***@example.com. sub() accepts a function that receives each match.&quot;&quot;&quot;</span>
+    <span class="k">def</span> <span class="t">hide</span>(match):
+        address = match.group()
+        <span class="k">return</span> address[<span class="n">0</span>] + <span class="n">&quot;***&quot;</span> + address[address.index(<span class="n">&quot;@&quot;</span>):]
+    <span class="k">return</span> EMAIL.sub(hide, text)
+
+
+<span class="k">def</span> <span class="t">split_items</span>(text):
+    <span class="n">&quot;&quot;&quot;&#x27;a, b;c&#x27; -&gt; [&#x27;a&#x27;, &#x27;b&#x27;, &#x27;c&#x27;]&quot;&quot;&quot;</span>
+    <span class="k">return</span> [item <span class="k">for</span> item <span class="k">in</span> SEPARATORS.split(text) <span class="k">if</span> item]
+
+
+@lru_cache(maxsize=<span class="k">None</span>)
+<span class="k">def</span> <span class="t">compiled</span>(pattern, ignore_case=<span class="k">False</span>):
+    <span class="n">&quot;&quot;&quot;Compile a pattern once and remember it. The same call again costs nothing.&quot;&quot;&quot;</span>
+    <span class="k">return</span> re.compile(pattern, re.IGNORECASE <span class="k">if</span> ignore_case <span class="k">else</span> <span class="n">0</span>)
+
+
+<span class="k">def</span> <span class="t">literal</span>(text):
+    <span class="n">&quot;&quot;&quot;Match text exactly. re.escape stops characters such as . and * from acting as pattern symbols.&quot;&quot;&quot;</span>
+    <span class="k">return</span> compiled(re.escape(text))
+
+
+<span class="k">def</span> <span class="t">first_tag</span>(text, lazy):
+    <span class="n">&quot;&quot;&quot;Greedy .* takes as much as it can; lazy .*? takes as little as it can.&quot;&quot;&quot;</span>
+    pattern = <span class="n">r&quot;&lt;.*?&gt;&quot;</span> <span class="k">if</span> lazy <span class="k">else</span> <span class="n">r&quot;&lt;.*&gt;&quot;</span>
+    found = re.search(pattern, text)
+    <span class="k">return</span> found.group() <span class="k">if</span> found <span class="k">else</span> <span class="k">None</span></pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/logfinder/entries.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;One parsed log line: a dataclass, an IntEnum and a parser.&quot;&quot;&quot;</span>
+<span class="k">from</span> dataclasses <span class="k">import</span> dataclass, field
+<span class="k">from</span> datetime <span class="k">import</span> datetime
+<span class="k">from</span> enum <span class="k">import</span> IntEnum
+
+<span class="k">from</span> .patterns <span class="k">import</span> LINE, find_pairs
+
+
+<span class="k">class</span> <span class="t">Level</span>(IntEnum):
+    <span class="n">&quot;&quot;&quot;An IntEnum compares like a number, so Level.ERROR &gt;= Level.WARNING works.&quot;&quot;&quot;</span>
+    DEBUG = <span class="n">10</span>
+    INFO = <span class="n">20</span>
+    WARNING = <span class="n">30</span>
+    ERROR = <span class="n">40</span>
+    CRITICAL = <span class="n">50</span>
+
+
+@dataclass(frozen=<span class="k">True</span>)
+<span class="k">class</span> <span class="t">LogEntry</span>:
+    when: datetime
+    level: Level
+    module: <span class="t">str</span>
+    message: <span class="t">str</span>
+    fields: <span class="t">dict</span> = field(default_factory=<span class="t">dict</span>, compare=<span class="k">False</span>)
+
+
+<span class="k">def</span> <span class="t">parse_line</span>(line):
+    <span class="n">&quot;&quot;&quot;Return a LogEntry, or None if the line is damaged.
+
+    The regular expression checks the SHAPE (for example, two digits for the month).
+    datetime.strptime checks the MEANING (month 13 does not exist), so we need both.
+    &quot;&quot;&quot;</span>
+    match = LINE.match(line.strip())
+    <span class="k">if</span> match <span class="k">is</span> <span class="k">None</span>:
+        <span class="k">return</span> <span class="k">None</span>
+    <span class="k">try</span>:
+        when = datetime.strptime(match[<span class="n">&quot;when&quot;</span>], <span class="n">&quot;%Y-%m-%d %H:%M:%S&quot;</span>)
+    <span class="k">except</span> <span class="t">ValueError</span>:
+        <span class="k">return</span> <span class="k">None</span>
+    message = match[<span class="n">&quot;message&quot;</span>]
+    <span class="k">return</span> LogEntry(when, Level[match[<span class="n">&quot;level&quot;</span>]], match[<span class="n">&quot;module&quot;</span>], message, find_pairs(message))</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/logfinder/reader.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Reading a log lazily, and small filters that can be chained.&quot;&quot;&quot;</span>
+<span class="k">from</span> .entries <span class="k">import</span> parse_line
+<span class="k">from</span> .patterns <span class="k">import</span> compiled, literal
+
+
+<span class="k">def</span> <span class="t">read_entries</span>(path, bad_lines=<span class="k">None</span>):
+    <span class="n">&quot;&quot;&quot;A generator: it reads one line at a time and yields entries as they are found.
+
+    The `with` block closes the file when the generator is finished or closed.
+    Damaged line numbers are added to `bad_lines`, if a list is given.
+    &quot;&quot;&quot;</span>
+    <span class="k">with</span> open(path, encoding=<span class="n">&quot;utf-8&quot;</span>) <span class="k">as</span> file:
+        <span class="k">for</span> number, line <span class="k">in</span> enumerate(file, start=<span class="n">1</span>):
+            <span class="k">if</span> <span class="k">not</span> line.strip():
+                <span class="k">continue</span>
+            entry = parse_line(line)
+            <span class="k">if</span> entry <span class="k">is</span> <span class="k">None</span>:
+                <span class="k">if</span> bad_lines <span class="k">is</span> <span class="k">not</span> <span class="k">None</span>:
+                    bad_lines.append(number)
+            <span class="k">else</span>:
+                <span class="k">yield</span> entry
+
+
+<span class="k">def</span> <span class="t">at_least</span>(entries, level):
+    <span class="k">return</span> (e <span class="k">for</span> e <span class="k">in</span> entries <span class="k">if</span> e.level &gt;= level)
+
+
+<span class="k">def</span> <span class="t">in_modules</span>(entries, *modules):
+    wanted = <span class="t">set</span>(modules)
+    <span class="k">return</span> (e <span class="k">for</span> e <span class="k">in</span> entries <span class="k">if</span> e.module <span class="k">in</span> wanted)
+
+
+<span class="k">def</span> <span class="t">between</span>(entries, start, end):
+    <span class="n">&quot;&quot;&quot;Entries from start up to, but not including, end.&quot;&quot;&quot;</span>
+    <span class="k">return</span> (e <span class="k">for</span> e <span class="k">in</span> entries <span class="k">if</span> start &lt;= e.when &lt; end)
+
+
+<span class="k">def</span> <span class="t">matching</span>(entries, pattern, ignore_case=<span class="k">False</span>):
+    <span class="n">&quot;&quot;&quot;Entries whose message contains something that fits the regular expression.&quot;&quot;&quot;</span>
+    regex = compiled(pattern, ignore_case)
+    <span class="k">return</span> (e <span class="k">for</span> e <span class="k">in</span> entries <span class="k">if</span> regex.search(e.message))
+
+
+<span class="k">def</span> <span class="t">containing</span>(entries, text):
+    <span class="n">&quot;&quot;&quot;Entries whose message contains this exact text, even if it has symbols such as . or ?&quot;&quot;&quot;</span>
+    regex = literal(text)
+    <span class="k">return</span> (e <span class="k">for</span> e <span class="k">in</span> entries <span class="k">if</span> regex.search(e.message))</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/logfinder/report.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Counting, grouping and printing.&quot;&quot;&quot;</span>
+<span class="k">import</span> itertools
+<span class="k">from</span> collections <span class="k">import</span> Counter
+<span class="k">from</span> dataclasses <span class="k">import</span> dataclass, field
+<span class="k">from</span> datetime <span class="k">import</span> datetime
+
+<span class="k">from</span> .entries <span class="k">import</span> Level
+<span class="k">from</span> .patterns <span class="k">import</span> find_ips, mask_emails
+
+
+@dataclass
+<span class="k">class</span> <span class="t">Summary</span>:
+    total: <span class="t">int</span> = <span class="n">0</span>
+    by_level: Counter = field(default_factory=Counter)
+    by_module: Counter = field(default_factory=Counter)
+    first: datetime | <span class="k">None</span> = <span class="k">None</span>
+    last: datetime | <span class="k">None</span> = <span class="k">None</span>
+    errors: <span class="t">list</span> = field(default_factory=<span class="t">list</span>)
+
+
+<span class="k">def</span> <span class="t">summarize</span>(entries):
+    <span class="n">&quot;&quot;&quot;One pass over the entries. Works on a generator, which can only be read once.&quot;&quot;&quot;</span>
+    summary = Summary()
+    <span class="k">for</span> entry <span class="k">in</span> entries:
+        summary.total += <span class="n">1</span>
+        summary.by_level[entry.level] += <span class="n">1</span>
+        summary.by_module[entry.module] += <span class="n">1</span>
+        summary.first = entry.when <span class="k">if</span> summary.first <span class="k">is</span> <span class="k">None</span> <span class="k">else</span> min(summary.first, entry.when)
+        summary.last = entry.when <span class="k">if</span> summary.last <span class="k">is</span> <span class="k">None</span> <span class="k">else</span> max(summary.last, entry.when)
+        <span class="k">if</span> entry.level &gt;= Level.ERROR:
+            summary.errors.append(entry)
+    <span class="k">return</span> summary
+
+
+<span class="k">def</span> <span class="t">top</span>(counter, n=<span class="n">3</span>):
+    <span class="n">&quot;&quot;&quot;The n biggest counts, with ties in alphabetical (or numeric) order so the answer never varies.&quot;&quot;&quot;</span>
+    <span class="k">return</span> sorted(counter.items(), key=<span class="k">lambda</span> pair: (-pair[<span class="n">1</span>], pair[<span class="n">0</span>]))[:n]
+
+
+<span class="k">def</span> <span class="t">busiest_hours</span>(entries, n=<span class="n">2</span>):
+    <span class="k">return</span> top(Counter(e.when.hour <span class="k">for</span> e <span class="k">in</span> entries), n)
+
+
+<span class="k">def</span> <span class="t">failed_logins</span>(entries):
+    <span class="k">return</span> Counter(e.fields[<span class="n">&quot;user&quot;</span>] <span class="k">for</span> e <span class="k">in</span> entries
+                   <span class="k">if</span> e.message.startswith(<span class="n">&quot;Login failed&quot;</span>) <span class="k">and</span> <span class="n">&quot;user&quot;</span> <span class="k">in</span> e.fields)
+
+
+<span class="k">def</span> <span class="t">ip_activity</span>(entries):
+    <span class="k">return</span> Counter(ip <span class="k">for</span> e <span class="k">in</span> entries <span class="k">for</span> ip <span class="k">in</span> find_ips(e.message))
+
+
+<span class="k">def</span> <span class="t">repeated_messages</span>(entries):
+    <span class="n">&quot;&quot;&quot;Neighbouring entries with the same module and message are counted together.&quot;&quot;&quot;</span>
+    groups = itertools.groupby(entries, key=<span class="k">lambda</span> e: (e.module, e.message))
+    counted = [(module, message, len(<span class="t">list</span>(group))) <span class="k">for</span> (module, message), group <span class="k">in</span> groups]
+    <span class="k">return</span> [item <span class="k">for</span> item <span class="k">in</span> counted <span class="k">if</span> item[<span class="n">2</span>] &gt; <span class="n">1</span>]
+
+
+<span class="k">def</span> <span class="t">format_summary</span>(summary):
+    levels = <span class="n">&quot;, &quot;</span>.join(f&quot;{level.name} {count}&quot;
+                       <span class="k">for</span> level, count <span class="k">in</span> sorted(summary.by_level.items(), reverse=<span class="k">True</span>))
+    modules = <span class="n">&quot;, &quot;</span>.join(f&quot;{name} {count}&quot; <span class="k">for</span> name, count <span class="k">in</span> top(summary.by_module, <span class="n">10</span>))
+    span = <span class="n">&quot;nothing&quot;</span> <span class="k">if</span> summary.first <span class="k">is</span> <span class="k">None</span> <span class="k">else</span> f&quot;{summary.first:%H:%M:%S} to {summary.last:%H:%M:%S}&quot;
+    lines = [f&quot;Entries : {summary.total} ({span})&quot;,
+             f&quot;Levels  : {levels <span class="k">or</span> <span class="n">&#x27;none&#x27;</span>}&quot;,
+             f&quot;Modules : {modules <span class="k">or</span> <span class="n">&#x27;none&#x27;</span>}&quot;]
+    <span class="k">for</span> error <span class="k">in</span> summary.errors:
+        lines.append(f&quot;  {error.level.name:8} {error.when:%H:%M:%S} [{error.module}] {mask_emails(error.message)}&quot;)
+    <span class="k">return</span> <span class="n">&quot;\n&quot;</span>.join(lines)</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Runs the whole project on a fixed log written to a temporary folder.&quot;&quot;&quot;</span>
+<span class="k">import</span> tempfile
+<span class="k">from</span> datetime <span class="k">import</span> datetime
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+<span class="k">from</span> logfinder <span class="k">import</span> patterns, reader, report
+<span class="k">from</span> logfinder.entries <span class="k">import</span> Level, parse_line
+
+LOG = <span class="n">&quot;&quot;&quot;\
+2026-03-02 09:00:01 INFO [app] Service started version=2.4.1
+2026-03-02 09:00:05 INFO [auth] Login ok user=alice ip=10.0.0.7
+2026-03-02 09:01:12 WARNING [auth] Login failed user=bob ip=10.0.0.9 attempts=2
+2026-03-02 09:01:40 ERROR [payments] Card declined user=alice id=4821 ip=10.0.0.7
+this line is damaged and has no timestamp
+
+2026-03-02 09:15:07 INFO [payments] Payment ok user=carol id=4822 amount=19.99
+2026-03-02 09:17:30 ERROR [db] Timeout after 30s host=db1.internal
+2026-03-02 09:17:31 ERROR [db] Timeout after 30s host=db1.internal
+2026-03-02 09:30:00 DEBUG [cache] Hit ratio 0.93
+2026-03-02 10:02:44 WARNING [auth] Login failed user=bob ip=10.0.0.9 attempts=3
+2026-03-02 10:02:50 CRITICAL [auth] Account locked user=bob ip=10.0.0.9 contact=bob@example.com
+2026-03-02 10:05:00 INFO [app] Health check ok
+2026-03-02 10:20:13 ERROR [payments] Card declined user=dave id=4830 ip=192.168.1.20
+2026-03-32 10:21:00 INFO [app] Impossible date
+2026-03-02 11:00:00 info [app] Lower-case level
+2026-03-02 11:00:05 INFO [app] Service stopped
+&quot;&quot;&quot;</span>
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    <span class="k">with</span> tempfile.TemporaryDirectory() <span class="k">as</span> folder:
+        path = Path(folder) / <span class="n">&quot;app.log&quot;</span>
+        path.write_text(LOG, encoding=<span class="n">&quot;utf-8&quot;</span>)
+
+        print(<span class="n">&quot;1. Parsing one line&quot;</span>)
+        entry = parse_line(<span class="n">&quot;2026-03-02 09:01:40 ERROR [payments] Card declined user=alice id=4821&quot;</span>)
+        print(<span class="n">&quot;  &quot;</span>, entry.level.name, entry.module, <span class="n">&quot;|&quot;</span>, entry.message)
+        print(<span class="n">&quot;   fields:&quot;</span>, entry.fields)
+        print(<span class="n">&quot;   regex groups:&quot;</span>, patterns.LINE.match(<span class="n">&quot;2026-03-02 09:01:40 ERROR [payments] hi&quot;</span>).groupdict())
+        print()
+
+        print(<span class="n">&quot;2. Reading lazily&quot;</span>)
+        bad = []
+        stream = reader.read_entries(path, bad)
+        print(<span class="n">&quot;   before reading anything, damaged lines found:&quot;</span>, bad)
+        first = next(stream)
+        print(<span class="n">&quot;   first entry:&quot;</span>, first.module, <span class="n">&quot;|&quot;</span>, first.message)
+        rest = <span class="t">list</span>(stream)
+        print(<span class="n">&quot;   entries read:&quot;</span>, <span class="n">1</span> + len(rest), <span class="n">&quot;| damaged line numbers:&quot;</span>, bad)
+        print(<span class="n">&quot;   (the three damaged lines: no timestamp, month 32, lower-case level)&quot;</span>)
+        print()
+
+        print(<span class="n">&quot;3. The summary&quot;</span>)
+        print(report.format_summary(report.summarize(reader.read_entries(path))))
+        print()
+
+        print(<span class="n">&quot;4. Filtering with chained generators&quot;</span>)
+        warnings = reader.at_least(reader.read_entries(path), Level.WARNING)
+        auth = reader.in_modules(warnings, <span class="n">&quot;auth&quot;</span>)
+        print(<span class="n">&quot;   warnings or worse in auth:&quot;</span>, [(e.when.strftime(<span class="n">&quot;%H:%M:%S&quot;</span>), e.level.name) <span class="k">for</span> e <span class="k">in</span> auth])
+        window = reader.between(reader.read_entries(path), datetime(<span class="n">2026</span>, <span class="n">3</span>, <span class="n">2</span>, <span class="n">9</span>, <span class="n">15</span>), datetime(<span class="n">2026</span>, <span class="n">3</span>, <span class="n">2</span>, <span class="n">9</span>, <span class="n">31</span>))
+        print(<span class="n">&quot;   between 09:15 and 09:31 :&quot;</span>, [e.message[:<span class="n">20</span>] <span class="k">for</span> e <span class="k">in</span> window])
+        print()
+
+        print(<span class="n">&quot;5. Searching by pattern&quot;</span>)
+        patterns.compiled.cache_clear()
+        declined = <span class="t">list</span>(reader.matching(reader.read_entries(path), <span class="n">r&quot;declined user=(\w+)&quot;</span>))
+        print(<span class="n">&quot;   &#x27;declined user=...&#x27; :&quot;</span>, [e.fields[<span class="n">&quot;user&quot;</span>] <span class="k">for</span> e <span class="k">in</span> declined])
+        again = <span class="t">list</span>(reader.matching(reader.read_entries(path), <span class="n">r&quot;declined user=(\w+)&quot;</span>))
+        print(<span class="n">&quot;   same pattern again  :&quot;</span>, len(again), <span class="n">&quot;found; cache hits:&quot;</span>, patterns.compiled.cache_info().hits)
+        print(<span class="n">&quot;   ignoring case       :&quot;</span>, len(<span class="t">list</span>(reader.matching(reader.read_entries(path), <span class="n">r&quot;TIMEOUT&quot;</span>, ignore_case=<span class="k">True</span>))))
+        print(<span class="n">&quot;   exact text &#x27;ratio 0.93&#x27;:&quot;</span>, len(<span class="t">list</span>(reader.containing(reader.read_entries(path), <span class="n">&quot;ratio 0.93&quot;</span>))))
+        print(<span class="n">&quot;   the pattern &#x27;ratio 0.93&#x27; also matches &#x27;ratio 0x93&#x27;:&quot;</span>, <span class="t">bool</span>(patterns.compiled(<span class="n">r&quot;ratio 0.93&quot;</span>).search(<span class="n">&quot;ratio 0x93&quot;</span>)))
+        print()
+
+        print(<span class="n">&quot;6. Counting&quot;</span>)
+        print(<span class="n">&quot;   failed logins :&quot;</span>, report.top(report.failed_logins(reader.read_entries(path))))
+        print(<span class="n">&quot;   busiest hours :&quot;</span>, report.busiest_hours(reader.read_entries(path)))
+        print(<span class="n">&quot;   ip addresses  :&quot;</span>, report.top(report.ip_activity(reader.read_entries(path))))
+        print(<span class="n">&quot;   repeated lines:&quot;</span>, report.repeated_messages(reader.read_entries(path)))
+        print()
+
+        print(<span class="n">&quot;7. Small pattern tools&quot;</span>)
+        print(<span class="n">&quot;   find_durations:&quot;</span>, patterns.find_durations(<span class="n">&quot;Timeout after 30s, then 250ms, then 5m&quot;</span>))
+        print(<span class="n">&quot;   valid_ip      :&quot;</span>, {ip: patterns.valid_ip(ip) <span class="k">for</span> ip <span class="k">in</span> [<span class="n">&quot;10.0.0.7&quot;</span>, <span class="n">&quot;300.1.1.1&quot;</span>, <span class="n">&quot;1.2.3&quot;</span>]})
+        print(<span class="n">&quot;   find_ips      :&quot;</span>, patterns.find_ips(<span class="n">&quot;from 10.0.0.7 via 999.9.9.9 to 192.168.1.20&quot;</span>))
+        print(<span class="n">&quot;   mask_emails   :&quot;</span>, patterns.mask_emails(<span class="n">&quot;write to alice@example.com or bob.smith@mail.co.uk&quot;</span>))
+        print(<span class="n">&quot;   split_items   :&quot;</span>, patterns.split_items(<span class="n">&quot;red, green;blue,  pink&quot;</span>))
+        print(<span class="n">&quot;   greedy vs lazy:&quot;</span>, patterns.first_tag(<span class="n">&quot;&lt;b&gt;bold&lt;/b&gt;&quot;</span>, lazy=<span class="k">False</span>), <span class="n">&quot;vs&quot;</span>, patterns.first_tag(<span class="n">&quot;&lt;b&gt;bold&lt;/b&gt;&quot;</span>, lazy=<span class="k">True</span>))
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+1. Parsing one line
+   ERROR payments | Card declined user=alice id=4821
+   fields: {&#x27;user&#x27;: &#x27;alice&#x27;, &#x27;id&#x27;: &#x27;4821&#x27;}
+   regex groups: {&#x27;when&#x27;: &#x27;2026-03-02 09:01:40&#x27;, &#x27;level&#x27;: &#x27;ERROR&#x27;, &#x27;module&#x27;: &#x27;payments&#x27;, &#x27;message&#x27;: &#x27;hi&#x27;}
+
+2. Reading lazily
+   before reading anything, damaged lines found: []
+   first entry: app | Service started version=2.4.1
+   entries read: 13 | damaged line numbers: [5, 15, 16]
+   (the three damaged lines: no timestamp, month 32, lower-case level)
+
+3. The summary
+Entries : 13 (09:00:01 to 11:00:05)
+Levels  : CRITICAL 1, ERROR 4, WARNING 2, INFO 5, DEBUG 1
+Modules : auth 4, app 3, payments 3, db 2, cache 1
+  ERROR    09:01:40 [payments] Card declined user=alice id=4821 ip=10.0.0.7
+  ERROR    09:17:30 [db] Timeout after 30s host=db1.internal
+  ERROR    09:17:31 [db] Timeout after 30s host=db1.internal
+  CRITICAL 10:02:50 [auth] Account locked user=bob ip=10.0.0.9 contact=b***@example.com
+  ERROR    10:20:13 [payments] Card declined user=dave id=4830 ip=192.168.1.20
+
+4. Filtering with chained generators
+   warnings or worse in auth: [(&#x27;09:01:12&#x27;, &#x27;WARNING&#x27;), (&#x27;10:02:44&#x27;, &#x27;WARNING&#x27;), (&#x27;10:02:50&#x27;, &#x27;CRITICAL&#x27;)]
+   between 09:15 and 09:31 : [&#x27;Payment ok user=caro&#x27;, &#x27;Timeout after 30s ho&#x27;, &#x27;Timeout after 30s ho&#x27;, &#x27;Hit ratio 0.93&#x27;]
+
+5. Searching by pattern
+   &#x27;declined user=...&#x27; : [&#x27;alice&#x27;, &#x27;dave&#x27;]
+   same pattern again  : 2 found; cache hits: 1
+   ignoring case       : 2
+   exact text &#x27;ratio 0.93&#x27;: 1
+   the pattern &#x27;ratio 0.93&#x27; also matches &#x27;ratio 0x93&#x27;: True
+
+6. Counting
+   failed logins : [(&#x27;bob&#x27;, 2)]
+   busiest hours : [(9, 8), (10, 4)]
+   ip addresses  : [(&#x27;10.0.0.9&#x27;, 3), (&#x27;10.0.0.7&#x27;, 2), (&#x27;192.168.1.20&#x27;, 1)]
+   repeated lines: [(&#x27;db&#x27;, &#x27;Timeout after 30s host=db1.internal&#x27;, 2)]
+
+7. Small pattern tools
+   find_durations: [(30, &#x27;s&#x27;), (250, &#x27;ms&#x27;), (5, &#x27;m&#x27;)]
+   valid_ip      : {&#x27;10.0.0.7&#x27;: True, &#x27;300.1.1.1&#x27;: False, &#x27;1.2.3&#x27;: False}
+   find_ips      : [&#x27;10.0.0.7&#x27;, &#x27;192.168.1.20&#x27;]
+   mask_emails   : write to a***@example.com or b***@mail.co.uk
+   split_items   : [&#x27;red&#x27;, &#x27;green&#x27;, &#x27;blue&#x27;, &#x27;pink&#x27;]
+   greedy vs lazy: &lt;b&gt;bold&lt;/b&gt; vs &lt;b&gt;
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 31 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Run <code class="mono">main.py</code>. The log has three damaged lines. Name the reason for each, and say which check (regex or <code class="mono">strptime</code>) caught it.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">find_emails(text)</code> that returns every e-mail address in a string.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">parse_duration(&quot;1h 30m 15s&quot;)</code> that returns seconds. Every part is optional.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Make <code class="mono">LINE</code> accept lower-case levels such as <code class="mono">info</code>, and add a test. What else must change in <code class="mono">parse_line</code>?</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">bursts(times, seconds)</code> that groups times each within <code class="mono">seconds</code> of the one before.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Try to make the regular expression reject month 13 and day 32 by itself. How long does it get, and why is <code class="mono">strptime</code> the better check?</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: using a missing match, a greedy pattern, and an unescaped dot. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">04-pythonic-python/35-log-pattern-finder</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-36.html"><span class="k2">Next</span><span class="v">36 Customer Data Converter</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

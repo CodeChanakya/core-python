@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Command-Line Task Tracker | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 05 · Real-World Python · Program 39 of 51</p>
+    <h1>Command-Line Task Tracker</h1>
+    <div class="tags">
+      <span class="tag">Intermediate</span>
+      <span class="chip" style="background:#fff">argparse</span>
+      <span class="chip" style="background:#fff">logging</span>
+      <span class="chip" style="background:#fff">exit codes</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>Most useful tools are used from a terminal: <code class="mono">git commit -m &quot;x&quot;</code>, <code class="mono">pip install requests</code>, <code class="mono">pytest -v</code>. A command-line tool reads its <b>arguments</b>, does its work, prints results, and tells the shell whether it worked using an <b>exit code</b> (0 means success). Writing the argument handling by hand is long and always misses cases, so Python has <code class="mono">argparse</code>, which also writes the <code class="mono">--help</code> text for you.</p>
+        <p>The Command-Line Task Tracker has six commands (<code class="mono">add</code>, <code class="mono">list</code>, <code class="mono">done</code>, <code class="mono">remove</code>, <code class="mono">show</code>, <code class="mono">stats</code>), options such as <code class="mono">--priority high</code> and <code class="mono">--due 2026-03-10</code>, and a task file that survives between runs. It uses <code class="mono">logging</code> for messages about what the tool is doing, and <code class="mono">-v</code>, <code class="mono">-vv</code> and <code class="mono">-q</code> to say how much of that you want. The whole program is one function, <code class="mono">main(argv)</code>, that returns an exit code, so a test can run a complete command line in a few milliseconds.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-39.svg"><img src="flows/program-39.svg" alt="Flow of Program 39, Command-Line Task Tracker, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A restaurant order pad: the waiter writes a short, fixed pattern (command, options, items), the kitchen checks it makes sense, and the answer comes back with a number the manager can read at a glance: 0 for served, 1 for out of stock, 2 for a badly written order.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>argparse exits via SystemExit by default; overriding ArgumentParser.error turns usage errors into an exception, so main can return a code and be tested. Logger names form a hierarchy, so a handler on &quot;tracker&quot; serves &quot;tracker.tasks&quot; too. contextlib.redirect_stdout swaps sys.stdout, which is why streams are looked up at call time, not as default arguments.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>A command line</b> (input): A list of words such as add &quot;Write report&quot; --priority high.</li><li><b>Parse the words</b> (work): argparse picks the subcommand, converts each value with its type= function and applies defaults.</li><li><b>Check and set the volume</b> (check): Wrong usage raises UsageError; -v, -vv and -q choose what logging shows.</li><li><b>Run the command</b> (store): The task file is loaded, changed and saved by writing a temporary file and swapping it in.</li><li><b>Print, log, return a code</b> (result): Results go to standard output, messages to standard error, and main returns 0, 1 or 2.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Runs a script of command lines and shows what each one printed and returned.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/tracker/cli.py</b><span class="d">Read <code class="mono">build_parser</code> first, then the <code class="mono">cmd_</code> functions, then <code class="mono">main</code>.</span></span></li>
+          <li><span class="badge">3</span><span><b>src/tracker/tasks.py</b><span class="d">The task, the priority list and the file they are kept in.</span></span></li>
+          <li><span class="badge">4</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">5</span><span><b>tests/test_tracker.py</b><span class="d">Every command, every kind of wrong usage, and the logging levels.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/tracker/cli.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;The command line: arguments in, an exit code out.&quot;&quot;&quot;</span>
+<span class="k">import</span> argparse
+<span class="k">import</span> contextlib
+<span class="k">import</span> logging
+<span class="k">import</span> sys
+<span class="k">from</span> datetime <span class="k">import</span> date, datetime
+
+<span class="k">from</span> .tasks <span class="k">import</span> Priority, StoreError, TaskNotFound, TaskStore
+
+VERSION = <span class="n">&quot;1.0&quot;</span>
+
+
+<span class="k">class</span> <span class="t">UsageError</span>(<span class="t">Exception</span>):
+    <span class="n">&quot;&quot;&quot;The command line was wrong. The exit code for this is 2.&quot;&quot;&quot;</span>
+
+
+<span class="k">class</span> <span class="t">_Parser</span>(argparse.ArgumentParser):
+    <span class="k">def</span> <span class="t">error</span>(<span class="k">self</span>, message):
+        <span class="n">&quot;&quot;&quot;By default argparse prints and calls sys.exit(2). Raising instead lets main() return the code.&quot;&quot;&quot;</span>
+        <span class="k">raise</span> UsageError(message)
+
+
+<span class="c"># ---- argument types: each turns text into a value, or explains what is wrong --------------------</span>
+
+<span class="k">def</span> <span class="t">parse_date</span>(text):
+    <span class="k">try</span>:
+        <span class="k">return</span> datetime.strptime(text, <span class="n">&quot;%Y-%m-%d&quot;</span>).date()
+    <span class="k">except</span> <span class="t">ValueError</span>:
+        <span class="k">raise</span> argparse.ArgumentTypeError(f&quot;{text!r} is not a date (use YYYY-MM-DD)&quot;) <span class="k">from</span> <span class="k">None</span>
+
+
+<span class="k">def</span> <span class="t">task_id</span>(text):
+    <span class="k">try</span>:
+        number = <span class="t">int</span>(text)
+    <span class="k">except</span> <span class="t">ValueError</span>:
+        <span class="k">raise</span> argparse.ArgumentTypeError(f&quot;{text!r} is not a whole number&quot;) <span class="k">from</span> <span class="k">None</span>
+    <span class="k">if</span> number &lt; <span class="n">1</span>:
+        <span class="k">raise</span> argparse.ArgumentTypeError(<span class="n">&quot;ids start at 1&quot;</span>)
+    <span class="k">return</span> number
+
+
+<span class="c"># ---- the commands: each gets the parsed arguments, the store and today&#x27;s date ------------------</span>
+
+<span class="k">def</span> <span class="t">cmd_add</span>(args, store, today):
+    title = <span class="n">&quot; &quot;</span>.join(args.title).strip()
+    <span class="k">if</span> <span class="k">not</span> title:
+        <span class="k">raise</span> UsageError(<span class="n">&quot;the title cannot be empty&quot;</span>)
+    <span class="k">if</span> args.due <span class="k">is</span> <span class="k">not</span> <span class="k">None</span> <span class="k">and</span> args.due &lt; today:
+        logging.getLogger(<span class="n">&quot;tracker.cli&quot;</span>).warning(<span class="n">&quot;due date %s is already in the past&quot;</span>, args.due)
+    task = store.add(title, Priority(args.priority), args.due, args.tags, today)
+    print(f&quot;Added task {task.id}: {task.title}&quot;)
+    <span class="k">return</span> <span class="n">0</span>
+
+
+<span class="k">def</span> <span class="t">describe</span>(task, today):
+    due = task.due.isoformat() <span class="k">if</span> task.due <span class="k">else</span> <span class="n">&quot;-&quot;</span>
+    tags = <span class="n">&quot;&quot;</span>.join(f&quot; #{tag}&quot; <span class="k">for</span> tag <span class="k">in</span> task.tags)
+    late = <span class="n">&quot;  OVERDUE&quot;</span> <span class="k">if</span> task.is_overdue(today) <span class="k">else</span> <span class="n">&quot;&quot;</span>
+    <span class="k">return</span> f&quot;{task.id:&gt;3} [{<span class="n">&#x27;x&#x27;</span> <span class="k">if</span> task.done <span class="k">else</span> <span class="n">&#x27; &#x27;</span>}] {task.priority.value:&lt;6} {due:&lt;10} {task.title}{tags}{late}&quot;
+
+
+<span class="k">def</span> <span class="t">cmd_list</span>(args, store, today):
+    tasks = store.select(args.status, args.tag, args.priority, args.overdue, args.sort, today)
+    <span class="k">if</span> <span class="k">not</span> tasks:
+        print(<span class="n">&quot;No tasks.&quot;</span>)
+    <span class="k">for</span> task <span class="k">in</span> tasks:
+        print(describe(task, today))
+    <span class="k">return</span> <span class="n">0</span>
+
+
+<span class="k">def</span> <span class="t">cmd_done</span>(args, store, today):
+    changed = store.mark_done(args.id)
+    print(f&quot;Task {args.id} marked done&quot; <span class="k">if</span> changed <span class="k">else</span> f&quot;Task {args.id} was already done&quot;)
+    <span class="k">return</span> <span class="n">0</span>
+
+
+<span class="k">def</span> <span class="t">cmd_remove</span>(args, store, today):
+    task = store.remove(args.id)
+    print(f&quot;Removed task {task.id}: {task.title}&quot;)
+    <span class="k">return</span> <span class="n">0</span>
+
+
+<span class="k">def</span> <span class="t">cmd_show</span>(args, store, today):
+    task = store.get(args.id)
+    print(f&quot;Task {task.id}: {task.title}&quot;)
+    print(f&quot;  status   : {<span class="n">&#x27;done&#x27;</span> <span class="k">if</span> task.done <span class="k">else</span> <span class="n">&#x27;open&#x27;</span>}&quot;)
+    print(f&quot;  priority : {task.priority.value}&quot;)
+    print(f&quot;  due      : {task.due <span class="k">or</span> <span class="n">&#x27;not set&#x27;</span>}&quot; + (<span class="n">&quot;  (overdue)&quot;</span> <span class="k">if</span> task.is_overdue(today) <span class="k">else</span> <span class="n">&quot;&quot;</span>))
+    print(f&quot;  created  : {task.created}&quot;)
+    print(f&quot;  tags     : {<span class="n">&#x27;, &#x27;</span>.join(task.tags) <span class="k">or</span> <span class="n">&#x27;none&#x27;</span>}&quot;)
+    <span class="k">return</span> <span class="n">0</span>
+
+
+<span class="k">def</span> <span class="t">cmd_stats</span>(args, store, today):
+    tasks = store.tasks
+    open_tasks = [t <span class="k">for</span> t <span class="k">in</span> tasks <span class="k">if</span> <span class="k">not</span> t.done]
+    print(f&quot;Tasks: {len(tasks)} ({len(open_tasks)} open, {len(tasks) - len(open_tasks)} done)&quot;)
+    print(f&quot;Overdue: {sum(t.is_overdue(today) <span class="k">for</span> t <span class="k">in</span> tasks)}&quot;)
+    by_priority = <span class="n">&quot;, &quot;</span>.join(f&quot;{p.value} {sum(t.priority <span class="k">is</span> p <span class="k">for</span> t <span class="k">in</span> open_tasks)}&quot;
+                            <span class="k">for</span> p <span class="k">in</span> sorted(Priority, key=<span class="k">lambda</span> p: p.rank))
+    print(f&quot;Open by priority: {by_priority}&quot;)
+    <span class="k">return</span> <span class="n">0</span>
+
+
+<span class="c"># ---- the parser ---------------------------------------------------------------------------------</span>
+
+<span class="k">def</span> <span class="t">build_parser</span>():
+    parser = _Parser(prog=<span class="n">&quot;tracker&quot;</span>, description=<span class="n">&quot;A small task tracker.&quot;</span>)
+    parser.add_argument(<span class="n">&quot;--version&quot;</span>, action=<span class="n">&quot;version&quot;</span>, version=f&quot;%(prog)s {VERSION}&quot;)
+    parser.add_argument(<span class="n">&quot;--file&quot;</span>, default=<span class="n">&quot;tasks.json&quot;</span>, help=<span class="n">&quot;where the tasks are kept (default: %(default)s)&quot;</span>)
+    noise = parser.add_mutually_exclusive_group()          <span class="c"># at most one of these two may be given</span>
+    noise.add_argument(<span class="n">&quot;-v&quot;</span>, <span class="n">&quot;--verbose&quot;</span>, action=<span class="n">&quot;count&quot;</span>, default=<span class="n">0</span>, help=<span class="n">&quot;more messages (-v, -vv)&quot;</span>)
+    noise.add_argument(<span class="n">&quot;-q&quot;</span>, <span class="n">&quot;--quiet&quot;</span>, action=<span class="n">&quot;store_true&quot;</span>, help=<span class="n">&quot;only report errors&quot;</span>)
+
+    commands = parser.add_subparsers(dest=<span class="n">&quot;command&quot;</span>, required=<span class="k">True</span>, metavar=<span class="n">&quot;command&quot;</span>)
+
+    add = commands.add_parser(<span class="n">&quot;add&quot;</span>, help=<span class="n">&quot;add a task&quot;</span>)
+    add.add_argument(<span class="n">&quot;title&quot;</span>, nargs=<span class="n">&quot;+&quot;</span>, help=<span class="n">&quot;the task (several words are fine without quotes)&quot;</span>)
+    add.add_argument(<span class="n">&quot;-p&quot;</span>, <span class="n">&quot;--priority&quot;</span>, choices=[p.value <span class="k">for</span> p <span class="k">in</span> Priority], default=<span class="n">&quot;medium&quot;</span>)
+    add.add_argument(<span class="n">&quot;-d&quot;</span>, <span class="n">&quot;--due&quot;</span>, <span class="t">type</span>=parse_date, metavar=<span class="n">&quot;YYYY-MM-DD&quot;</span>)
+    add.add_argument(<span class="n">&quot;-t&quot;</span>, <span class="n">&quot;--tag&quot;</span>, action=<span class="n">&quot;append&quot;</span>, default=[], dest=<span class="n">&quot;tags&quot;</span>, help=<span class="n">&quot;repeat for several tags&quot;</span>)
+    add.set_defaults(func=cmd_add)
+
+    show_list = commands.add_parser(<span class="n">&quot;list&quot;</span>, help=<span class="n">&quot;show tasks&quot;</span>)
+    show_list.add_argument(<span class="n">&quot;--status&quot;</span>, choices=[<span class="n">&quot;open&quot;</span>, <span class="n">&quot;done&quot;</span>, <span class="n">&quot;all&quot;</span>], default=<span class="n">&quot;open&quot;</span>)
+    show_list.add_argument(<span class="n">&quot;--tag&quot;</span>)
+    show_list.add_argument(<span class="n">&quot;--priority&quot;</span>, choices=[p.value <span class="k">for</span> p <span class="k">in</span> Priority])
+    show_list.add_argument(<span class="n">&quot;--sort&quot;</span>, choices=[<span class="n">&quot;id&quot;</span>, <span class="n">&quot;due&quot;</span>, <span class="n">&quot;priority&quot;</span>], default=<span class="n">&quot;id&quot;</span>)
+    show_list.add_argument(<span class="n">&quot;--overdue&quot;</span>, action=<span class="n">&quot;store_true&quot;</span>, help=<span class="n">&quot;only open tasks that are past their due date&quot;</span>)
+    show_list.set_defaults(func=cmd_list)
+
+    <span class="k">for</span> name, helptext, function <span class="k">in</span> [(<span class="n">&quot;done&quot;</span>, <span class="n">&quot;mark a task as done&quot;</span>, cmd_done),
+                                     (<span class="n">&quot;remove&quot;</span>, <span class="n">&quot;delete a task&quot;</span>, cmd_remove),
+                                     (<span class="n">&quot;show&quot;</span>, <span class="n">&quot;show one task in detail&quot;</span>, cmd_show)]:
+        one = commands.add_parser(name, help=helptext)
+        one.add_argument(<span class="n">&quot;id&quot;</span>, <span class="t">type</span>=task_id)
+        one.set_defaults(func=function)
+
+    commands.add_parser(<span class="n">&quot;stats&quot;</span>, help=<span class="n">&quot;counts of open, done and overdue tasks&quot;</span>).set_defaults(func=cmd_stats)
+    <span class="k">return</span> parser
+
+
+<span class="k">def</span> <span class="t">setup_logging</span>(verbose, quiet, stream):
+    <span class="n">&quot;&quot;&quot;-q shows errors only, no flag shows warnings, -v adds information, -vv adds fine detail.&quot;&quot;&quot;</span>
+    <span class="k">if</span> quiet:
+        level = logging.ERROR
+    <span class="k">elif</span> verbose == <span class="n">0</span>:
+        level = logging.WARNING
+    <span class="k">elif</span> verbose == <span class="n">1</span>:
+        level = logging.INFO
+    <span class="k">else</span>:
+        level = logging.DEBUG
+    logger = logging.getLogger(<span class="n">&quot;tracker&quot;</span>)
+    logger.handlers.clear()                                <span class="c"># main() can run many times in one process</span>
+    handler = logging.StreamHandler(stream)
+    handler.setFormatter(logging.Formatter(<span class="n">&quot;%(levelname)s: %(message)s&quot;</span>))
+    logger.addHandler(handler)
+    logger.setLevel(level)
+    logger.propagate = <span class="k">False</span>                               <span class="c"># do not also send messages to the root logger</span>
+
+
+<span class="k">def</span> <span class="t">main</span>(argv=<span class="k">None</span>, today=<span class="k">None</span>, out=<span class="k">None</span>, err=<span class="k">None</span>):
+    <span class="n">&quot;&quot;&quot;Run one command line and return its exit code: 0 worked, 1 the task or file was the problem, 2 bad usage.
+
+    Nothing here calls sys.exit, and the streams and today&#x27;s date can be passed in. That is what
+    lets a test run a whole command line and look at exactly what it printed.&quot;&quot;&quot;</span>
+    out = sys.stdout <span class="k">if</span> out <span class="k">is</span> <span class="k">None</span> <span class="k">else</span> out               <span class="c"># looked up now, not when the function was defined</span>
+    err = sys.stderr <span class="k">if</span> err <span class="k">is</span> <span class="k">None</span> <span class="k">else</span> err
+    today = date.today() <span class="k">if</span> today <span class="k">is</span> <span class="k">None</span> <span class="k">else</span> today
+    parser = build_parser()
+    <span class="k">with</span> contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        <span class="k">try</span>:
+            args = parser.parse_args(argv)
+            setup_logging(args.verbose, args.quiet, err)
+            <span class="k">return</span> args.func(args, TaskStore(args.file), today)
+        <span class="k">except</span> <span class="t">SystemExit</span> <span class="k">as</span> stop:                         <span class="c"># --help and --version finish the parse themselves</span>
+            <span class="k">return</span> stop.code <span class="k">if</span> isinstance(stop.code, <span class="t">int</span>) <span class="k">else</span> <span class="n">0</span>
+        <span class="k">except</span> UsageError <span class="k">as</span> error:
+            print(f&quot;tracker: error: {error}&quot;, file=err)
+            <span class="k">return</span> <span class="n">2</span>
+        <span class="k">except</span> (StoreError, TaskNotFound) <span class="k">as</span> error:
+            print(f&quot;error: {error}&quot;, file=err)
+            <span class="k">return</span> <span class="n">1</span>
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    sys.exit(main())</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/tracker/tasks.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Tasks, priorities and the JSON file they are kept in.&quot;&quot;&quot;</span>
+<span class="k">import</span> json
+<span class="k">import</span> logging
+<span class="k">import</span> os
+<span class="k">from</span> dataclasses <span class="k">import</span> dataclass, field
+<span class="k">from</span> datetime <span class="k">import</span> date
+<span class="k">from</span> enum <span class="k">import</span> Enum
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+log = logging.getLogger(<span class="n">&quot;tracker.tasks&quot;</span>)      <span class="c"># a child of &quot;tracker&quot;, so it shares that logger&#x27;s settings</span>
+
+
+<span class="k">class</span> <span class="t">Priority</span>(Enum):
+    LOW = <span class="n">&quot;low&quot;</span>
+    MEDIUM = <span class="n">&quot;medium&quot;</span>
+    HIGH = <span class="n">&quot;high&quot;</span>
+
+    @property
+    <span class="k">def</span> <span class="t">rank</span>(<span class="k">self</span>):
+        <span class="n">&quot;&quot;&quot;0 for the most urgent, so sorting by rank puts HIGH first.&quot;&quot;&quot;</span>
+        <span class="k">return</span> [<span class="n">&quot;high&quot;</span>, <span class="n">&quot;medium&quot;</span>, <span class="n">&quot;low&quot;</span>].index(<span class="k">self</span>.value)
+
+
+<span class="k">class</span> <span class="t">StoreError</span>(<span class="t">Exception</span>):
+    <span class="n">&quot;&quot;&quot;The tasks file cannot be read.&quot;&quot;&quot;</span>
+
+
+<span class="k">class</span> <span class="t">TaskNotFound</span>(<span class="t">Exception</span>):
+    <span class="k">pass</span>
+
+
+@dataclass
+<span class="k">class</span> <span class="t">Task</span>:
+    id: <span class="t">int</span>
+    title: <span class="t">str</span>
+    priority: Priority
+    created: date
+    due: date | <span class="k">None</span> = <span class="k">None</span>
+    tags: <span class="t">list</span> = field(default_factory=<span class="t">list</span>)
+    done: <span class="t">bool</span> = <span class="k">False</span>
+
+    <span class="k">def</span> <span class="t">is_overdue</span>(<span class="k">self</span>, today):
+        <span class="k">return</span> <span class="k">not</span> <span class="k">self</span>.done <span class="k">and</span> <span class="k">self</span>.due <span class="k">is</span> <span class="k">not</span> <span class="k">None</span> <span class="k">and</span> <span class="k">self</span>.due &lt; today
+
+    <span class="k">def</span> <span class="t">to_dict</span>(<span class="k">self</span>):
+        <span class="k">return</span> {<span class="n">&quot;id&quot;</span>: <span class="k">self</span>.id, <span class="n">&quot;title&quot;</span>: <span class="k">self</span>.title, <span class="n">&quot;priority&quot;</span>: <span class="k">self</span>.priority.value,
+                <span class="n">&quot;created&quot;</span>: <span class="k">self</span>.created.isoformat(), <span class="n">&quot;due&quot;</span>: <span class="k">self</span>.due.isoformat() <span class="k">if</span> <span class="k">self</span>.due <span class="k">else</span> <span class="k">None</span>,
+                <span class="n">&quot;tags&quot;</span>: <span class="t">list</span>(<span class="k">self</span>.tags), <span class="n">&quot;done&quot;</span>: <span class="k">self</span>.done}
+
+    @classmethod
+    <span class="k">def</span> <span class="t">from_dict</span>(cls, data):
+        due = data[<span class="n">&quot;due&quot;</span>]
+        <span class="k">return</span> cls(<span class="t">int</span>(data[<span class="n">&quot;id&quot;</span>]), <span class="t">str</span>(data[<span class="n">&quot;title&quot;</span>]), Priority(data[<span class="n">&quot;priority&quot;</span>]),
+                   date.fromisoformat(data[<span class="n">&quot;created&quot;</span>]), date.fromisoformat(due) <span class="k">if</span> due <span class="k">else</span> <span class="k">None</span>,
+                   <span class="t">list</span>(data[<span class="n">&quot;tags&quot;</span>]), <span class="t">bool</span>(data[<span class="n">&quot;done&quot;</span>]))
+
+
+<span class="k">class</span> <span class="t">TaskStore</span>:
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, path):
+        <span class="k">self</span>.path = Path(path)
+        <span class="k">self</span>.tasks = []
+        <span class="k">self</span>.next_id = <span class="n">1</span>                        <span class="c"># ids are never reused, even after a task is removed</span>
+        <span class="k">self</span>._load()
+
+    <span class="k">def</span> <span class="t">_load</span>(<span class="k">self</span>):
+        <span class="k">if</span> <span class="k">not</span> <span class="k">self</span>.path.exists():
+            log.debug(<span class="n">&quot;no tasks file yet, starting with an empty list&quot;</span>)
+            <span class="k">return</span>
+        <span class="k">try</span>:
+            data = json.loads(<span class="k">self</span>.path.read_text(encoding=<span class="n">&quot;utf-8&quot;</span>))
+            <span class="k">self</span>.tasks = [Task.from_dict(item) <span class="k">for</span> item <span class="k">in</span> data[<span class="n">&quot;tasks&quot;</span>]]
+            <span class="k">self</span>.next_id = <span class="t">int</span>(data[<span class="n">&quot;next_id&quot;</span>])
+        <span class="k">except</span> (<span class="t">OSError</span>, <span class="t">ValueError</span>, <span class="t">KeyError</span>, <span class="t">TypeError</span>):
+            <span class="k">raise</span> StoreError(<span class="n">&quot;the tasks file is damaged or unreadable&quot;</span>) <span class="k">from</span> <span class="k">None</span>
+        log.debug(<span class="n">&quot;loaded %d task(s)&quot;</span>, len(<span class="k">self</span>.tasks))
+
+    <span class="k">def</span> <span class="t">save</span>(<span class="k">self</span>):
+        <span class="n">&quot;&quot;&quot;Write to a temporary file first, then swap it in, so a crash never leaves half a file.&quot;&quot;&quot;</span>
+        <span class="k">self</span>.path.parent.mkdir(parents=<span class="k">True</span>, exist_ok=<span class="k">True</span>)
+        text = json.dumps({<span class="n">&quot;next_id&quot;</span>: <span class="k">self</span>.next_id, <span class="n">&quot;tasks&quot;</span>: [t.to_dict() <span class="k">for</span> t <span class="k">in</span> <span class="k">self</span>.tasks]}, indent=<span class="n">2</span>) + <span class="n">&quot;\n&quot;</span>
+        temporary = <span class="k">self</span>.path.with_name(<span class="k">self</span>.path.name + <span class="n">&quot;.tmp&quot;</span>)
+        temporary.write_text(text, encoding=<span class="n">&quot;utf-8&quot;</span>)
+        os.replace(temporary, <span class="k">self</span>.path)
+        log.info(<span class="n">&quot;saved %d task(s)&quot;</span>, len(<span class="k">self</span>.tasks))
+
+    <span class="k">def</span> <span class="t">add</span>(<span class="k">self</span>, title, priority, due, tags, today):
+        clean_tags = <span class="t">list</span>(<span class="t">dict</span>.fromkeys(t.strip().lower() <span class="k">for</span> t <span class="k">in</span> tags <span class="k">if</span> t.strip()))
+        task = Task(<span class="k">self</span>.next_id, title, priority, today, due, clean_tags)
+        <span class="k">self</span>.next_id += <span class="n">1</span>
+        <span class="k">self</span>.tasks.append(task)
+        <span class="k">self</span>.save()
+        log.info(<span class="n">&quot;added task %d&quot;</span>, task.id)
+        <span class="k">return</span> task
+
+    <span class="k">def</span> <span class="t">get</span>(<span class="k">self</span>, task_id):
+        <span class="k">for</span> task <span class="k">in</span> <span class="k">self</span>.tasks:
+            <span class="k">if</span> task.id == task_id:
+                <span class="k">return</span> task
+        <span class="k">raise</span> TaskNotFound(f&quot;no task with id {task_id}&quot;)
+
+    <span class="k">def</span> <span class="t">mark_done</span>(<span class="k">self</span>, task_id):
+        <span class="n">&quot;&quot;&quot;Returns False if the task was already done.&quot;&quot;&quot;</span>
+        task = <span class="k">self</span>.get(task_id)
+        <span class="k">if</span> task.done:
+            <span class="k">return</span> <span class="k">False</span>
+        task.done = <span class="k">True</span>
+        <span class="k">self</span>.save()
+        log.info(<span class="n">&quot;task %d marked done&quot;</span>, task_id)
+        <span class="k">return</span> <span class="k">True</span>
+
+    <span class="k">def</span> <span class="t">remove</span>(<span class="k">self</span>, task_id):
+        task = <span class="k">self</span>.get(task_id)
+        <span class="k">self</span>.tasks.remove(task)
+        <span class="k">self</span>.save()
+        log.info(<span class="n">&quot;task %d removed&quot;</span>, task_id)
+        <span class="k">return</span> task
+
+    <span class="k">def</span> <span class="t">select</span>(<span class="k">self</span>, status=<span class="n">&quot;open&quot;</span>, tag=<span class="k">None</span>, priority=<span class="k">None</span>, overdue=<span class="k">False</span>, sort=<span class="n">&quot;id&quot;</span>, today=<span class="k">None</span>):
+        chosen = [t <span class="k">for</span> t <span class="k">in</span> <span class="k">self</span>.tasks
+                  <span class="k">if</span> (status == <span class="n">&quot;all&quot;</span> <span class="k">or</span> (status == <span class="n">&quot;done&quot;</span>) == t.done)
+                  <span class="k">and</span> (tag <span class="k">is</span> <span class="k">None</span> <span class="k">or</span> tag.lower() <span class="k">in</span> t.tags)
+                  <span class="k">and</span> (priority <span class="k">is</span> <span class="k">None</span> <span class="k">or</span> t.priority.value == priority)
+                  <span class="k">and</span> (<span class="k">not</span> overdue <span class="k">or</span> t.is_overdue(today))]
+        <span class="k">if</span> sort == <span class="n">&quot;due&quot;</span>:
+            chosen.sort(key=<span class="k">lambda</span> t: (t.due <span class="k">is</span> <span class="k">None</span>, t.due <span class="k">or</span> date.max, t.id))   <span class="c"># no due date goes last</span>
+        <span class="k">elif</span> sort == <span class="n">&quot;priority&quot;</span>:
+            chosen.sort(key=<span class="k">lambda</span> t: (t.priority.rank, t.id))
+        <span class="k">else</span>:
+            chosen.sort(key=<span class="k">lambda</span> t: t.id)
+        <span class="k">return</span> chosen</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Runs a script of command lines against a temporary tasks file.&quot;&quot;&quot;</span>
+<span class="k">import</span> io
+<span class="k">import</span> tempfile
+<span class="k">from</span> datetime <span class="k">import</span> date
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+<span class="k">from</span> tracker <span class="k">import</span> cli
+
+TODAY = date(<span class="n">2026</span>, <span class="n">3</span>, <span class="n">2</span>)
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    <span class="k">with</span> tempfile.TemporaryDirectory() <span class="k">as</span> folder:
+        path = Path(folder) / <span class="n">&quot;tasks.json&quot;</span>
+
+        <span class="k">def</span> <span class="t">run</span>(*words):
+            <span class="n">&quot;&quot;&quot;Run `tracker &lt;words&gt;` and show what it printed and what code it returned.&quot;&quot;&quot;</span>
+            out, err = io.StringIO(), io.StringIO()
+            code = cli.main([<span class="n">&quot;--file&quot;</span>, <span class="t">str</span>(path), *words], today=TODAY, out=out, err=err)
+            print((<span class="n">&quot;$ tracker &quot;</span> + <span class="n">&quot; &quot;</span>.join(f&#x27;&quot;{w}&quot;&#x27; <span class="k">if</span> <span class="n">&quot; &quot;</span> <span class="k">in</span> w <span class="k">or</span> <span class="k">not</span> w <span class="k">else</span> w <span class="k">for</span> w <span class="k">in</span> words)).rstrip())
+            <span class="k">for</span> line <span class="k">in</span> out.getvalue().splitlines():
+                print(<span class="n">&quot;  &quot;</span> + line)
+            <span class="k">for</span> line <span class="k">in</span> err.getvalue().splitlines():
+                <span class="c"># The wording of argparse&#x27;s own complaints changes between Python versions, so hide it.</span>
+                print(<span class="n">&quot;  [stderr] &quot;</span> + (<span class="n">&quot;tracker: error: ...&quot;</span> <span class="k">if</span> line.startswith(<span class="n">&quot;tracker: error:&quot;</span>) <span class="k">else</span> line))
+            <span class="k">if</span> code:
+                print(f&quot;  (exit code {code})&quot;)
+
+        print(<span class="n">&quot;1. Adding tasks&quot;</span>)
+        run(<span class="n">&quot;add&quot;</span>, <span class="n">&quot;Buy&quot;</span>, <span class="n">&quot;milk&quot;</span>)
+        run(<span class="n">&quot;add&quot;</span>, <span class="n">&quot;Write report&quot;</span>, <span class="n">&quot;--priority&quot;</span>, <span class="n">&quot;high&quot;</span>, <span class="n">&quot;--due&quot;</span>, <span class="n">&quot;2026-03-10&quot;</span>, <span class="n">&quot;-t&quot;</span>, <span class="n">&quot;work&quot;</span>, <span class="n">&quot;-t&quot;</span>, <span class="n">&quot;urgent&quot;</span>)
+        run(<span class="n">&quot;add&quot;</span>, <span class="n">&quot;Call the bank&quot;</span>, <span class="n">&quot;--due&quot;</span>, <span class="n">&quot;2026-02-20&quot;</span>)
+        run(<span class="n">&quot;add&quot;</span>, <span class="n">&quot;Plan trip&quot;</span>, <span class="n">&quot;-p&quot;</span>, <span class="n">&quot;low&quot;</span>, <span class="n">&quot;-d&quot;</span>, <span class="n">&quot;2026-04-01&quot;</span>, <span class="n">&quot;--tag&quot;</span>, <span class="n">&quot;fun&quot;</span>)
+        print()
+
+        print(<span class="n">&quot;2. Listing&quot;</span>)
+        run(<span class="n">&quot;list&quot;</span>)
+        run(<span class="n">&quot;list&quot;</span>, <span class="n">&quot;--sort&quot;</span>, <span class="n">&quot;due&quot;</span>)
+        run(<span class="n">&quot;list&quot;</span>, <span class="n">&quot;--sort&quot;</span>, <span class="n">&quot;priority&quot;</span>)
+        run(<span class="n">&quot;list&quot;</span>, <span class="n">&quot;--tag&quot;</span>, <span class="n">&quot;work&quot;</span>)
+        run(<span class="n">&quot;list&quot;</span>, <span class="n">&quot;--overdue&quot;</span>)
+        print()
+
+        print(<span class="n">&quot;3. Finishing tasks&quot;</span>)
+        run(<span class="n">&quot;done&quot;</span>, <span class="n">&quot;1&quot;</span>)
+        run(<span class="n">&quot;done&quot;</span>, <span class="n">&quot;1&quot;</span>)
+        run(<span class="n">&quot;list&quot;</span>)
+        run(<span class="n">&quot;list&quot;</span>, <span class="n">&quot;--status&quot;</span>, <span class="n">&quot;all&quot;</span>)
+        run(<span class="n">&quot;list&quot;</span>, <span class="n">&quot;--status&quot;</span>, <span class="n">&quot;done&quot;</span>)
+        print()
+
+        print(<span class="n">&quot;4. One task, and the totals&quot;</span>)
+        run(<span class="n">&quot;show&quot;</span>, <span class="n">&quot;2&quot;</span>)
+        run(<span class="n">&quot;stats&quot;</span>)
+        print()
+
+        print(<span class="n">&quot;5. Removing (ids are never reused)&quot;</span>)
+        run(<span class="n">&quot;remove&quot;</span>, <span class="n">&quot;4&quot;</span>)
+        run(<span class="n">&quot;add&quot;</span>, <span class="n">&quot;Another one&quot;</span>)
+        run(<span class="n">&quot;list&quot;</span>, <span class="n">&quot;--status&quot;</span>, <span class="n">&quot;all&quot;</span>)
+        print()
+
+        print(<span class="n">&quot;6. Wrong usage gives exit code 2&quot;</span>)
+        run()
+        run(<span class="n">&quot;frobnicate&quot;</span>)
+        run(<span class="n">&quot;add&quot;</span>)
+        run(<span class="n">&quot;add&quot;</span>, <span class="n">&quot;&quot;</span>)
+        run(<span class="n">&quot;add&quot;</span>, <span class="n">&quot;Thing&quot;</span>, <span class="n">&quot;--priority&quot;</span>, <span class="n">&quot;urgent&quot;</span>)
+        run(<span class="n">&quot;add&quot;</span>, <span class="n">&quot;Thing&quot;</span>, <span class="n">&quot;--due&quot;</span>, <span class="n">&quot;2026-13-01&quot;</span>)
+        run(<span class="n">&quot;done&quot;</span>, <span class="n">&quot;abc&quot;</span>)
+        run(<span class="n">&quot;done&quot;</span>, <span class="n">&quot;0&quot;</span>)
+        run(<span class="n">&quot;-v&quot;</span>, <span class="n">&quot;-q&quot;</span>, <span class="n">&quot;list&quot;</span>)
+        print()
+
+        print(<span class="n">&quot;7. A task that is not there gives exit code 1&quot;</span>)
+        run(<span class="n">&quot;done&quot;</span>, <span class="n">&quot;99&quot;</span>)
+        run(<span class="n">&quot;show&quot;</span>, <span class="n">&quot;99&quot;</span>)
+        print()
+
+        print(<span class="n">&quot;8. How much the tool says&quot;</span>)
+        run(<span class="n">&quot;-v&quot;</span>, <span class="n">&quot;done&quot;</span>, <span class="n">&quot;3&quot;</span>)
+        run(<span class="n">&quot;-vv&quot;</span>, <span class="n">&quot;list&quot;</span>, <span class="n">&quot;--tag&quot;</span>, <span class="n">&quot;work&quot;</span>)
+        run(<span class="n">&quot;add&quot;</span>, <span class="n">&quot;Old news&quot;</span>, <span class="n">&quot;--due&quot;</span>, <span class="n">&quot;2026-01-01&quot;</span>)
+        run(<span class="n">&quot;-q&quot;</span>, <span class="n">&quot;add&quot;</span>, <span class="n">&quot;Old news again&quot;</span>, <span class="n">&quot;--due&quot;</span>, <span class="n">&quot;2026-01-01&quot;</span>)
+        print()
+
+        print(<span class="n">&quot;9. --version and --help&quot;</span>)
+        out = io.StringIO()
+        print(<span class="n">&quot;   --version:&quot;</span>, cli.main([<span class="n">&quot;--version&quot;</span>], out=out), repr(out.getvalue().strip()))
+        out = io.StringIO()
+        print(<span class="n">&quot;   --help   :&quot;</span>, cli.main([<span class="n">&quot;--help&quot;</span>], out=out), <span class="n">&quot;| first word:&quot;</span>, out.getvalue().split()[<span class="n">0</span>])
+        print()
+
+        print(<span class="n">&quot;10. A damaged file&quot;</span>)
+        path.write_text(<span class="n">&quot;this is not JSON&quot;</span>, encoding=<span class="n">&quot;utf-8&quot;</span>)
+        run(<span class="n">&quot;list&quot;</span>)
+        path.unlink()
+        run(<span class="n">&quot;list&quot;</span>)
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+1. Adding tasks
+$ tracker add Buy milk
+  Added task 1: Buy milk
+$ tracker add &quot;Write report&quot; --priority high --due 2026-03-10 -t work -t urgent
+  Added task 2: Write report
+$ tracker add &quot;Call the bank&quot; --due 2026-02-20
+  Added task 3: Call the bank
+  [stderr] WARNING: due date 2026-02-20 is already in the past
+$ tracker add &quot;Plan trip&quot; -p low -d 2026-04-01 --tag fun
+  Added task 4: Plan trip
+
+2. Listing
+$ tracker list
+    1 [ ] medium -          Buy milk
+    2 [ ] high   2026-03-10 Write report #work #urgent
+    3 [ ] medium 2026-02-20 Call the bank  OVERDUE
+    4 [ ] low    2026-04-01 Plan trip #fun
+$ tracker list --sort due
+    3 [ ] medium 2026-02-20 Call the bank  OVERDUE
+    2 [ ] high   2026-03-10 Write report #work #urgent
+    4 [ ] low    2026-04-01 Plan trip #fun
+    1 [ ] medium -          Buy milk
+$ tracker list --sort priority
+    2 [ ] high   2026-03-10 Write report #work #urgent
+    1 [ ] medium -          Buy milk
+    3 [ ] medium 2026-02-20 Call the bank  OVERDUE
+    4 [ ] low    2026-04-01 Plan trip #fun
+$ tracker list --tag work
+    2 [ ] high   2026-03-10 Write report #work #urgent
+$ tracker list --overdue
+    3 [ ] medium 2026-02-20 Call the bank  OVERDUE
+
+3. Finishing tasks
+$ tracker done 1
+  Task 1 marked done
+$ tracker done 1
+  Task 1 was already done
+$ tracker list
+    2 [ ] high   2026-03-10 Write report #work #urgent
+    3 [ ] medium 2026-02-20 Call the bank  OVERDUE
+    4 [ ] low    2026-04-01 Plan trip #fun
+$ tracker list --status all
+    1 [x] medium -          Buy milk
+    2 [ ] high   2026-03-10 Write report #work #urgent
+    3 [ ] medium 2026-02-20 Call the bank  OVERDUE
+    4 [ ] low    2026-04-01 Plan trip #fun
+$ tracker list --status done
+    1 [x] medium -          Buy milk
+
+4. One task, and the totals
+$ tracker show 2
+  Task 2: Write report
+    status   : open
+    priority : high
+    due      : 2026-03-10
+    created  : 2026-03-02
+    tags     : work, urgent
+$ tracker stats
+  Tasks: 4 (3 open, 1 done)
+  Overdue: 1
+  Open by priority: high 1, medium 1, low 1
+
+5. Removing (ids are never reused)
+$ tracker remove 4
+  Removed task 4: Plan trip
+$ tracker add &quot;Another one&quot;
+  Added task 5: Another one
+$ tracker list --status all
+    1 [x] medium -          Buy milk
+    2 [ ] high   2026-03-10 Write report #work #urgent
+    3 [ ] medium 2026-02-20 Call the bank  OVERDUE
+    5 [ ] medium -          Another one
+
+6. Wrong usage gives exit code 2
+$ tracker
+  [stderr] tracker: error: ...
+  (exit code 2)
+$ tracker frobnicate
+  [stderr] tracker: error: ...
+  (exit code 2)
+$ tracker add
+  [stderr] tracker: error: ...
+  (exit code 2)
+$ tracker add &quot;&quot;
+  [stderr] tracker: error: ...
+  (exit code 2)
+$ tracker add Thing --priority urgent
+  [stderr] tracker: error: ...
+  (exit code 2)
+$ tracker add Thing --due 2026-13-01
+  [stderr] tracker: error: ...
+  (exit code 2)
+$ tracker done abc
+  [stderr] tracker: error: ...
+  (exit code 2)
+$ tracker done 0
+  [stderr] tracker: error: ...
+  (exit code 2)
+$ tracker -v -q list
+  [stderr] tracker: error: ...
+  (exit code 2)
+
+7. A task that is not there gives exit code 1
+$ tracker done 99
+  [stderr] error: no task with id 99
+  (exit code 1)
+$ tracker show 99
+  [stderr] error: no task with id 99
+  (exit code 1)
+
+8. How much the tool says
+$ tracker -v done 3
+  Task 3 marked done
+  [stderr] INFO: saved 4 task(s)
+  [stderr] INFO: task 3 marked done
+$ tracker -vv list --tag work
+    2 [ ] high   2026-03-10 Write report #work #urgent
+  [stderr] DEBUG: loaded 4 task(s)
+$ tracker add &quot;Old news&quot; --due 2026-01-01
+  Added task 6: Old news
+  [stderr] WARNING: due date 2026-01-01 is already in the past
+$ tracker -q add &quot;Old news again&quot; --due 2026-01-01
+  Added task 7: Old news again
+
+9. --version and --help
+   --version: 0 &#x27;tracker 1.0&#x27;
+   --help   : 0 | first word: usage:
+
+10. A damaged file
+$ tracker list
+  [stderr] error: the tasks file is damaged or unreadable
+  (exit code 1)
+$ tracker list
+  No tasks.
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 42 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Run <code class="mono">main.py</code>. List every command line in it that returns exit code 1 and every one that returns exit code 2. What is the difference?</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write a <code class="mono">percent</code> argument type that accepts 0 to 100, and a small parser that uses it.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Pull the level choice out of <code class="mono">setup_logging</code> into a pure function <code class="mono">level_for(verbosity, quiet)</code> and test it.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Add an <code class="mono">edit ID --title ... --due ...</code> command with tests. Which parts of <code class="mono">argparse</code> do you reuse?</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write a logging <code class="mono">Handler</code> that stores messages in a list. Use it to test that <code class="mono">add</code> logs &quot;added task&quot;.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Add <code class="mono">export --format csv|json</code> that writes the tasks to standard output. Which earlier program helps?</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: a missing required argument, an option without <code class="mono">type=</code>, and logging configured too late. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">05-real-world-python/39-command-line-task-tracker</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-40.html"><span class="k2">Next</span><span class="v">40 Shippable Package</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

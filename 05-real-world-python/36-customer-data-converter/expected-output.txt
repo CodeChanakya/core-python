@@ -1,0 +1,66 @@
+1. Reading the CSV
+   5 good rows, 6 rejected
+   row  4: age 'not a number' is not a whole number
+   row  5: email 'dan-at-example.com' needs an @ and a dot after it
+   row  6: joined '2024-13-01' is not a date (use YYYY-MM-DD)
+   row  8: id 2 appeared before
+   row  9: id is missing
+   row 11: missing columns: email, age, city, joined
+
+2. The good rows (a comma in a name and accents survive)
+    1 Alice Johnson    34 Paris   2024-01-15
+    2 Smith, Bob       28 London  2023-11-02
+    3 José Álvarez     41 Madrid  2022-06-30
+    7 Grace Kim        36 Seoul   2023-03-09
+   10 Zoë Müller       52 Berlin  2021-09-21
+
+3. As JSON (first two customers)
+[
+  {
+    "age": 34,
+    "city": "Paris",
+    "email": "alice@example.com",
+    "id": 1,
+    "joined": "2024-01-15",
+    "name": "Alice Johnson"
+  },
+  {
+    "age": 28,
+    "city": "London",
+    "email": "bob@example.com",
+    "id": 2,
+    "joined": "2023-11-02",
+    "name": "Smith, Bob"
+  }
+]
+
+4. What JSON changes on the way
+   before: {'id': 1, 'tags': ('a', 'b'), 'price': None, 'ok': True, 7: 'seven'}
+   after : {'id': 1, 'tags': ['a', 'b'], 'price': None, 'ok': True, '7': 'seven'}
+   tuple became a list, None became null and back, and the key 7 became the text '7'
+
+5. Things JSON cannot store by itself
+   plain dumps : Object of type date is not JSON serializable
+   with default: {"day": "2026-03-02", "price": "19.99", "tags": ["a", "b"]}
+
+6. Bad JSON
+   single quotes : JSONDecodeError at line 1, column 2
+   not a list    : ValueError: expected a list of customers
+   bad item      : ValueError: item 1: missing columns: email, age, city, joined
+   empty         : JSONDecodeError at line 1, column 1
+
+7. Writing CSV that survives a comma and a quote
+   1,"Smith, ""Jo""",jo@example.com,40,Rome,2024-01-01
+   read back unchanged: True
+   semicolon file: Ann Oslo
+
+8. Converting files
+   csv to json: 5 written, 6 rejected
+   json to csv: 5 written
+   same customers after both trips: True
+   Excel file with a marker at the start: 5 written
+   unknown pair: convert from .csv to .json or from .json to .csv
+
+9. Questions about the data
+   per city   : {'Berlin': 1, 'London': 1, 'Madrid': 1, 'Paris': 1, 'Seoul': 1}
+   average age: 38.2 | of nothing: None

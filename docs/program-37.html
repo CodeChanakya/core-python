@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact Database | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 05 · Real-World Python · Program 37 of 51</p>
+    <h1>Contact Database</h1>
+    <div class="tags">
+      <span class="tag">Intermediate</span>
+      <span class="chip" style="background:#fff">SQLite</span>
+      <span class="chip" style="background:#fff">SQL</span>
+      <span class="chip" style="background:#fff">transactions</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>A list in memory disappears when the program ends, and a text file is slow and awkward to search. A <b>database</b> keeps data on disk, finds rows quickly and refuses data that breaks the rules. Python includes <b>SQLite</b>, a complete SQL database in a single file, with nothing to install.</p>
+        <p>The Contact Database stores people and their tags. It refuses a second contact with the same e-mail, deletes a contact&#x27;s tags together with the contact, and imports a batch of contacts <b>all or nothing</b>: if the fifth row is bad, the first four are not left behind. Every value goes through a <code class="mono">?</code> placeholder, so a name such as <code class="mono">Dan O&#x27;Brien</code> is safe, and so is a hostile one.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-37.svg"><img src="flows/program-37.svg" alt="Flow of Program 37, Contact Database, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A filing cabinet with a clerk who checks every card against the rules before filing it, and who either files a whole tray of cards or sends the whole tray back.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>sqlite3 starts a transaction implicitly before an INSERT, UPDATE or DELETE; commit ends it. The connection as a context manager commits or rolls back but does not close. Parameter binding keeps data out of the SQL text, which closes injection. Foreign key enforcement is a per-connection pragma that is off by default.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>A contact to store</b> (input): Name, e-mail, phone, city and tags arrive as Python values.</li><li><b>Check and clean</b> (work): Names and e-mails are trimmed, the e-mail is lower-cased and validated.</li><li><b>Let the database check</b> (check): UNIQUE refuses a second e-mail; foreign keys keep tags attached to real contacts.</li><li><b>Commit together</b> (store): with conn: commits the contact and all its tags, or rolls everything back.</li><li><b>Query with placeholders</b> (result): SELECT with ? markers returns rows as dictionaries, sorted the same way every time.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Adds, searches, updates, deletes and imports, then reopens a file database.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/contacts.py</b><span class="d">Read <code class="mono">SCHEMA</code> first, then <code class="mono">_insert</code>, then the queries, then <code class="mono">import_many</code> and <code class="mono">merge</code>.</span></span></li>
+          <li><span class="badge">3</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">4</span><span><b>tests/test_contacts.py</b><span class="d">Rules the database enforces, rollbacks, and queries with awkward text.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/contacts.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;A contact book stored in SQLite.&quot;&quot;&quot;</span>
+<span class="k">import</span> sqlite3
+
+SCHEMA = <span class="n">&quot;&quot;&quot;
+CREATE TABLE IF NOT EXISTS contacts (
+    id      INTEGER PRIMARY KEY,          -- SQLite numbers new rows for us: 1, 2, 3 ...
+    name    TEXT NOT NULL,
+    email   TEXT NOT NULL UNIQUE,         -- the database itself refuses a second row with this e-mail
+    phone   TEXT,                         -- may be empty (NULL)
+    city    TEXT,
+    created TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS tags (
+    contact_id INTEGER NOT NULL REFERENCES contacts(id) ON DELETE CASCADE,
+    tag        TEXT NOT NULL,
+    PRIMARY KEY (contact_id, tag)         -- the same tag cannot be added twice to one contact
+);
+&quot;&quot;&quot;</span>
+
+
+<span class="k">class</span> <span class="t">DuplicateEmail</span>(<span class="t">Exception</span>):
+    <span class="n">&quot;&quot;&quot;Raised when an e-mail address is already in the book.&quot;&quot;&quot;</span>
+
+
+<span class="k">class</span> <span class="t">ContactBook</span>:
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, path=<span class="n">&quot;:memory:&quot;</span>, today=<span class="n">&quot;2026-03-02&quot;</span>):
+        <span class="n">&quot;&quot;&quot;path=&#x27;:memory:&#x27; is a database that lives only as long as the connection. `today` is passed in.&quot;&quot;&quot;</span>
+        <span class="k">self</span>.today = today
+        <span class="k">self</span>.conn = sqlite3.connect(path)
+        <span class="k">self</span>.conn.row_factory = sqlite3.Row           <span class="c"># rows can be read by column name</span>
+        <span class="k">self</span>.conn.execute(<span class="n">&quot;PRAGMA foreign_keys = ON&quot;</span>)  <span class="c"># SQLite ignores foreign keys unless asked</span>
+        <span class="k">self</span>.conn.executescript(SCHEMA)
+
+    <span class="k">def</span> <span class="t">close</span>(<span class="k">self</span>):
+        <span class="k">self</span>.conn.close()
+
+    <span class="k">def</span> <span class="t">__enter__</span>(<span class="k">self</span>):
+        <span class="k">return</span> <span class="k">self</span>
+
+    <span class="k">def</span> <span class="t">__exit__</span>(<span class="k">self</span>, error_type, error, traceback):
+        <span class="k">self</span>.close()                                  <span class="c"># note: `with conn:` alone does NOT close a connection</span>
+        <span class="k">return</span> <span class="k">False</span>
+
+    <span class="c"># ---- writing ----------------------------------------------------------------------------</span>
+
+    <span class="k">def</span> <span class="t">_insert</span>(<span class="k">self</span>, name, email, phone, city, tags):
+        <span class="n">&quot;&quot;&quot;One contact and its tags. It does not commit: the caller decides what belongs together.&quot;&quot;&quot;</span>
+        name = (name <span class="k">or</span> <span class="n">&quot;&quot;</span>).strip()
+        email = (email <span class="k">or</span> <span class="n">&quot;&quot;</span>).strip().lower()
+        <span class="k">if</span> <span class="k">not</span> name:
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;name is required&quot;</span>)
+        <span class="k">if</span> <span class="n">&quot;@&quot;</span> <span class="k">not</span> <span class="k">in</span> email:
+            <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;email {email!r} is not valid&quot;)
+        <span class="k">try</span>:
+            cursor = <span class="k">self</span>.conn.execute(
+                <span class="n">&quot;INSERT INTO contacts (name, email, phone, city, created) VALUES (?, ?, ?, ?, ?)&quot;</span>,
+                (name, email, phone, city, <span class="k">self</span>.today))
+        <span class="k">except</span> sqlite3.IntegrityError <span class="k">as</span> error:
+            <span class="k">if</span> <span class="n">&quot;UNIQUE&quot;</span> <span class="k">in</span> <span class="t">str</span>(error):
+                <span class="k">raise</span> DuplicateEmail(email) <span class="k">from</span> <span class="k">None</span>
+            <span class="k">raise</span>
+        contact_id = cursor.lastrowid
+        <span class="k">for</span> tag <span class="k">in</span> sorted({t.strip().lower() <span class="k">for</span> t <span class="k">in</span> tags <span class="k">if</span> t.strip()}):
+            <span class="k">self</span>.conn.execute(<span class="n">&quot;INSERT INTO tags (contact_id, tag) VALUES (?, ?)&quot;</span>, (contact_id, tag))
+        <span class="k">return</span> contact_id
+
+    <span class="k">def</span> <span class="t">add</span>(<span class="k">self</span>, name, email, phone=<span class="k">None</span>, city=<span class="k">None</span>, tags=()):
+        <span class="k">with</span> <span class="k">self</span>.conn:                               <span class="c"># commit if the block works, roll back if it raises</span>
+            <span class="k">return</span> <span class="k">self</span>._insert(name, email, phone, city, tags)
+
+    <span class="k">def</span> <span class="t">import_many</span>(<span class="k">self</span>, rows):
+        <span class="n">&quot;&quot;&quot;All or nothing: if any row fails, none of the rows are saved.&quot;&quot;&quot;</span>
+        <span class="k">with</span> <span class="k">self</span>.conn:
+            <span class="k">for</span> row <span class="k">in</span> rows:
+                <span class="k">self</span>._insert(row.get(<span class="n">&quot;name&quot;</span>), row.get(<span class="n">&quot;email&quot;</span>), row.get(<span class="n">&quot;phone&quot;</span>),
+                             row.get(<span class="n">&quot;city&quot;</span>), row.get(<span class="n">&quot;tags&quot;</span>, ()))
+        <span class="k">return</span> len(rows)
+
+    <span class="k">def</span> <span class="t">update_phone</span>(<span class="k">self</span>, contact_id, phone):
+        <span class="k">with</span> <span class="k">self</span>.conn:
+            cursor = <span class="k">self</span>.conn.execute(<span class="n">&quot;UPDATE contacts SET phone = ? WHERE id = ?&quot;</span>, (phone, contact_id))
+        <span class="k">return</span> cursor.rowcount == <span class="n">1</span>                   <span class="c"># rowcount: how many rows the statement changed</span>
+
+    <span class="k">def</span> <span class="t">delete</span>(<span class="k">self</span>, contact_id):
+        <span class="k">with</span> <span class="k">self</span>.conn:
+            cursor = <span class="k">self</span>.conn.execute(<span class="n">&quot;DELETE FROM contacts WHERE id = ?&quot;</span>, (contact_id,))
+        <span class="k">return</span> cursor.rowcount == <span class="n">1</span>
+
+    <span class="k">def</span> <span class="t">merge</span>(<span class="k">self</span>, keep_id, drop_id):
+        <span class="n">&quot;&quot;&quot;Move the tags of one contact onto another, then delete the first. Both steps or neither.&quot;&quot;&quot;</span>
+        <span class="k">if</span> keep_id == drop_id:
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;cannot merge a contact with itself&quot;</span>)
+        <span class="k">with</span> <span class="k">self</span>.conn:
+            <span class="k">for</span> contact_id <span class="k">in</span> (keep_id, drop_id):
+                <span class="k">if</span> <span class="k">self</span>.conn.execute(<span class="n">&quot;SELECT 1 FROM contacts WHERE id = ?&quot;</span>, (contact_id,)).fetchone() <span class="k">is</span> <span class="k">None</span>:
+                    <span class="k">raise</span> <span class="t">KeyError</span>(contact_id)
+            <span class="k">self</span>.conn.execute(
+                <span class="n">&quot;INSERT OR IGNORE INTO tags (contact_id, tag) SELECT ?, tag FROM tags WHERE contact_id = ?&quot;</span>,
+                (keep_id, drop_id))
+            <span class="k">self</span>.conn.execute(<span class="n">&quot;DELETE FROM contacts WHERE id = ?&quot;</span>, (drop_id,))
+
+    <span class="c"># ---- reading ----------------------------------------------------------------------------</span>
+
+    <span class="k">def</span> <span class="t">_with_tags</span>(<span class="k">self</span>, row):
+        <span class="k">if</span> row <span class="k">is</span> <span class="k">None</span>:
+            <span class="k">return</span> <span class="k">None</span>
+        contact = <span class="t">dict</span>(row)
+        contact[<span class="n">&quot;tags&quot;</span>] = [r[<span class="n">&quot;tag&quot;</span>] <span class="k">for</span> r <span class="k">in</span> <span class="k">self</span>.conn.execute(
+            <span class="n">&quot;SELECT tag FROM tags WHERE contact_id = ? ORDER BY tag&quot;</span>, (row[<span class="n">&quot;id&quot;</span>],))]
+        <span class="k">return</span> contact
+
+    <span class="k">def</span> <span class="t">get</span>(<span class="k">self</span>, contact_id):
+        row = <span class="k">self</span>.conn.execute(<span class="n">&quot;SELECT * FROM contacts WHERE id = ?&quot;</span>, (contact_id,)).fetchone()
+        <span class="k">return</span> <span class="k">self</span>._with_tags(row)
+
+    <span class="k">def</span> <span class="t">find_by_email</span>(<span class="k">self</span>, email):
+        row = <span class="k">self</span>.conn.execute(<span class="n">&quot;SELECT * FROM contacts WHERE email = ?&quot;</span>, (email.strip().lower(),)).fetchone()
+        <span class="k">return</span> <span class="k">self</span>._with_tags(row)
+
+    <span class="k">def</span> <span class="t">everyone</span>(<span class="k">self</span>):
+        rows = <span class="k">self</span>.conn.execute(<span class="n">&quot;SELECT * FROM contacts ORDER BY name COLLATE NOCASE, id&quot;</span>).fetchall()
+        <span class="k">return</span> [<span class="k">self</span>._with_tags(row) <span class="k">for</span> row <span class="k">in</span> rows]
+
+    <span class="k">def</span> <span class="t">in_city</span>(<span class="k">self</span>, city):
+        rows = <span class="k">self</span>.conn.execute(
+            <span class="n">&quot;SELECT * FROM contacts WHERE city = ? ORDER BY name COLLATE NOCASE, id&quot;</span>, (city,)).fetchall()
+        <span class="k">return</span> [<span class="k">self</span>._with_tags(row) <span class="k">for</span> row <span class="k">in</span> rows]
+
+    <span class="k">def</span> <span class="t">with_tag</span>(<span class="k">self</span>, tag):
+        rows = <span class="k">self</span>.conn.execute(
+            <span class="n">&quot;SELECT c.* FROM contacts c JOIN tags t ON t.contact_id = c.id &quot;</span>
+            <span class="n">&quot;WHERE t.tag = ? ORDER BY c.name COLLATE NOCASE, c.id&quot;</span>, (tag.strip().lower(),)).fetchall()
+        <span class="k">return</span> [<span class="k">self</span>._with_tags(row) <span class="k">for</span> row <span class="k">in</span> rows]
+
+    <span class="k">def</span> <span class="t">search</span>(<span class="k">self</span>, text):
+        <span class="n">&quot;&quot;&quot;Contacts whose name or e-mail contains the text. % and _ in the text mean themselves.&quot;&quot;&quot;</span>
+        pattern = <span class="n">&quot;%&quot;</span> + text.replace(<span class="n">&quot;\\&quot;</span>, <span class="n">&quot;\\\\&quot;</span>).replace(<span class="n">&quot;%&quot;</span>, <span class="n">&quot;\\%&quot;</span>).replace(<span class="n">&quot;_&quot;</span>, <span class="n">&quot;\\_&quot;</span>) + <span class="n">&quot;%&quot;</span>
+        rows = <span class="k">self</span>.conn.execute(
+            <span class="n">&quot;SELECT * FROM contacts WHERE name LIKE ? ESCAPE &#x27;\\&#x27; OR email LIKE ? ESCAPE &#x27;\\&#x27; &quot;</span>
+            <span class="n">&quot;ORDER BY name COLLATE NOCASE, id&quot;</span>, (pattern, pattern)).fetchall()
+        <span class="k">return</span> [<span class="k">self</span>._with_tags(row) <span class="k">for</span> row <span class="k">in</span> rows]
+
+    <span class="k">def</span> <span class="t">count</span>(<span class="k">self</span>):
+        <span class="k">return</span> <span class="k">self</span>.conn.execute(<span class="n">&quot;SELECT COUNT(*) FROM contacts&quot;</span>).fetchone()[<span class="n">0</span>]
+
+    <span class="k">def</span> <span class="t">city_counts</span>(<span class="k">self</span>):
+        rows = <span class="k">self</span>.conn.execute(
+            <span class="n">&quot;SELECT city, COUNT(*) AS n FROM contacts WHERE city IS NOT NULL &quot;</span>
+            <span class="n">&quot;GROUP BY city ORDER BY n DESC, city&quot;</span>).fetchall()
+        <span class="k">return</span> {row[<span class="n">&quot;city&quot;</span>]: row[<span class="n">&quot;n&quot;</span>] <span class="k">for</span> row <span class="k">in</span> rows}
+
+    <span class="k">def</span> <span class="t">tag_counts</span>(<span class="k">self</span>):
+        rows = <span class="k">self</span>.conn.execute(
+            <span class="n">&quot;SELECT tag, COUNT(*) AS n FROM tags GROUP BY tag ORDER BY n DESC, tag&quot;</span>).fetchall()
+        <span class="k">return</span> [(row[<span class="n">&quot;tag&quot;</span>], row[<span class="n">&quot;n&quot;</span>]) <span class="k">for</span> row <span class="k">in</span> rows]
+
+    <span class="k">def</span> <span class="t">without_phone</span>(<span class="k">self</span>):
+        rows = <span class="k">self</span>.conn.execute(
+            <span class="n">&quot;SELECT name FROM contacts WHERE phone IS NULL ORDER BY name COLLATE NOCASE&quot;</span>).fetchall()
+        <span class="k">return</span> [row[<span class="n">&quot;name&quot;</span>] <span class="k">for</span> row <span class="k">in</span> rows]</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Adds, searches, updates, deletes and imports, then reopens a file database.&quot;&quot;&quot;</span>
+<span class="k">import</span> sqlite3
+<span class="k">import</span> tempfile
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+<span class="k">from</span> contacts <span class="k">import</span> ContactBook, DuplicateEmail
+
+
+<span class="k">def</span> <span class="t">names</span>(contacts):
+    <span class="k">return</span> [c[<span class="n">&quot;name&quot;</span>] <span class="k">for</span> c <span class="k">in</span> contacts]
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    book = ContactBook()
+    print(<span class="n">&quot;1. Adding (SQLite numbers each new row)&quot;</span>)
+    people = [(<span class="n">&quot;Alice Johnson&quot;</span>, <span class="n">&quot;alice@example.com&quot;</span>, <span class="n">&quot;555-0101&quot;</span>, <span class="n">&quot;Paris&quot;</span>, [<span class="n">&quot;work&quot;</span>, <span class="n">&quot;friend&quot;</span>]),
+              (<span class="n">&quot;Bob Smith&quot;</span>, <span class="n">&quot;bob@example.com&quot;</span>, <span class="k">None</span>, <span class="n">&quot;London&quot;</span>, [<span class="n">&quot;work&quot;</span>]),
+              (<span class="n">&quot;Carla Gómez&quot;</span>, <span class="n">&quot;carla@example.com&quot;</span>, <span class="n">&quot;555-0103&quot;</span>, <span class="n">&quot;Madrid&quot;</span>, [<span class="n">&quot;friend&quot;</span>]),
+              (<span class="n">&quot;Dan O&#x27;Brien&quot;</span>, <span class="n">&quot;dan@example.com&quot;</span>, <span class="n">&quot;555-0104&quot;</span>, <span class="n">&quot;London&quot;</span>, []),
+              (<span class="n">&quot;Eve Adams&quot;</span>, <span class="n">&quot;eve@example.com&quot;</span>, <span class="k">None</span>, <span class="n">&quot;Paris&quot;</span>, [<span class="n">&quot;family&quot;</span>, <span class="n">&quot;friend&quot;</span>])]
+    <span class="k">for</span> name, email, phone, city, tags <span class="k">in</span> people:
+        print(f&quot;   id {book.add(name, email, phone, city, tags)}: {name}&quot;)
+    print()
+
+    print(<span class="n">&quot;2. The database enforces its rules&quot;</span>)
+    <span class="k">for</span> label, call <span class="k">in</span> [(<span class="n">&quot;same e-mail, other case&quot;</span>, <span class="k">lambda</span>: book.add(<span class="n">&quot;Bobby&quot;</span>, <span class="n">&quot;BOB@example.com&quot;</span>)),
+                        (<span class="n">&quot;no name&quot;</span>, <span class="k">lambda</span>: book.add(<span class="n">&quot;  &quot;</span>, <span class="n">&quot;x@example.com&quot;</span>)),
+                        (<span class="n">&quot;bad e-mail&quot;</span>, <span class="k">lambda</span>: book.add(<span class="n">&quot;Xavier&quot;</span>, <span class="n">&quot;xavier-at-example.com&quot;</span>))]:
+        <span class="k">try</span>:
+            call()
+        <span class="k">except</span> (DuplicateEmail, <span class="t">ValueError</span>) <span class="k">as</span> error:
+            print(f&quot;   {label:24}-&gt; {<span class="t">type</span>(error).__name__}: {error}&quot;)
+    print(<span class="n">&quot;   contacts after the refusals:&quot;</span>, book.count())
+    print()
+
+    print(<span class="n">&quot;3. Reading&quot;</span>)
+    print(<span class="n">&quot;   get(1)            :&quot;</span>, book.get(<span class="n">1</span>))
+    print(<span class="n">&quot;   find_by_email     :&quot;</span>, book.find_by_email(<span class="n">&quot; ALICE@example.com &quot;</span>)[<span class="n">&quot;name&quot;</span>])
+    print(<span class="n">&quot;   get(99)           :&quot;</span>, book.get(<span class="n">99</span>))
+    print(<span class="n">&quot;   everyone          :&quot;</span>, names(book.everyone()))
+    print(<span class="n">&quot;   in London         :&quot;</span>, names(book.in_city(<span class="n">&quot;London&quot;</span>)))
+    print(<span class="n">&quot;   tagged &#x27;friend&#x27;   :&quot;</span>, names(book.with_tag(<span class="n">&quot;friend&quot;</span>)))
+    print(<span class="n">&quot;   without a phone   :&quot;</span>, book.without_phone())
+    print()
+
+    print(<span class="n">&quot;4. Searching with awkward text&quot;</span>)
+    book.add(<span class="n">&quot;100% Pure Coffee&quot;</span>, <span class="n">&quot;shop_one@example.com&quot;</span>, city=<span class="n">&quot;Rome&quot;</span>)
+    <span class="k">for</span> text <span class="k">in</span> [<span class="n">&quot;ali&quot;</span>, <span class="n">&quot;O&#x27;Br&quot;</span>, <span class="n">&quot;%&quot;</span>, <span class="n">&quot;_&quot;</span>, <span class="n">&quot;x&#x27; OR &#x27;1&#x27;=&#x27;1&quot;</span>]:
+        print(f&quot;   search {text!r:16}-&gt;&quot;, names(book.search(text)))
+    print()
+
+    print(<span class="n">&quot;5. Changing and deleting&quot;</span>)
+    print(<span class="n">&quot;   update phone of 2:&quot;</span>, book.update_phone(<span class="n">2</span>, <span class="n">&quot;555-0102&quot;</span>), <span class="n">&quot;| of 99:&quot;</span>, book.update_phone(<span class="n">99</span>, <span class="n">&quot;000&quot;</span>))
+    print(<span class="n">&quot;   tags before delete:&quot;</span>, book.tag_counts())
+    print(<span class="n">&quot;   delete 1:&quot;</span>, book.delete(<span class="n">1</span>), <span class="n">&quot;| delete 1 again:&quot;</span>, book.delete(<span class="n">1</span>))
+    print(<span class="n">&quot;   tags after  delete:&quot;</span>, book.tag_counts(), <span class="n">&quot;(Alice&#x27;s tags went with her)&quot;</span>)
+    print()
+
+    print(<span class="n">&quot;6. All or nothing&quot;</span>)
+    before = book.count()
+    bad_batch = [{<span class="n">&quot;name&quot;</span>: <span class="n">&quot;Fay&quot;</span>, <span class="n">&quot;email&quot;</span>: <span class="n">&quot;fay@example.com&quot;</span>, <span class="n">&quot;tags&quot;</span>: [<span class="n">&quot;new&quot;</span>]},
+                 {<span class="n">&quot;name&quot;</span>: <span class="n">&quot;Gus&quot;</span>, <span class="n">&quot;email&quot;</span>: <span class="n">&quot;gus@example.com&quot;</span>},
+                 {<span class="n">&quot;name&quot;</span>: <span class="n">&quot;Copy of Eve&quot;</span>, <span class="n">&quot;email&quot;</span>: <span class="n">&quot;eve@example.com&quot;</span>},
+                 {<span class="n">&quot;name&quot;</span>: <span class="n">&quot;Hal&quot;</span>, <span class="n">&quot;email&quot;</span>: <span class="n">&quot;hal@example.com&quot;</span>}]
+    <span class="k">try</span>:
+        book.import_many(bad_batch)
+    <span class="k">except</span> DuplicateEmail <span class="k">as</span> error:
+        print(f&quot;   third row refused ({error}); contacts: {before} before, {book.count()} after&quot;)
+    good_batch = bad_batch[:<span class="n">2</span>] + bad_batch[<span class="n">3</span>:]
+    print(<span class="n">&quot;   batch without the bad row imported:&quot;</span>, book.import_many(good_batch), <span class="n">&quot;| contacts:&quot;</span>, book.count())
+    fay = book.find_by_email(<span class="n">&quot;fay@example.com&quot;</span>)[<span class="n">&quot;id&quot;</span>]
+    book.merge(<span class="n">5</span>, fay)
+    print(<span class="n">&quot;   merge Fay into Eve: Eve now has&quot;</span>, book.get(<span class="n">5</span>)[<span class="n">&quot;tags&quot;</span>], <span class="n">&quot;| Fay is gone:&quot;</span>, book.find_by_email(<span class="n">&quot;fay@example.com&quot;</span>) <span class="k">is</span> <span class="k">None</span>)
+    <span class="k">for</span> keep, drop <span class="k">in</span> [(<span class="n">5</span>, <span class="n">5</span>), (<span class="n">5</span>, <span class="n">99</span>)]:
+        <span class="k">try</span>:
+            book.merge(keep, drop)
+        <span class="k">except</span> (<span class="t">ValueError</span>, <span class="t">KeyError</span>) <span class="k">as</span> error:
+            print(f&quot;   merge({keep}, {drop}) -&gt; {<span class="t">type</span>(error).__name__}: {error}&quot;)
+    print()
+
+    print(<span class="n">&quot;7. Questions in SQL&quot;</span>)
+    print(<span class="n">&quot;   per city:&quot;</span>, book.city_counts())
+    print(<span class="n">&quot;   per tag :&quot;</span>, book.tag_counts())
+    book.close()
+    print()
+
+    print(<span class="n">&quot;8. A file database survives a restart&quot;</span>)
+    <span class="k">with</span> tempfile.TemporaryDirectory() <span class="k">as</span> folder:
+        path = Path(folder) / <span class="n">&quot;contacts.db&quot;</span>
+        <span class="k">with</span> ContactBook(path) <span class="k">as</span> first:
+            first.add(<span class="n">&quot;Ivy&quot;</span>, <span class="n">&quot;ivy@example.com&quot;</span>, city=<span class="n">&quot;Oslo&quot;</span>, tags=[<span class="n">&quot;work&quot;</span>])
+        <span class="k">with</span> ContactBook(path) <span class="k">as</span> second:
+            print(<span class="n">&quot;   after reopening:&quot;</span>, names(second.everyone()))
+        print(<span class="n">&quot;   an in-memory book is empty on creation:&quot;</span>, ContactBook().count())
+    print()
+
+    print(<span class="n">&quot;9. Foreign keys must be switched on&quot;</span>)
+    raw = sqlite3.connect(<span class="n">&quot;:memory:&quot;</span>)
+    raw.executescript(<span class="n">&quot;CREATE TABLE a (id INTEGER PRIMARY KEY); CREATE TABLE b (a_id INTEGER REFERENCES a(id));&quot;</span>)
+    raw.execute(<span class="n">&quot;INSERT INTO b VALUES (42)&quot;</span>)
+    print(<span class="n">&quot;   a row pointing at a missing parent was accepted:&quot;</span>, raw.execute(<span class="n">&quot;SELECT COUNT(*) FROM b&quot;</span>).fetchone()[<span class="n">0</span>] == <span class="n">1</span>)
+    raw.commit()                                       <span class="c"># the pragma is ignored while a transaction is open</span>
+    raw.execute(<span class="n">&quot;PRAGMA foreign_keys = ON&quot;</span>)
+    <span class="k">try</span>:
+        raw.execute(<span class="n">&quot;INSERT INTO b VALUES (43)&quot;</span>)
+    <span class="k">except</span> sqlite3.IntegrityError <span class="k">as</span> error:
+        print(<span class="n">&quot;   with the pragma on:&quot;</span>, <span class="t">type</span>(error).__name__)
+    raw.close()
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+1. Adding (SQLite numbers each new row)
+   id 1: Alice Johnson
+   id 2: Bob Smith
+   id 3: Carla Gómez
+   id 4: Dan O&#x27;Brien
+   id 5: Eve Adams
+
+2. The database enforces its rules
+   same e-mail, other case -&gt; DuplicateEmail: bob@example.com
+   no name                 -&gt; ValueError: name is required
+   bad e-mail              -&gt; ValueError: email &#x27;xavier-at-example.com&#x27; is not valid
+   contacts after the refusals: 5
+
+3. Reading
+   get(1)            : {&#x27;id&#x27;: 1, &#x27;name&#x27;: &#x27;Alice Johnson&#x27;, &#x27;email&#x27;: &#x27;alice@example.com&#x27;, &#x27;phone&#x27;: &#x27;555-0101&#x27;, &#x27;city&#x27;: &#x27;Paris&#x27;, &#x27;created&#x27;: &#x27;2026-03-02&#x27;, &#x27;tags&#x27;: [&#x27;friend&#x27;, &#x27;work&#x27;]}
+   find_by_email     : Alice Johnson
+   get(99)           : None
+   everyone          : [&#x27;Alice Johnson&#x27;, &#x27;Bob Smith&#x27;, &#x27;Carla Gómez&#x27;, &quot;Dan O&#x27;Brien&quot;, &#x27;Eve Adams&#x27;]
+   in London         : [&#x27;Bob Smith&#x27;, &quot;Dan O&#x27;Brien&quot;]
+   tagged &#x27;friend&#x27;   : [&#x27;Alice Johnson&#x27;, &#x27;Carla Gómez&#x27;, &#x27;Eve Adams&#x27;]
+   without a phone   : [&#x27;Bob Smith&#x27;, &#x27;Eve Adams&#x27;]
+
+4. Searching with awkward text
+   search &#x27;ali&#x27;           -&gt; [&#x27;Alice Johnson&#x27;]
+   search &quot;O&#x27;Br&quot;          -&gt; [&quot;Dan O&#x27;Brien&quot;]
+   search &#x27;%&#x27;             -&gt; [&#x27;100% Pure Coffee&#x27;]
+   search &#x27;_&#x27;             -&gt; [&#x27;100% Pure Coffee&#x27;]
+   search &quot;x&#x27; OR &#x27;1&#x27;=&#x27;1&quot;  -&gt; []
+
+5. Changing and deleting
+   update phone of 2: True | of 99: False
+   tags before delete: [(&#x27;friend&#x27;, 3), (&#x27;work&#x27;, 2), (&#x27;family&#x27;, 1)]
+   delete 1: True | delete 1 again: False
+   tags after  delete: [(&#x27;friend&#x27;, 2), (&#x27;family&#x27;, 1), (&#x27;work&#x27;, 1)] (Alice&#x27;s tags went with her)
+
+6. All or nothing
+   third row refused (eve@example.com); contacts: 5 before, 5 after
+   batch without the bad row imported: 3 | contacts: 8
+   merge Fay into Eve: Eve now has [&#x27;family&#x27;, &#x27;friend&#x27;, &#x27;new&#x27;] | Fay is gone: True
+   merge(5, 5) -&gt; ValueError: cannot merge a contact with itself
+   merge(5, 99) -&gt; KeyError: 99
+
+7. Questions in SQL
+   per city: {&#x27;London&#x27;: 2, &#x27;Madrid&#x27;: 1, &#x27;Paris&#x27;: 1, &#x27;Rome&#x27;: 1}
+   per tag : [(&#x27;friend&#x27;, 2), (&#x27;family&#x27;, 1), (&#x27;new&#x27;, 1), (&#x27;work&#x27;, 1)]
+
+8. A file database survives a restart
+   after reopening: [&#x27;Ivy&#x27;]
+   an in-memory book is empty on creation: 0
+
+9. Foreign keys must be switched on
+   a row pointing at a missing parent was accepted: True
+   with the pragma on: IntegrityError
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 32 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Run <code class="mono">main.py</code>. Which line of the output shows the <code class="mono">UNIQUE</code> rule at work, and which shows <code class="mono">ON DELETE CASCADE</code>?</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">rename_city(conn, old, new)</code> and return how many rows changed.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">contacts_without_tags(conn)</code> using a <code class="mono">LEFT JOIN</code>.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Add a <code class="mono">birthday</code> column to a database that already has data. Which statement changes an existing table?</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">swap_cities(conn, a, b)</code> so both updates happen or neither does, even if <code class="mono">b</code> does not exist.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Add <code class="mono">backup(book, path)</code> using <code class="mono">Connection.backup</code>. Why is copying the <code class="mono">.db</code> file while the program runs a bad idea?</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: building SQL with an f-string, closing without committing, and <code class="mono">with conn:</code> that does not close. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">05-real-world-python/37-contact-database</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-38.html"><span class="k2">Next</span><span class="v">38 Weather API Client</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

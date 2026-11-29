@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Typed Product Catalogue | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 04 · Pythonic Python · Program 32 of 51</p>
+    <h1>Typed Product Catalogue</h1>
+    <div class="tags">
+      <span class="tag">Intermediate</span>
+      <span class="chip" style="background:#fff">dataclasses</span>
+      <span class="chip" style="background:#fff">type hints</span>
+      <span class="chip" style="background:#fff">Enum</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>A product held in a loose dictionary can hold anything: a misspelt key, a price stored as text, a category nobody agreed on. Nothing complains until something breaks far away. A <b>dataclass</b> gives the product a fixed shape, an <b>Enum</b> limits the category to a short agreed list, and <b>type hints</b> tell readers and tools what each value should be.</p>
+        <p>The Typed Product Catalogue stores products, checks them when they are created, and answers questions: by category, under a price, sorted, with a discount applied. Nothing is changed in place: a discounted product is a new product.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-32.svg"><img src="flows/program-32.svg" alt="Flow of Program 32, Typed Product Catalogue, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A shop shelf with labelled slots: each product must fill every slot (name, price, category), and the category slot only accepts the four tags printed on the shelf.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>@dataclass generates __init__, __repr__ and __eq__ from the annotated fields; frozen adds __setattr__ guards and hashing, order adds comparison methods over the compared fields. Type hints are not enforced at run time, so __post_init__ carries the checks that matter. Enum members are singletons compared with is.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>A text row</b> (input): Name, price and category arrive as strings, for example from a file.</li><li><b>Parse the category</b> (work): Category.parse turns text into an Enum member or raises a clear error.</li><li><b>Create the Product</b> (check): __post_init__ rejects negative prices, empty names and a price that is not an int.</li><li><b>Store it frozen</b> (store): The product cannot change; a discount builds a new one with replace.</li><li><b>Sorted answers</b> (result): Queries return sorted lists of products, never half-built ones.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Builds a small catalogue and asks it questions.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/catalogue.py</b><span class="d">Read <code class="mono">Category</code>, then <code class="mono">Product</code>, then <code class="mono">Catalogue</code>.</span></span></li>
+          <li><span class="badge">3</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">4</span><span><b>tests/test_catalogue.py</b><span class="d">Bad data is rejected, and nothing is changed in place.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/catalogue.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;A product catalogue built from dataclasses, an Enum and type hints.&quot;&quot;&quot;</span>
+<span class="k">from</span> dataclasses <span class="k">import</span> dataclass, field, replace, asdict
+<span class="k">from</span> enum <span class="k">import</span> Enum
+
+
+<span class="k">class</span> <span class="t">Category</span>(Enum):
+    <span class="n">&quot;&quot;&quot;A short, agreed list. Anything else is an error, not a typo that spreads.&quot;&quot;&quot;</span>
+    BOOKS = <span class="n">&quot;books&quot;</span>
+    TOYS = <span class="n">&quot;toys&quot;</span>
+    FOOD = <span class="n">&quot;food&quot;</span>
+    TOOLS = <span class="n">&quot;tools&quot;</span>
+
+    @classmethod
+    <span class="k">def</span> <span class="t">parse</span>(cls, text: <span class="t">str</span>) -&gt; <span class="n">&quot;Category&quot;</span>:
+        <span class="n">&quot;&quot;&quot;Turn user text such as &#x27; Books &#x27; into Category.BOOKS.&quot;&quot;&quot;</span>
+        <span class="k">try</span>:
+            <span class="k">return</span> cls(text.strip().lower())
+        <span class="k">except</span> <span class="t">ValueError</span>:
+            allowed = <span class="n">&quot;, &quot;</span>.join(sorted(member.value <span class="k">for</span> member <span class="k">in</span> cls))
+            <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;unknown category {text!r}; choose from {allowed}&quot;) <span class="k">from</span> <span class="k">None</span>
+
+
+@dataclass(frozen=<span class="k">True</span>, order=<span class="k">True</span>)
+<span class="k">class</span> <span class="t">Product</span>:
+    <span class="n">&quot;&quot;&quot;frozen=True: cannot be changed after creation. order=True: products sort by the fields, in order.&quot;&quot;&quot;</span>
+    price_cents: <span class="t">int</span>                       <span class="c"># money as whole cents, so there is no 0.1 + 0.2 problem</span>
+    name: <span class="t">str</span>
+    category: Category = field(compare=<span class="k">False</span>)
+    tags: <span class="t">tuple</span>[<span class="t">str</span>, ...] = field(default=(), compare=<span class="k">False</span>)
+    sku: <span class="t">str</span> | <span class="k">None</span> = field(default=<span class="k">None</span>, compare=<span class="k">False</span>)
+
+    <span class="k">def</span> <span class="t">__post_init__</span>(<span class="k">self</span>):
+        <span class="n">&quot;&quot;&quot;Runs right after __init__. The place for checks that the type hints cannot enforce.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="k">not</span> isinstance(<span class="k">self</span>.price_cents, <span class="t">int</span>) <span class="k">or</span> isinstance(<span class="k">self</span>.price_cents, <span class="t">bool</span>):
+            <span class="k">raise</span> <span class="t">TypeError</span>(<span class="n">&quot;price_cents must be an int&quot;</span>)
+        <span class="k">if</span> <span class="k">self</span>.price_cents &lt; <span class="n">0</span>:
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;price cannot be negative&quot;</span>)
+        <span class="k">if</span> <span class="k">not</span> <span class="k">self</span>.name.strip():
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;name cannot be empty&quot;</span>)
+
+    @property
+    <span class="k">def</span> <span class="t">price</span>(<span class="k">self</span>) -&gt; <span class="t">str</span>:
+        <span class="k">return</span> f&quot;${<span class="k">self</span>.price_cents // <span class="n">100</span>}.{<span class="k">self</span>.price_cents % <span class="n">100</span>:02d}&quot;
+
+    <span class="k">def</span> <span class="t">discounted</span>(<span class="k">self</span>, percent: <span class="t">int</span>) -&gt; <span class="n">&quot;Product&quot;</span>:
+        <span class="n">&quot;&quot;&quot;A new product with the price reduced. The original is untouched.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="k">not</span> <span class="n">0</span> &lt;= percent &lt;= <span class="n">100</span>:
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;percent must be between 0 and 100&quot;</span>)
+        <span class="k">return</span> replace(<span class="k">self</span>, price_cents=<span class="k">self</span>.price_cents * (<span class="n">100</span> - percent) // <span class="n">100</span>)
+
+    <span class="k">def</span> <span class="t">describe</span>(<span class="k">self</span>) -&gt; <span class="t">str</span>:
+        <span class="k">return</span> f&quot;{<span class="k">self</span>.name} ({<span class="k">self</span>.category.value}) {<span class="k">self</span>.price}&quot;
+
+
+@dataclass
+<span class="k">class</span> <span class="t">Catalogue</span>:
+    <span class="n">&quot;&quot;&quot;A normal (mutable) dataclass. The list needs field(default_factory=list), never a bare [].&quot;&quot;&quot;</span>
+    products: <span class="t">list</span>[Product] = field(default_factory=<span class="t">list</span>)
+
+    <span class="k">def</span> <span class="t">add</span>(<span class="k">self</span>, product: Product) -&gt; <span class="k">None</span>:
+        <span class="k">if</span> any(p.name == product.name <span class="k">for</span> p <span class="k">in</span> <span class="k">self</span>.products):
+            <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;{product.name} is already in the catalogue&quot;)
+        <span class="k">self</span>.products.append(product)
+
+    <span class="k">def</span> <span class="t">by_category</span>(<span class="k">self</span>, category: Category) -&gt; <span class="t">list</span>[Product]:
+        <span class="k">return</span> sorted(p <span class="k">for</span> p <span class="k">in</span> <span class="k">self</span>.products <span class="k">if</span> p.category <span class="k">is</span> category)
+
+    <span class="k">def</span> <span class="t">cheaper_than</span>(<span class="k">self</span>, limit_cents: <span class="t">int</span>) -&gt; <span class="t">list</span>[Product]:
+        <span class="k">return</span> sorted(p <span class="k">for</span> p <span class="k">in</span> <span class="k">self</span>.products <span class="k">if</span> p.price_cents &lt; limit_cents)
+
+    <span class="k">def</span> <span class="t">find</span>(<span class="k">self</span>, name: <span class="t">str</span>) -&gt; Product | <span class="k">None</span>:
+        <span class="k">for</span> product <span class="k">in</span> <span class="k">self</span>.products:
+            <span class="k">if</span> product.name == name:
+                <span class="k">return</span> product
+        <span class="k">return</span> <span class="k">None</span>
+
+    <span class="k">def</span> <span class="t">total_value_cents</span>(<span class="k">self</span>) -&gt; <span class="t">int</span>:
+        <span class="k">return</span> sum(p.price_cents <span class="k">for</span> p <span class="k">in</span> <span class="k">self</span>.products)
+
+    <span class="k">def</span> <span class="t">count_by_category</span>(<span class="k">self</span>) -&gt; <span class="t">dict</span>[Category, <span class="t">int</span>]:
+        counts: <span class="t">dict</span>[Category, <span class="t">int</span>] = {}
+        <span class="k">for</span> product <span class="k">in</span> <span class="k">self</span>.products:
+            counts[product.category] = counts.get(product.category, <span class="n">0</span>) + <span class="n">1</span>
+        <span class="k">return</span> counts
+
+    <span class="k">def</span> <span class="t">with_tag</span>(<span class="k">self</span>, tag: <span class="t">str</span>) -&gt; <span class="t">list</span>[Product]:
+        <span class="k">return</span> sorted(p <span class="k">for</span> p <span class="k">in</span> <span class="k">self</span>.products <span class="k">if</span> tag <span class="k">in</span> p.tags)
+
+
+<span class="k">def</span> <span class="t">from_row</span>(row: <span class="t">dict</span>[<span class="t">str</span>, <span class="t">str</span>]) -&gt; Product:
+    <span class="n">&quot;&quot;&quot;Build a Product from text fields, such as a row read from a file.&quot;&quot;&quot;</span>
+    <span class="k">return</span> Product(
+        price_cents=round(<span class="t">float</span>(row[<span class="n">&quot;price&quot;</span>]) * <span class="n">100</span>),
+        name=row[<span class="n">&quot;name&quot;</span>],
+        category=Category.parse(row[<span class="n">&quot;category&quot;</span>]),
+        tags=<span class="t">tuple</span>(t <span class="k">for</span> t <span class="k">in</span> row.get(<span class="n">&quot;tags&quot;</span>, <span class="n">&quot;&quot;</span>).split(<span class="n">&quot;;&quot;</span>) <span class="k">if</span> t),
+        sku=row.get(<span class="n">&quot;sku&quot;</span>) <span class="k">or</span> <span class="k">None</span>,
+    )
+
+
+<span class="k">def</span> <span class="t">to_dict</span>(product: Product) -&gt; <span class="t">dict</span>:
+    <span class="n">&quot;&quot;&quot;asdict turns a dataclass into a plain dict. The Enum is turned into its text for easy saving.&quot;&quot;&quot;</span>
+    data = asdict(product)
+    data[<span class="n">&quot;category&quot;</span>] = product.category.value
+    <span class="k">return</span> data</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Builds a small catalogue and asks it questions.&quot;&quot;&quot;</span>
+<span class="k">from</span> dataclasses <span class="k">import</span> FrozenInstanceError
+
+<span class="k">from</span> catalogue <span class="k">import</span> Catalogue, Category, Product, from_row, to_dict
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    shop = Catalogue()
+    rows = [
+        {<span class="n">&quot;name&quot;</span>: <span class="n">&quot;Python Basics&quot;</span>, <span class="n">&quot;price&quot;</span>: <span class="n">&quot;29.99&quot;</span>, <span class="n">&quot;category&quot;</span>: <span class="n">&quot;Books&quot;</span>, <span class="n">&quot;tags&quot;</span>: <span class="n">&quot;learning;python&quot;</span>, <span class="n">&quot;sku&quot;</span>: <span class="n">&quot;B-1&quot;</span>},
+        {<span class="n">&quot;name&quot;</span>: <span class="n">&quot;Wooden Train&quot;</span>, <span class="n">&quot;price&quot;</span>: <span class="n">&quot;15.50&quot;</span>, <span class="n">&quot;category&quot;</span>: <span class="n">&quot; toys &quot;</span>, <span class="n">&quot;tags&quot;</span>: <span class="n">&quot;wood&quot;</span>},
+        {<span class="n">&quot;name&quot;</span>: <span class="n">&quot;Hammer&quot;</span>, <span class="n">&quot;price&quot;</span>: <span class="n">&quot;12.00&quot;</span>, <span class="n">&quot;category&quot;</span>: <span class="n">&quot;tools&quot;</span>},
+        {<span class="n">&quot;name&quot;</span>: <span class="n">&quot;Dark Chocolate&quot;</span>, <span class="n">&quot;price&quot;</span>: <span class="n">&quot;3.25&quot;</span>, <span class="n">&quot;category&quot;</span>: <span class="n">&quot;food&quot;</span>, <span class="n">&quot;tags&quot;</span>: <span class="n">&quot;sweet&quot;</span>},
+        {<span class="n">&quot;name&quot;</span>: <span class="n">&quot;Testing Handbook&quot;</span>, <span class="n">&quot;price&quot;</span>: <span class="n">&quot;35.00&quot;</span>, <span class="n">&quot;category&quot;</span>: <span class="n">&quot;books&quot;</span>, <span class="n">&quot;tags&quot;</span>: <span class="n">&quot;learning&quot;</span>},
+    ]
+    <span class="k">for</span> row <span class="k">in</span> rows:
+        shop.add(from_row(row))
+
+    print(<span class="n">&quot;1. A product is a small, fixed shape&quot;</span>)
+    book = shop.find(<span class="n">&quot;Python Basics&quot;</span>)
+    print(<span class="n">&quot;  &quot;</span>, book)
+    print(<span class="n">&quot;   describe:&quot;</span>, book.describe())
+    print()
+
+    print(<span class="n">&quot;2. It cannot be changed after creation&quot;</span>)
+    <span class="k">try</span>:
+        book.price_cents = <span class="n">1</span>
+    <span class="k">except</span> FrozenInstanceError:
+        print(<span class="n">&quot;   assigning to a field raised FrozenInstanceError&quot;</span>)
+    cheaper = book.discounted(<span class="n">20</span>)
+    print(<span class="n">&quot;   discounted 20%:&quot;</span>, cheaper.price, <span class="n">&quot;| original still&quot;</span>, book.price)
+    print()
+
+    print(<span class="n">&quot;3. Bad data is rejected when the product is created&quot;</span>)
+    bad = [
+        (<span class="n">&quot;negative price&quot;</span>, <span class="k">lambda</span>: Product(-<span class="n">5</span>, <span class="n">&quot;Oops&quot;</span>, Category.TOYS)),
+        (<span class="n">&quot;empty name&quot;</span>, <span class="k">lambda</span>: Product(<span class="n">100</span>, <span class="n">&quot;  &quot;</span>, Category.TOYS)),
+        (<span class="n">&quot;price as text&quot;</span>, <span class="k">lambda</span>: Product(<span class="n">&quot;100&quot;</span>, <span class="n">&quot;Oops&quot;</span>, Category.TOYS)),
+        (<span class="n">&quot;unknown category&quot;</span>, <span class="k">lambda</span>: from_row({<span class="n">&quot;name&quot;</span>: <span class="n">&quot;Gizmo&quot;</span>, <span class="n">&quot;price&quot;</span>: <span class="n">&quot;1&quot;</span>, <span class="n">&quot;category&quot;</span>: <span class="n">&quot;gadgets&quot;</span>})),
+    ]
+    <span class="k">for</span> label, make <span class="k">in</span> bad:
+        <span class="k">try</span>:
+            make()
+        <span class="k">except</span> (<span class="t">ValueError</span>, <span class="t">TypeError</span>) <span class="k">as</span> error:
+            print(f&quot;   {label:16}-&gt; {<span class="t">type</span>(error).__name__}: {error}&quot;)
+    print()
+
+    print(<span class="n">&quot;4. Asking the catalogue&quot;</span>)
+    print(<span class="n">&quot;   books, cheapest first:&quot;</span>, [p.name <span class="k">for</span> p <span class="k">in</span> shop.by_category(Category.BOOKS)])
+    print(<span class="n">&quot;   under $15.00         :&quot;</span>, [p.name <span class="k">for</span> p <span class="k">in</span> shop.cheaper_than(<span class="n">1500</span>)])
+    print(<span class="n">&quot;   tagged &#x27;learning&#x27;    :&quot;</span>, [p.name <span class="k">for</span> p <span class="k">in</span> shop.with_tag(<span class="n">&quot;learning&quot;</span>)])
+    print(<span class="n">&quot;   total value          :&quot;</span>, f&quot;${shop.total_value_cents() // <span class="n">100</span>}.{shop.total_value_cents() % <span class="n">100</span>:02d}&quot;)
+    counts = shop.count_by_category()
+    print(<span class="n">&quot;   per category         :&quot;</span>, {c.value: counts[c] <span class="k">for</span> c <span class="k">in</span> sorted(counts, key=<span class="k">lambda</span> c: c.value)})
+    print(<span class="n">&quot;   find a missing name  :&quot;</span>, shop.find(<span class="n">&quot;Unicorn&quot;</span>))
+    print()
+
+    print(<span class="n">&quot;5. Back to plain data&quot;</span>)
+    print(<span class="n">&quot;  &quot;</span>, to_dict(book))
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+1. A product is a small, fixed shape
+   Product(price_cents=2999, name=&#x27;Python Basics&#x27;, category=&lt;Category.BOOKS: &#x27;books&#x27;&gt;, tags=(&#x27;learning&#x27;, &#x27;python&#x27;), sku=&#x27;B-1&#x27;)
+   describe: Python Basics (books) $29.99
+
+2. It cannot be changed after creation
+   assigning to a field raised FrozenInstanceError
+   discounted 20%: $23.99 | original still $29.99
+
+3. Bad data is rejected when the product is created
+   negative price  -&gt; ValueError: price cannot be negative
+   empty name      -&gt; ValueError: name cannot be empty
+   price as text   -&gt; TypeError: price_cents must be an int
+   unknown category-&gt; ValueError: unknown category &#x27;gadgets&#x27;; choose from books, food, tools, toys
+
+4. Asking the catalogue
+   books, cheapest first: [&#x27;Python Basics&#x27;, &#x27;Testing Handbook&#x27;]
+   under $15.00         : [&#x27;Dark Chocolate&#x27;, &#x27;Hammer&#x27;]
+   tagged &#x27;learning&#x27;    : [&#x27;Python Basics&#x27;, &#x27;Testing Handbook&#x27;]
+   total value          : $95.74
+   per category         : {&#x27;books&#x27;: 2, &#x27;food&#x27;: 1, &#x27;tools&#x27;: 1, &#x27;toys&#x27;: 1}
+   find a missing name  : None
+
+5. Back to plain data
+   {&#x27;price_cents&#x27;: 2999, &#x27;name&#x27;: &#x27;Python Basics&#x27;, &#x27;category&#x27;: &#x27;books&#x27;, &#x27;tags&#x27;: (&#x27;learning&#x27;, &#x27;python&#x27;), &#x27;sku&#x27;: &#x27;B-1&#x27;}
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 23 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Run <code class="mono">main.py</code>. Which of the four bad products is rejected by a type check, and which by a value check?</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write an <code class="mono">Enum</code> <code class="mono">Priority</code> with LOW, MEDIUM, HIGH that can be compared with <code class="mono">&lt;</code>.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write a <code class="mono">Task</code> dataclass that sorts by priority (highest first), then by title.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Add an optional <code class="mono">rating</code> (1 to 5 or <code class="mono">None</code>) to <code class="mono">Product</code> and check it in <code class="mono">__post_init__</code>.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write a <code class="mono">Cart</code> dataclass that keeps quantities per product name.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Replace the money <code class="mono">int</code> with <code class="mono">decimal.Decimal</code>. What has to change in <code class="mono">from_row</code> and <code class="mono">price</code>?</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: a list as a default, fields in the wrong order, and changing a frozen dataclass. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">04-pythonic-python/32-typed-product-catalogue</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-33.html"><span class="k2">Next</span><span class="v">33 Word Frequency Analyzer</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

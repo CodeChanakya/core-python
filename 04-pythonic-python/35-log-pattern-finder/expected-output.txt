@@ -1,0 +1,45 @@
+1. Parsing one line
+   ERROR payments | Card declined user=alice id=4821
+   fields: {'user': 'alice', 'id': '4821'}
+   regex groups: {'when': '2026-03-02 09:01:40', 'level': 'ERROR', 'module': 'payments', 'message': 'hi'}
+
+2. Reading lazily
+   before reading anything, damaged lines found: []
+   first entry: app | Service started version=2.4.1
+   entries read: 13 | damaged line numbers: [5, 15, 16]
+   (the three damaged lines: no timestamp, month 32, lower-case level)
+
+3. The summary
+Entries : 13 (09:00:01 to 11:00:05)
+Levels  : CRITICAL 1, ERROR 4, WARNING 2, INFO 5, DEBUG 1
+Modules : auth 4, app 3, payments 3, db 2, cache 1
+  ERROR    09:01:40 [payments] Card declined user=alice id=4821 ip=10.0.0.7
+  ERROR    09:17:30 [db] Timeout after 30s host=db1.internal
+  ERROR    09:17:31 [db] Timeout after 30s host=db1.internal
+  CRITICAL 10:02:50 [auth] Account locked user=bob ip=10.0.0.9 contact=b***@example.com
+  ERROR    10:20:13 [payments] Card declined user=dave id=4830 ip=192.168.1.20
+
+4. Filtering with chained generators
+   warnings or worse in auth: [('09:01:12', 'WARNING'), ('10:02:44', 'WARNING'), ('10:02:50', 'CRITICAL')]
+   between 09:15 and 09:31 : ['Payment ok user=caro', 'Timeout after 30s ho', 'Timeout after 30s ho', 'Hit ratio 0.93']
+
+5. Searching by pattern
+   'declined user=...' : ['alice', 'dave']
+   same pattern again  : 2 found; cache hits: 1
+   ignoring case       : 2
+   exact text 'ratio 0.93': 1
+   the pattern 'ratio 0.93' also matches 'ratio 0x93': True
+
+6. Counting
+   failed logins : [('bob', 2)]
+   busiest hours : [(9, 8), (10, 4)]
+   ip addresses  : [('10.0.0.9', 3), ('10.0.0.7', 2), ('192.168.1.20', 1)]
+   repeated lines: [('db', 'Timeout after 30s host=db1.internal', 2)]
+
+7. Small pattern tools
+   find_durations: [(30, 's'), (250, 'ms'), (5, 'm')]
+   valid_ip      : {'10.0.0.7': True, '300.1.1.1': False, '1.2.3': False}
+   find_ips      : ['10.0.0.7', '192.168.1.20']
+   mask_emails   : write to a***@example.com or b***@mail.co.uk
+   split_items   : ['red', 'green', 'blue', 'pink']
+   greedy vs lazy: <b>bold</b> vs <b>

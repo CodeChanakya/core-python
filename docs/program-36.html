@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer Data Converter | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 05 · Real-World Python · Program 36 of 51</p>
+    <h1>Customer Data Converter</h1>
+    <div class="tags">
+      <span class="tag">Intermediate</span>
+      <span class="chip" style="background:#fff">JSON</span>
+      <span class="chip" style="background:#fff">CSV</span>
+      <span class="chip" style="background:#fff">file formats</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>Data rarely arrives in the shape your program wants. A spreadsheet export is <b>CSV</b>: rows of text separated by commas. A web service speaks <b>JSON</b>: nested objects and lists. Both look simple and both hide traps: a name with a comma in it, a number that is really text, an Excel file that starts with an invisible marker, a date that JSON cannot store.</p>
+        <p>The Customer Data Converter reads a CSV export, checks every row, keeps the good rows as <code class="mono">Customer</code> objects and lists the bad ones with a reason. It writes the result as JSON, reads JSON back, and writes CSV again. A row is never silently fixed and never allowed to crash the run.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-36.svg"><img src="flows/program-36.svg" alt="Flow of Program 36, Customer Data Converter, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A mail room that receives parcels in two kinds of box: every parcel is opened and checked against a list, good ones go on the shelf with a label, and bad ones go back with a note saying what is wrong.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>csv implements RFC 4180 style quoting with a dialect object; DictReader maps the header to each row and stores overflow under restkey. json round trips only str-keyed dicts, lists, str, numbers, bool and None; anything else needs a default hook and a matching decoder. Reading with utf-8-sig strips a BOM; writing CSV with newline=&quot;&quot; stops the platform from doubling line endings.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>CSV text or a JSON file</b> (input): Read with the right encoding, so the Excel marker does not stick to the header.</li><li><b>Split into rows</b> (work): csv.DictReader turns each line into a dict of text, handling quotes and commas.</li><li><b>Check every field</b> (check): from_row converts and validates, raising ValueError with a reason.</li><li><b>Keep good, list bad</b> (store): Good rows become Customer objects; bad rows are listed with their row number.</li><li><b>Write CSV or JSON</b> (result): DictWriter quotes where needed; dumps uses sorted keys and a default hook for dates.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Runs the whole conversion on a fixed CSV with eleven rows, six of them bad.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/converter.py</b><span class="d">Read <code class="mono">from_row</code> first (the checks), then the CSV and JSON functions, then <code class="mono">convert_file</code>.</span></span></li>
+          <li><span class="badge">3</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">4</span><span><b>tests/test_converter.py</b><span class="d">Every kind of bad row, every kind of bad JSON, and a round trip through both formats.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/converter.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Convert customer data between CSV and JSON, rejecting bad rows with a reason.&quot;&quot;&quot;</span>
+<span class="k">import</span> csv
+<span class="k">import</span> io
+<span class="k">import</span> json
+<span class="k">from</span> collections <span class="k">import</span> Counter
+<span class="k">from</span> dataclasses <span class="k">import</span> dataclass
+<span class="k">from</span> datetime <span class="k">import</span> date, datetime
+<span class="k">from</span> decimal <span class="k">import</span> Decimal
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+FIELDS = [<span class="n">&quot;id&quot;</span>, <span class="n">&quot;name&quot;</span>, <span class="n">&quot;email&quot;</span>, <span class="n">&quot;age&quot;</span>, <span class="n">&quot;city&quot;</span>, <span class="n">&quot;joined&quot;</span>]
+
+
+@dataclass(frozen=<span class="k">True</span>)
+<span class="k">class</span> <span class="t">Customer</span>:
+    id: <span class="t">int</span>
+    name: <span class="t">str</span>
+    email: <span class="t">str</span>
+    age: <span class="t">int</span>
+    city: <span class="t">str</span>
+    joined: date
+
+    <span class="k">def</span> <span class="t">to_record</span>(<span class="k">self</span>):
+        <span class="n">&quot;&quot;&quot;A plain dict that JSON and CSV can store. A date becomes the text 2024-01-15.&quot;&quot;&quot;</span>
+        <span class="k">return</span> {<span class="n">&quot;id&quot;</span>: <span class="k">self</span>.id, <span class="n">&quot;name&quot;</span>: <span class="k">self</span>.name, <span class="n">&quot;email&quot;</span>: <span class="k">self</span>.email, <span class="n">&quot;age&quot;</span>: <span class="k">self</span>.age,
+                <span class="n">&quot;city&quot;</span>: <span class="k">self</span>.city, <span class="n">&quot;joined&quot;</span>: <span class="k">self</span>.joined.isoformat()}
+
+
+<span class="k">def</span> <span class="t">from_row</span>(row):
+    <span class="n">&quot;&quot;&quot;Build a Customer from a dict of text, or raise ValueError that says what is wrong.&quot;&quot;&quot;</span>
+    missing = [name <span class="k">for</span> name <span class="k">in</span> FIELDS <span class="k">if</span> row.get(name) <span class="k">is</span> <span class="k">None</span>]
+    <span class="k">if</span> missing:
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;missing columns: &quot;</span> + <span class="n">&quot;, &quot;</span>.join(missing))
+    <span class="k">if</span> <span class="k">None</span> <span class="k">in</span> row:                                    <span class="c"># DictReader keeps extra cells under the key None</span>
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;too many columns&quot;</span>)
+    values = {name: row[name].strip() <span class="k">for</span> name <span class="k">in</span> FIELDS}
+
+    <span class="k">if</span> <span class="k">not</span> values[<span class="n">&quot;id&quot;</span>]:
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;id is missing&quot;</span>)
+    <span class="k">try</span>:
+        number = <span class="t">int</span>(values[<span class="n">&quot;id&quot;</span>])
+    <span class="k">except</span> <span class="t">ValueError</span>:
+        <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;id {values[<span class="n">&#x27;id&#x27;</span>]!r} is not a whole number&quot;) <span class="k">from</span> <span class="k">None</span>
+    <span class="k">if</span> <span class="k">not</span> values[<span class="n">&quot;name&quot;</span>]:
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;name is missing&quot;</span>)
+    email = values[<span class="n">&quot;email&quot;</span>]
+    <span class="k">if</span> <span class="n">&quot; &quot;</span> <span class="k">in</span> email <span class="k">or</span> <span class="n">&quot;@&quot;</span> <span class="k">not</span> <span class="k">in</span> email <span class="k">or</span> <span class="n">&quot;.&quot;</span> <span class="k">not</span> <span class="k">in</span> email.split(<span class="n">&quot;@&quot;</span>)[-<span class="n">1</span>]:
+        <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;email {email!r} needs an @ and a dot after it&quot;)
+    <span class="k">try</span>:
+        age = <span class="t">int</span>(values[<span class="n">&quot;age&quot;</span>])
+    <span class="k">except</span> <span class="t">ValueError</span>:
+        <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;age {values[<span class="n">&#x27;age&#x27;</span>]!r} is not a whole number&quot;) <span class="k">from</span> <span class="k">None</span>
+    <span class="k">if</span> <span class="k">not</span> <span class="n">0</span> &lt;= age &lt;= <span class="n">120</span>:
+        <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;age {age} is outside 0 to 120&quot;)
+    <span class="k">if</span> <span class="k">not</span> values[<span class="n">&quot;city&quot;</span>]:
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;city is missing&quot;</span>)
+    <span class="k">try</span>:
+        joined = datetime.strptime(values[<span class="n">&quot;joined&quot;</span>], <span class="n">&quot;%Y-%m-%d&quot;</span>).date()
+    <span class="k">except</span> <span class="t">ValueError</span>:
+        <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;joined {values[<span class="n">&#x27;joined&#x27;</span>]!r} is not a date (use YYYY-MM-DD)&quot;) <span class="k">from</span> <span class="k">None</span>
+    <span class="k">return</span> Customer(number, values[<span class="n">&quot;name&quot;</span>], email, age, values[<span class="n">&quot;city&quot;</span>], joined)
+
+
+<span class="k">def</span> <span class="t">parse_csv</span>(text, delimiter=<span class="n">&quot;,&quot;</span>):
+    <span class="n">&quot;&quot;&quot;Return (customers, rejects). Each reject is (row number, reason). Row 1 is the first data row.&quot;&quot;&quot;</span>
+    reader = csv.DictReader(io.StringIO(text), delimiter=delimiter)
+    absent = [name <span class="k">for</span> name <span class="k">in</span> FIELDS <span class="k">if</span> name <span class="k">not</span> <span class="k">in</span> (reader.fieldnames <span class="k">or</span> [])]
+    <span class="k">if</span> absent:
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;header is missing: &quot;</span> + <span class="n">&quot;, &quot;</span>.join(absent))
+    good, rejects, seen = [], [], <span class="t">set</span>()
+    <span class="k">for</span> number, row <span class="k">in</span> enumerate(reader, start=<span class="n">1</span>):
+        <span class="k">try</span>:
+            customer = from_row(row)
+            <span class="k">if</span> customer.id <span class="k">in</span> seen:
+                <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;id {customer.id} appeared before&quot;)
+        <span class="k">except</span> <span class="t">ValueError</span> <span class="k">as</span> error:
+            rejects.append((number, <span class="t">str</span>(error)))
+            <span class="k">continue</span>
+        seen.add(customer.id)
+        good.append(customer)
+    <span class="k">return</span> good, rejects
+
+
+<span class="k">def</span> <span class="t">customers_to_csv</span>(customers):
+    <span class="n">&quot;&quot;&quot;csv.DictWriter adds quotes only where needed (a comma, a quote or a new line inside a value).&quot;&quot;&quot;</span>
+    buffer = io.StringIO()
+    writer = csv.DictWriter(buffer, fieldnames=FIELDS, lineterminator=<span class="n">&quot;\n&quot;</span>)
+    writer.writeheader()
+    writer.writerows(customer.to_record() <span class="k">for</span> customer <span class="k">in</span> customers)
+    <span class="k">return</span> buffer.getvalue()
+
+
+<span class="k">def</span> <span class="t">customers_to_json</span>(customers):
+    <span class="n">&quot;&quot;&quot;sort_keys gives the same text every time. ensure_ascii=False keeps Jose with its accent.&quot;&quot;&quot;</span>
+    <span class="k">return</span> json.dumps([c.to_record() <span class="k">for</span> c <span class="k">in</span> customers], indent=<span class="n">2</span>, sort_keys=<span class="k">True</span>, ensure_ascii=<span class="k">False</span>)
+
+
+<span class="k">def</span> <span class="t">customers_from_json</span>(text):
+    <span class="n">&quot;&quot;&quot;Read JSON text. A wrong structure raises ValueError; broken JSON raises json.JSONDecodeError (a ValueError).&quot;&quot;&quot;</span>
+    data = json.loads(text)
+    <span class="k">if</span> <span class="k">not</span> isinstance(data, <span class="t">list</span>):
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;expected a list of customers&quot;</span>)
+    customers = []
+    <span class="k">for</span> position, item <span class="k">in</span> enumerate(data, start=<span class="n">1</span>):
+        <span class="k">if</span> <span class="k">not</span> isinstance(item, <span class="t">dict</span>):
+            <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;item {position} is not an object&quot;)
+        row = {key: <span class="n">&quot;&quot;</span> <span class="k">if</span> value <span class="k">is</span> <span class="k">None</span> <span class="k">else</span> <span class="t">str</span>(value) <span class="k">for</span> key, value <span class="k">in</span> item.items()}
+        <span class="k">try</span>:
+            customers.append(from_row(row))
+        <span class="k">except</span> <span class="t">ValueError</span> <span class="k">as</span> error:
+            <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;item {position}: {error}&quot;) <span class="k">from</span> <span class="k">None</span>
+    <span class="k">return</span> customers
+
+
+<span class="k">def</span> <span class="t">json_default</span>(value):
+    <span class="n">&quot;&quot;&quot;The hook json.dumps calls for anything it cannot save itself.&quot;&quot;&quot;</span>
+    <span class="k">if</span> isinstance(value, date):
+        <span class="k">return</span> value.isoformat()
+    <span class="k">if</span> isinstance(value, Decimal):
+        <span class="k">return</span> <span class="t">str</span>(value)                              <span class="c"># text keeps every digit; a float would not</span>
+    <span class="k">if</span> isinstance(value, (<span class="t">set</span>, frozenset)):
+        <span class="k">return</span> sorted(value)
+    <span class="k">raise</span> <span class="t">TypeError</span>(f&quot;cannot save a {<span class="t">type</span>(value).__name__} as JSON&quot;)
+
+
+<span class="k">def</span> <span class="t">dump_any</span>(data):
+    <span class="k">return</span> json.dumps(data, default=json_default, sort_keys=<span class="k">True</span>)
+
+
+<span class="k">def</span> <span class="t">round_trip</span>(value):
+    <span class="n">&quot;&quot;&quot;Save to JSON and load again, to see what JSON changes along the way.&quot;&quot;&quot;</span>
+    <span class="k">return</span> json.loads(json.dumps(value))
+
+
+<span class="k">def</span> <span class="t">convert_file</span>(source, target):
+    <span class="n">&quot;&quot;&quot;.csv to .json or .json to .csv. Returns (customers written, rejects).&quot;&quot;&quot;</span>
+    source, target = Path(source), Path(target)
+    <span class="k">if</span> source.suffix == <span class="n">&quot;.csv&quot;</span> <span class="k">and</span> target.suffix == <span class="n">&quot;.json&quot;</span>:
+        text = source.read_text(encoding=<span class="n">&quot;utf-8-sig&quot;</span>)  <span class="c"># utf-8-sig drops the invisible marker Excel adds</span>
+        customers, rejects = parse_csv(text)
+        target.write_text(customers_to_json(customers) + <span class="n">&quot;\n&quot;</span>, encoding=<span class="n">&quot;utf-8&quot;</span>)
+    <span class="k">elif</span> source.suffix == <span class="n">&quot;.json&quot;</span> <span class="k">and</span> target.suffix == <span class="n">&quot;.csv&quot;</span>:
+        customers, rejects = customers_from_json(source.read_text(encoding=<span class="n">&quot;utf-8&quot;</span>)), []
+        <span class="k">with</span> open(target, <span class="n">&quot;w&quot;</span>, encoding=<span class="n">&quot;utf-8&quot;</span>, newline=<span class="n">&quot;&quot;</span>) <span class="k">as</span> file:   <span class="c"># newline=&quot;&quot; is what csv expects</span>
+            file.write(customers_to_csv(customers))
+    <span class="k">else</span>:
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;convert from .csv to .json or from .json to .csv&quot;</span>)
+    <span class="k">return</span> len(customers), rejects
+
+
+<span class="k">def</span> <span class="t">by_city</span>(customers):
+    <span class="k">return</span> <span class="t">dict</span>(sorted(Counter(c.city <span class="k">for</span> c <span class="k">in</span> customers).items()))
+
+
+<span class="k">def</span> <span class="t">average_age</span>(customers):
+    <span class="k">if</span> <span class="k">not</span> customers:
+        <span class="k">return</span> <span class="k">None</span>
+    <span class="k">return</span> round(sum(c.age <span class="k">for</span> c <span class="k">in</span> customers) / len(customers), <span class="n">1</span>)</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Runs the whole conversion on a fixed CSV with eleven rows, six of them bad.&quot;&quot;&quot;</span>
+<span class="k">import</span> json
+<span class="k">import</span> tempfile
+<span class="k">from</span> datetime <span class="k">import</span> date
+<span class="k">from</span> decimal <span class="k">import</span> Decimal
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+<span class="k">import</span> converter <span class="k">as</span> c
+
+CSV_TEXT = <span class="n">&quot;&quot;&quot;\
+id,name,email,age,city,joined
+1,Alice Johnson,alice@example.com,34,Paris,2024-01-15
+2,&quot;Smith, Bob&quot;,bob@example.com,28,London,2023-11-02
+3,José Álvarez,jose@example.com,41,Madrid,2022-06-30
+4,&quot;Carla &quot;&quot;CJ&quot;&quot; Jones&quot;,carla@example.com,not a number,Paris,2025-02-01
+5,Dan,dan-at-example.com,30,Berlin,2024-05-05
+6,Eve Adams,eve@example.com,27,London,2024-13-01
+7, Grace Kim ,grace@example.com, 36 ,Seoul,2023-03-09
+2,Second Bob,bob2@example.com,29,London,2024-01-01
+,No Id,noid@example.com,25,Paris,2024-01-01
+10,Zoë Müller,zoe@example.com,52,Berlin,2021-09-21
+11,Short Row
+&quot;&quot;&quot;</span>
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    print(<span class="n">&quot;1. Reading the CSV&quot;</span>)
+    customers, rejects = c.parse_csv(CSV_TEXT)
+    print(f&quot;   {len(customers)} good rows, {len(rejects)} rejected&quot;)
+    <span class="k">for</span> number, reason <span class="k">in</span> rejects:
+        print(f&quot;   row {number:2}: {reason}&quot;)
+    print()
+
+    print(<span class="n">&quot;2. The good rows (a comma in a name and accents survive)&quot;</span>)
+    <span class="k">for</span> customer <span class="k">in</span> customers:
+        print(f&quot;   {customer.id:2} {customer.name:15} {customer.age:3} {customer.city:7} {customer.joined}&quot;)
+    print()
+
+    print(<span class="n">&quot;3. As JSON (first two customers)&quot;</span>)
+    print(c.customers_to_json(customers[:<span class="n">2</span>]))
+    print()
+
+    print(<span class="n">&quot;4. What JSON changes on the way&quot;</span>)
+    original = {<span class="n">&quot;id&quot;</span>: <span class="n">1</span>, <span class="n">&quot;tags&quot;</span>: (<span class="n">&quot;a&quot;</span>, <span class="n">&quot;b&quot;</span>), <span class="n">&quot;price&quot;</span>: <span class="k">None</span>, <span class="n">&quot;ok&quot;</span>: <span class="k">True</span>, <span class="n">7</span>: <span class="n">&quot;seven&quot;</span>}
+    print(<span class="n">&quot;   before:&quot;</span>, original)
+    print(<span class="n">&quot;   after :&quot;</span>, c.round_trip(original))
+    print(<span class="n">&quot;   tuple became a list, None became null and back, and the key 7 became the text &#x27;7&#x27;&quot;</span>)
+    print()
+
+    print(<span class="n">&quot;5. Things JSON cannot store by itself&quot;</span>)
+    data = {<span class="n">&quot;day&quot;</span>: date(<span class="n">2026</span>, <span class="n">3</span>, <span class="n">2</span>), <span class="n">&quot;price&quot;</span>: Decimal(<span class="n">&quot;19.99&quot;</span>), <span class="n">&quot;tags&quot;</span>: {<span class="n">&quot;b&quot;</span>, <span class="n">&quot;a&quot;</span>}}
+    <span class="k">try</span>:
+        json.dumps(data)
+    <span class="k">except</span> <span class="t">TypeError</span> <span class="k">as</span> error:
+        print(<span class="n">&quot;   plain dumps :&quot;</span>, error)
+    print(<span class="n">&quot;   with default:&quot;</span>, c.dump_any(data))
+    print()
+
+    print(<span class="n">&quot;6. Bad JSON&quot;</span>)
+    <span class="k">for</span> label, text <span class="k">in</span> [(<span class="n">&quot;single quotes&quot;</span>, <span class="n">&quot;{&#x27;name&#x27;: &#x27;Alice&#x27;}&quot;</span>), (<span class="n">&quot;not a list&quot;</span>, <span class="n">&#x27;{&quot;id&quot;: 1}&#x27;</span>),
+                        (<span class="n">&quot;bad item&quot;</span>, <span class="n">&#x27;[{&quot;id&quot;: &quot;x&quot;, &quot;name&quot;: &quot;A&quot;}]&#x27;</span>), (<span class="n">&quot;empty&quot;</span>, <span class="n">&quot;&quot;</span>)]:
+        <span class="k">try</span>:
+            c.customers_from_json(text)
+        <span class="k">except</span> json.JSONDecodeError <span class="k">as</span> error:
+            print(f&quot;   {label:14}: JSONDecodeError at line {error.lineno}, column {error.colno}&quot;)
+        <span class="k">except</span> <span class="t">ValueError</span> <span class="k">as</span> error:
+            print(f&quot;   {label:14}: ValueError: {error}&quot;)
+    print()
+
+    print(<span class="n">&quot;7. Writing CSV that survives a comma and a quote&quot;</span>)
+    tricky = [c.Customer(<span class="n">1</span>, <span class="n">&#x27;Smith, &quot;Jo&quot;&#x27;</span>, <span class="n">&quot;jo@example.com&quot;</span>, <span class="n">40</span>, <span class="n">&quot;Rome&quot;</span>, date(<span class="n">2024</span>, <span class="n">1</span>, <span class="n">1</span>))]
+    text = c.customers_to_csv(tricky)
+    print(<span class="n">&quot;   &quot;</span> + text.splitlines()[<span class="n">1</span>])
+    again, _ = c.parse_csv(text)
+    print(<span class="n">&quot;   read back unchanged:&quot;</span>, again == tricky)
+    other, _ = c.parse_csv(<span class="n">&quot;id;name;email;age;city;joined\n1;Ann;a@b.co;30;Oslo;2024-01-01\n&quot;</span>, delimiter=<span class="n">&quot;;&quot;</span>)
+    print(<span class="n">&quot;   semicolon file:&quot;</span>, other[<span class="n">0</span>].name, other[<span class="n">0</span>].city)
+    print()
+
+    print(<span class="n">&quot;8. Converting files&quot;</span>)
+    <span class="k">with</span> tempfile.TemporaryDirectory() <span class="k">as</span> folder:
+        folder = Path(folder)
+        source = folder / <span class="n">&quot;customers.csv&quot;</span>
+        source.write_text(CSV_TEXT, encoding=<span class="n">&quot;utf-8&quot;</span>)
+        count, bad = c.convert_file(source, folder / <span class="n">&quot;customers.json&quot;</span>)
+        print(f&quot;   csv to json: {count} written, {len(bad)} rejected&quot;)
+        count, _ = c.convert_file(folder / <span class="n">&quot;customers.json&quot;</span>, folder / <span class="n">&quot;copy.csv&quot;</span>)
+        print(f&quot;   json to csv: {count} written&quot;)
+        copy, _ = c.parse_csv((folder / <span class="n">&quot;copy.csv&quot;</span>).read_text(encoding=<span class="n">&quot;utf-8&quot;</span>))
+        print(<span class="n">&quot;   same customers after both trips:&quot;</span>, copy == customers)
+        excel = folder / <span class="n">&quot;excel.csv&quot;</span>
+        excel.write_bytes(<span class="n">b&quot;\xef\xbb\xbf&quot;</span> + CSV_TEXT.encode(<span class="n">&quot;utf-8&quot;</span>))
+        print(<span class="n">&quot;   Excel file with a marker at the start:&quot;</span>, c.convert_file(excel, folder / <span class="n">&quot;excel.json&quot;</span>)[<span class="n">0</span>], <span class="n">&quot;written&quot;</span>)
+        <span class="k">try</span>:
+            c.convert_file(source, folder / <span class="n">&quot;out.txt&quot;</span>)
+        <span class="k">except</span> <span class="t">ValueError</span> <span class="k">as</span> error:
+            print(<span class="n">&quot;   unknown pair:&quot;</span>, error)
+    print()
+
+    print(<span class="n">&quot;9. Questions about the data&quot;</span>)
+    print(<span class="n">&quot;   per city   :&quot;</span>, c.by_city(customers))
+    print(<span class="n">&quot;   average age:&quot;</span>, c.average_age(customers), <span class="n">&quot;| of nothing:&quot;</span>, c.average_age([]))
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+1. Reading the CSV
+   5 good rows, 6 rejected
+   row  4: age &#x27;not a number&#x27; is not a whole number
+   row  5: email &#x27;dan-at-example.com&#x27; needs an @ and a dot after it
+   row  6: joined &#x27;2024-13-01&#x27; is not a date (use YYYY-MM-DD)
+   row  8: id 2 appeared before
+   row  9: id is missing
+   row 11: missing columns: email, age, city, joined
+
+2. The good rows (a comma in a name and accents survive)
+    1 Alice Johnson    34 Paris   2024-01-15
+    2 Smith, Bob       28 London  2023-11-02
+    3 José Álvarez     41 Madrid  2022-06-30
+    7 Grace Kim        36 Seoul   2023-03-09
+   10 Zoë Müller       52 Berlin  2021-09-21
+
+3. As JSON (first two customers)
+[
+  {
+    &quot;age&quot;: 34,
+    &quot;city&quot;: &quot;Paris&quot;,
+    &quot;email&quot;: &quot;alice@example.com&quot;,
+    &quot;id&quot;: 1,
+    &quot;joined&quot;: &quot;2024-01-15&quot;,
+    &quot;name&quot;: &quot;Alice Johnson&quot;
+  },
+  {
+    &quot;age&quot;: 28,
+    &quot;city&quot;: &quot;London&quot;,
+    &quot;email&quot;: &quot;bob@example.com&quot;,
+    &quot;id&quot;: 2,
+    &quot;joined&quot;: &quot;2023-11-02&quot;,
+    &quot;name&quot;: &quot;Smith, Bob&quot;
+  }
+]
+
+4. What JSON changes on the way
+   before: {&#x27;id&#x27;: 1, &#x27;tags&#x27;: (&#x27;a&#x27;, &#x27;b&#x27;), &#x27;price&#x27;: None, &#x27;ok&#x27;: True, 7: &#x27;seven&#x27;}
+   after : {&#x27;id&#x27;: 1, &#x27;tags&#x27;: [&#x27;a&#x27;, &#x27;b&#x27;], &#x27;price&#x27;: None, &#x27;ok&#x27;: True, &#x27;7&#x27;: &#x27;seven&#x27;}
+   tuple became a list, None became null and back, and the key 7 became the text &#x27;7&#x27;
+
+5. Things JSON cannot store by itself
+   plain dumps : Object of type date is not JSON serializable
+   with default: {&quot;day&quot;: &quot;2026-03-02&quot;, &quot;price&quot;: &quot;19.99&quot;, &quot;tags&quot;: [&quot;a&quot;, &quot;b&quot;]}
+
+6. Bad JSON
+   single quotes : JSONDecodeError at line 1, column 2
+   not a list    : ValueError: expected a list of customers
+   bad item      : ValueError: item 1: missing columns: email, age, city, joined
+   empty         : JSONDecodeError at line 1, column 1
+
+7. Writing CSV that survives a comma and a quote
+   1,&quot;Smith, &quot;&quot;Jo&quot;&quot;&quot;,jo@example.com,40,Rome,2024-01-01
+   read back unchanged: True
+   semicolon file: Ann Oslo
+
+8. Converting files
+   csv to json: 5 written, 6 rejected
+   json to csv: 5 written
+   same customers after both trips: True
+   Excel file with a marker at the start: 5 written
+   unknown pair: convert from .csv to .json or from .json to .csv
+
+9. Questions about the data
+   per city   : {&#x27;Berlin&#x27;: 1, &#x27;London&#x27;: 1, &#x27;Madrid&#x27;: 1, &#x27;Paris&#x27;: 1, &#x27;Seoul&#x27;: 1}
+   average age: 38.2 | of nothing: None
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 35 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Run <code class="mono">main.py</code>. For each of the six rejected rows, find the line of <code class="mono">from_row</code> that rejected it.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">pretty(text)</code> that re-formats any JSON text with two-space indent and sorted keys.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">group_rows(rows, column)</code> that returns a dictionary of value to list of rows.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Add a <code class="mono">balance</code> column as a <code class="mono">Decimal</code>. What does the JSON hook do with it, and why not use <code class="mono">float</code>?</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">flatten(record)</code> so <code class="mono">{&quot;a&quot;: {&quot;b&quot;: 1}}</code> becomes <code class="mono">{&quot;a.b&quot;: 1}</code>, ready for a CSV row.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Convert a CSV file of a million rows without holding them all in memory. Which functions must become generators?</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: CSV numbers that are really text, a date that JSON cannot save, and the hidden Excel marker. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">05-real-world-python/36-customer-data-converter</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="program-37.html"><span class="k2">Next</span><span class="v">37 Contact Database</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

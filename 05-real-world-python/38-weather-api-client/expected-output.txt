@@ -1,0 +1,41 @@
+1. A normal call
+   Paris: 14.5°C (58.1°F), cloudy
+   the server saw: ('GET', '/weather?city=Paris') | User-Agent: CodeChanakya-WeatherClient/1.0
+
+2. Awkward but valid input
+   Oslo: -3.0°C (26.6°F), snow
+   São Paulo: 27.5°C (81.5°F), sunny
+   London: 11.0°C (51.8°F), rain
+   'São Paulo' travelled as: /weather?city=S%C3%A3o+Paulo
+
+3. Calls that cannot succeed (never retried)
+   unknown city            -> CityNotFound: Atlantis
+   empty city              -> ValueError: city is required
+   reply that is not JSON  -> BadResponse: the reply is not JSON
+   missing page            -> BadResponse: unexpected status 404
+   HTTP calls made for those four: 3 (the empty city never left the program)
+
+4. A busy server (503) is retried with growing pauses
+   Paris: 14.5°C (58.1°F), cloudy | attempts: 3 | pauses: [0.1, 0.2]
+   server stays busy       -> ServiceUnavailable: no good answer from the service after 3 attempt(s)
+   attempts: 3 | pauses: [0.1, 0.2]
+
+5. Posting is not retried
+   alert ids: 1 2
+   busy server, POST       -> ServiceUnavailable: no good answer from the service after 1 attempt(s)
+   attempts: 1 | pauses: [] | alerts stored: [('Oslo', 'ice on roads'), ('Paris', 'storm')]
+   empty message           -> BadResponse: the server refused the alert: message is required
+
+6. A server that is too slow
+   timeout 0.2 s, 1 retry  -> ServiceUnavailable: no good answer from the service after 2 attempt(s)
+   pauses: [0.1]
+
+7. After the server has stopped
+   connection refused      -> ServiceUnavailable: no good answer from the service after 1 attempt(s)
+
+8. Reading a reply needs no network at all
+   Rome: 20.0°C (68.0°F), sunny
+   not JSON                -> BadResponse: the reply is not JSON
+   a list                  -> BadResponse: the reply is not a JSON object
+   missing key             -> BadResponse: the reply is missing city, temp_c or conditions
+   text for a number       -> BadResponse: the reply is missing city, temp_c or conditions

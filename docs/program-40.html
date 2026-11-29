@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shippable Package | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 05 · Real-World Python · Program 40 of 51</p>
+    <h1>Shippable Package</h1>
+    <div class="tags">
+      <span class="tag">Intermediate</span>
+      <span class="chip" style="background:#fff">pyproject.toml</span>
+      <span class="chip" style="background:#fff">wheel</span>
+      <span class="chip" style="background:#fff">Phase 5 project</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>Code on your own machine is not yet something other people can use. To <b>ship</b> it you describe it in one file (<code class="mono">pyproject.toml</code>: its name, version, Python requirement, dependencies and command-line entry point), turn it into a <b>wheel</b> (the file <code class="mono">pip install</code> actually installs), and make sure the version numbers agree and the files inside are the ones you meant. This is the last step between &quot;it works for me&quot; and <code class="mono">pip install yourname</code>.</p>
+        <p>The Shippable Package project closes Phase 5. It contains a small, real, buildable package in <code class="mono">example/</code> (a word-counting tool called <code class="mono">wordtools</code>), and a tool in <code class="mono">src/shippable/</code> that does what <code class="mono">pip</code> and <code class="mono">build</code> do, using only the standard library: it reads and checks <code class="mono">pyproject.toml</code>, compares versions, builds a wheel by hand, checks every file against its recorded hash, refuses unsafe wheels, installs the wheel into a temporary folder, imports it, runs its command, and uninstalls it. Nothing is downloaded, so the run is the same every time, and by the end a wheel is no longer mysterious.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-40.svg"><img src="flows/program-40.svg" alt="Flow of Program 40, Shippable Package, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>Shipping a parcel: you fill in the label (pyproject.toml), pack the goods in a box with a packing list (the wheel and its RECORD), check every item against the list, and the receiver unpacks it into the right shelf and can return it by the same list.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>A pure-Python wheel is a zip with a fixed layout: package files plus NAME-VERSION.dist-info/{METADATA,WHEEL,RECORD,entry_points.txt}. Installers verify RECORD hashes, reject path traversal, and unpack into site-packages; console scripts are generated from entry_points. importlib.metadata reads the same dist-info at run time, which is why version(&quot;x&quot;) and entry_points() work without importing x.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>A project folder</b> (input): pyproject.toml, src/&lt;package&gt;/ and a README.</li><li><b>Check the label</b> (work): tomllib reads the file and problems() lists anything wrong before anything is built.</li><li><b>Agree on the version</b> (check): pyproject.toml and __version__ must say the same, and versions compare as numbers.</li><li><b>Pack the wheel</b> (store): A zip with the files, METADATA, WHEEL, entry_points and a RECORD of every hash.</li><li><b>Verify, install, run</b> (result): Hashes are checked, unsafe paths refused, the package imports, its command runs, and uninstall removes only what RECORD lists.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Walks through the whole journey: check, build, verify, install, import, run, uninstall.</span></span></li>
+          <li><span class="badge">2</span><span><b>example/pyproject.toml</b><span class="d">A real project file. Read it before anything else.</span></span></li>
+          <li><span class="badge">3</span><span><b>example/src/wordtools/</b><span class="d">The package that gets shipped: <code class="mono">core.py</code>, <code class="mono">cli.py</code>, <code class="mono">__main__.py</code>, <code class="mono">__init__.py</code>.</span></span></li>
+          <li><span class="badge">4</span><span><b>src/shippable/project.py</b><span class="d">Reading and checking <code class="mono">pyproject.toml</code>, and checking that the version appears the same everywhere.</span></span></li>
+          <li><span class="badge">5</span><span><b>src/shippable/versions.py</b><span class="d">Why <code class="mono">1.10.0</code> is newer than <code class="mono">1.9.0</code>, and where text comparison goes wrong.</span></span></li>
+          <li><span class="badge">6</span><span><b>src/shippable/wheel.py</b><span class="d">Building, verifying, installing and uninstalling a wheel.</span></span></li>
+          <li><span class="badge">7</span><span><b>expected-output.txt</b><span class="d">What a correct run prints.</span></span></li>
+          <li><span class="badge">8</span><span><b>tests/test_shippable.py</b><span class="d">Everything above, plus unsafe and tampered wheels.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>example/pyproject.toml</b></div>
+<pre class="code">[build-system]
+requires = [<span class="n">&quot;setuptools&gt;=77&quot;</span>]
+build-backend = <span class="n">&quot;setuptools.build_meta&quot;</span>
+
+[project]
+name = <span class="n">&quot;wordtools&quot;</span>
+version = <span class="n">&quot;0.3.0&quot;</span>
+description = <span class="n">&quot;Small helpers for counting and cleaning words.&quot;</span>
+readme = <span class="n">&quot;README.md&quot;</span>
+requires-python = <span class="n">&quot;&gt;=3.12&quot;</span>
+license = <span class="n">&quot;MIT&quot;</span>
+authors = [{ name = <span class="n">&quot;CodeChanakya&quot;</span> }]
+dependencies = []
+classifiers = [
+    <span class="n">&quot;Programming Language :: Python :: 3&quot;</span>,
+    <span class="n">&quot;Operating System :: OS Independent&quot;</span>,
+]
+
+[project.optional-dependencies]
+dev = [<span class="n">&quot;pytest&gt;=8&quot;</span>]
+
+[project.scripts]
+wordtools = <span class="n">&quot;wordtools.cli:main&quot;</span>
+
+[tool.setuptools.packages.find]
+where = [<span class="n">&quot;src&quot;</span>]</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/shippable/project.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Reading pyproject.toml and checking that it makes sense.&quot;&quot;&quot;</span>
+<span class="k">import</span> re
+<span class="k">import</span> tomllib
+<span class="k">from</span> dataclasses <span class="k">import</span> dataclass
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+<span class="k">from</span> .versions <span class="k">import</span> Version, satisfies
+
+NAME_OK = re.compile(<span class="n">r&quot;[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?&quot;</span>)
+ENTRY_OK = re.compile(<span class="n">r&quot;[A-Za-z_][\w.]*:[A-Za-z_]\w*&quot;</span>)           <span class="c"># module.path:function</span>
+REQUIREMENT = re.compile(<span class="n">r&quot;&quot;&quot;
+    \s*(?P&lt;name&gt;[A-Za-z0-9][A-Za-z0-9._-]*)      # the package name
+    \s*(?:\[(?P&lt;extras&gt;[^\]]*)\])?               # optional [extra, extra]
+    \s*(?P&lt;spec&gt;[&lt;&gt;=!~][^;]*)?                   # optional version rules such as &gt;=2.31,&lt;3
+    (?:;(?P&lt;marker&gt;.*))?                         # optional ; condition
+&quot;&quot;&quot;</span>, re.VERBOSE)
+
+
+<span class="k">def</span> <span class="t">normalize_name</span>(name):
+    <span class="n">&quot;&quot;&quot;PyPI treats Foo_Bar, foo-bar and foo.bar as the same project.&quot;&quot;&quot;</span>
+    <span class="k">return</span> re.sub(<span class="n">r&quot;[-_.]+&quot;</span>, <span class="n">&quot;-&quot;</span>, name).lower()
+
+
+<span class="k">def</span> <span class="t">load_pyproject</span>(path):
+    <span class="k">with</span> open(path, <span class="n">&quot;rb&quot;</span>) <span class="k">as</span> file:                <span class="c"># tomllib wants BYTES, so the file is opened with &quot;rb&quot;</span>
+        <span class="k">return</span> tomllib.load(file)
+
+
+@dataclass(frozen=<span class="k">True</span>)
+<span class="k">class</span> <span class="t">Requirement</span>:
+    name: <span class="t">str</span>
+    extras: <span class="t">tuple</span>
+    spec: <span class="t">str</span>
+    marker: <span class="t">str</span>
+
+
+<span class="k">def</span> <span class="t">parse_requirement</span>(text):
+    match = REQUIREMENT.fullmatch(text)
+    <span class="k">if</span> match <span class="k">is</span> <span class="k">None</span>:
+        <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;cannot read the requirement {text!r}&quot;)
+    extras = <span class="t">tuple</span>(sorted(piece.strip() <span class="k">for</span> piece <span class="k">in</span> (match[<span class="n">&quot;extras&quot;</span>] <span class="k">or</span> <span class="n">&quot;&quot;</span>).split(<span class="n">&quot;,&quot;</span>) <span class="k">if</span> piece.strip()))
+    <span class="k">return</span> Requirement(normalize_name(match[<span class="n">&quot;name&quot;</span>]), extras, (match[<span class="n">&quot;spec&quot;</span>] <span class="k">or</span> <span class="n">&quot;&quot;</span>).replace(<span class="n">&quot; &quot;</span>, <span class="n">&quot;&quot;</span>),
+                       (match[<span class="n">&quot;marker&quot;</span>] <span class="k">or</span> <span class="n">&quot;&quot;</span>).strip())
+
+
+<span class="k">def</span> <span class="t">problems</span>(data):
+    <span class="n">&quot;&quot;&quot;A list of everything wrong with a parsed pyproject.toml. An empty list means it is fine.&quot;&quot;&quot;</span>
+    found = []
+    build = data.get(<span class="n">&quot;build-system&quot;</span>, {})
+    <span class="k">if</span> <span class="k">not</span> build.get(<span class="n">&quot;requires&quot;</span>):
+        found.append(<span class="n">&quot;[build-system] needs requires = [...]&quot;</span>)
+    <span class="k">if</span> <span class="k">not</span> build.get(<span class="n">&quot;build-backend&quot;</span>):
+        found.append(<span class="n">&quot;[build-system] needs build-backend&quot;</span>)
+    project = data.get(<span class="n">&quot;project&quot;</span>)
+    <span class="k">if</span> <span class="k">not</span> isinstance(project, <span class="t">dict</span>):
+        <span class="k">return</span> found + [<span class="n">&quot;there is no [project] table&quot;</span>]
+
+    name = project.get(<span class="n">&quot;name&quot;</span>)
+    <span class="k">if</span> <span class="k">not</span> isinstance(name, <span class="t">str</span>) <span class="k">or</span> NAME_OK.fullmatch(name) <span class="k">is</span> <span class="k">None</span>:
+        found.append(f&quot;project name {name!r} is not valid (use letters, digits, - _ and .)&quot;)
+    <span class="k">if</span> <span class="n">&quot;version&quot;</span> <span class="k">not</span> <span class="k">in</span> project:
+        found.append(<span class="n">&quot;version is missing&quot;</span>)
+    <span class="k">else</span>:
+        <span class="k">try</span>:
+            Version.parse(project[<span class="n">&quot;version&quot;</span>])
+        <span class="k">except</span> <span class="t">ValueError</span> <span class="k">as</span> error:
+            found.append(<span class="t">str</span>(error))
+    <span class="k">if</span> <span class="n">&quot;requires-python&quot;</span> <span class="k">not</span> <span class="k">in</span> project:
+        found.append(<span class="n">&quot;requires-python is missing&quot;</span>)
+    <span class="k">else</span>:
+        <span class="k">try</span>:
+            satisfies(project[<span class="n">&quot;requires-python&quot;</span>], (<span class="n">3</span>, <span class="n">12</span>))
+        <span class="k">except</span> <span class="t">ValueError</span> <span class="k">as</span> error:
+            found.append(<span class="t">str</span>(error))
+
+    groups = {<span class="n">&quot;dependencies&quot;</span>: project.get(<span class="n">&quot;dependencies&quot;</span>, [])}
+    groups.update({f&quot;extra {extra!r}&quot;: deps <span class="k">for</span> extra, deps <span class="k">in</span> project.get(<span class="n">&quot;optional-dependencies&quot;</span>, {}).items()})
+    <span class="k">for</span> label, dependencies <span class="k">in</span> groups.items():
+        <span class="k">if</span> <span class="k">not</span> isinstance(dependencies, <span class="t">list</span>):
+            found.append(f&quot;{label} must be a list&quot;)
+            <span class="k">continue</span>
+        <span class="k">for</span> dependency <span class="k">in</span> dependencies:
+            <span class="k">try</span>:
+                parse_requirement(dependency)
+            <span class="k">except</span> (<span class="t">ValueError</span>, <span class="t">TypeError</span>):
+                found.append(f&quot;{label}: cannot read {dependency!r}&quot;)
+    <span class="k">for</span> script, target <span class="k">in</span> project.get(<span class="n">&quot;scripts&quot;</span>, {}).items():
+        <span class="k">if</span> <span class="k">not</span> isinstance(target, <span class="t">str</span>) <span class="k">or</span> ENTRY_OK.fullmatch(target) <span class="k">is</span> <span class="k">None</span>:
+            found.append(f&quot;script {script!r} must be module:function, not {target!r}&quot;)
+    <span class="k">return</span> found
+
+
+<span class="k">def</span> <span class="t">source_packages</span>(project_dir):
+    <span class="n">&quot;&quot;&quot;Names of the packages under src/ (folders that contain an __init__.py).&quot;&quot;&quot;</span>
+    source = Path(project_dir) / <span class="n">&quot;src&quot;</span>
+    <span class="k">if</span> <span class="k">not</span> source.is_dir():
+        <span class="k">return</span> []
+    <span class="k">return</span> sorted(p.name <span class="k">for</span> p <span class="k">in</span> source.iterdir() <span class="k">if</span> (p / <span class="n">&quot;__init__.py&quot;</span>).is_file())
+
+
+<span class="k">def</span> <span class="t">check_versions</span>(project_dir):
+    <span class="n">&quot;&quot;&quot;The version is written in pyproject.toml AND in __init__.py. A release with two different numbers is a bug.&quot;&quot;&quot;</span>
+    project_dir = Path(project_dir)
+    declared = load_pyproject(project_dir / <span class="n">&quot;pyproject.toml&quot;</span>)[<span class="n">&quot;project&quot;</span>][<span class="n">&quot;version&quot;</span>]
+    found = []
+    <span class="k">for</span> package <span class="k">in</span> source_packages(project_dir):
+        text = (project_dir / <span class="n">&quot;src&quot;</span> / package / <span class="n">&quot;__init__.py&quot;</span>).read_text(encoding=<span class="n">&quot;utf-8&quot;</span>)
+        match = re.search(<span class="n">r&quot;&quot;&quot;^__version__\s*=\s*[&quot;&#x27;]([^&quot;&#x27;]+)[&quot;&#x27;]&quot;&quot;&quot;</span>, text, re.MULTILINE)
+        <span class="k">if</span> match <span class="k">is</span> <span class="k">None</span>:
+            found.append(f&quot;{package}/__init__.py has no __version__&quot;)
+        <span class="k">elif</span> match[<span class="n">1</span>] != declared:
+            found.append(f&quot;pyproject.toml says {declared} but {package}/__init__.py says {match[<span class="n">1</span>]}&quot;)
+    <span class="k">return</span> found</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/shippable/versions.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Version numbers: how they are written, compared and raised.&quot;&quot;&quot;</span>
+<span class="k">import</span> functools
+<span class="k">import</span> operator
+<span class="k">import</span> re
+<span class="k">from</span> dataclasses <span class="k">import</span> dataclass
+
+PATTERN = re.compile(<span class="n">r&quot;(\d+)\.(\d+)\.(\d+)(?:(a|b|rc)(\d+))?&quot;</span>)
+PRE_ORDER = {<span class="n">&quot;a&quot;</span>: <span class="n">0</span>, <span class="n">&quot;b&quot;</span>: <span class="n">1</span>, <span class="n">&quot;rc&quot;</span>: <span class="n">2</span>}               <span class="c"># alpha, beta, release candidate</span>
+OPERATORS = {<span class="n">&quot;&gt;=&quot;</span>: operator.ge, <span class="n">&quot;&lt;=&quot;</span>: operator.le, <span class="n">&quot;==&quot;</span>: operator.eq,
+             <span class="n">&quot;!=&quot;</span>: operator.ne, <span class="n">&quot;&gt;&quot;</span>: operator.gt, <span class="n">&quot;&lt;&quot;</span>: operator.lt}
+
+
+@functools.total_ordering                            <span class="c"># fills in &lt;=, &gt; and &gt;= from == and &lt;</span>
+@dataclass(frozen=<span class="k">True</span>)
+<span class="k">class</span> <span class="t">Version</span>:
+    major: <span class="t">int</span>
+    minor: <span class="t">int</span>
+    patch: <span class="t">int</span>
+    pre_kind: <span class="t">str</span> | <span class="k">None</span> = <span class="k">None</span>                      <span class="c"># &quot;a&quot;, &quot;b&quot;, &quot;rc&quot; or None for a final release</span>
+    pre_number: <span class="t">int</span> = <span class="n">0</span>
+
+    @classmethod
+    <span class="k">def</span> <span class="t">parse</span>(cls, text):
+        match = PATTERN.fullmatch(<span class="t">str</span>(text).strip())
+        <span class="k">if</span> match <span class="k">is</span> <span class="k">None</span>:
+            <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;version {text!r} is not like 1.2.3 or 1.2.3rc1&quot;)
+        major, minor, patch, kind, number = match.groups()
+        <span class="k">return</span> cls(<span class="t">int</span>(major), <span class="t">int</span>(minor), <span class="t">int</span>(patch), kind, <span class="t">int</span>(number <span class="k">or</span> <span class="n">0</span>))
+
+    <span class="k">def</span> <span class="t">_key</span>(<span class="k">self</span>):
+        <span class="n">&quot;&quot;&quot;Numbers compare as numbers. A pre-release (1.2.0rc1) comes BEFORE its final release (1.2.0).&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="k">self</span>.pre_kind <span class="k">is</span> <span class="k">None</span>:
+            <span class="k">return</span> (<span class="k">self</span>.major, <span class="k">self</span>.minor, <span class="k">self</span>.patch, <span class="n">1</span>, <span class="n">0</span>, <span class="n">0</span>)
+        <span class="k">return</span> (<span class="k">self</span>.major, <span class="k">self</span>.minor, <span class="k">self</span>.patch, <span class="n">0</span>, PRE_ORDER[<span class="k">self</span>.pre_kind], <span class="k">self</span>.pre_number)
+
+    <span class="k">def</span> <span class="t">__lt__</span>(<span class="k">self</span>, other):
+        <span class="k">if</span> <span class="k">not</span> isinstance(other, Version):
+            <span class="k">return</span> <span class="t">NotImplemented</span>
+        <span class="k">return</span> <span class="k">self</span>._key() &lt; other._key()
+
+    <span class="k">def</span> <span class="t">__str__</span>(<span class="k">self</span>):
+        pre = f&quot;{<span class="k">self</span>.pre_kind}{<span class="k">self</span>.pre_number}&quot; <span class="k">if</span> <span class="k">self</span>.pre_kind <span class="k">else</span> <span class="n">&quot;&quot;</span>
+        <span class="k">return</span> f&quot;{<span class="k">self</span>.major}.{<span class="k">self</span>.minor}.{<span class="k">self</span>.patch}{pre}&quot;
+
+    <span class="k">def</span> <span class="t">bump</span>(<span class="k">self</span>, part):
+        <span class="n">&quot;&quot;&quot;The next version. It is always a final release: 1.2.3 -&gt; 1.2.4, 1.3.0 or 2.0.0.&quot;&quot;&quot;</span>
+        <span class="k">if</span> part == <span class="n">&quot;major&quot;</span>:
+            <span class="k">return</span> Version(<span class="k">self</span>.major + <span class="n">1</span>, <span class="n">0</span>, <span class="n">0</span>)
+        <span class="k">if</span> part == <span class="n">&quot;minor&quot;</span>:
+            <span class="k">return</span> Version(<span class="k">self</span>.major, <span class="k">self</span>.minor + <span class="n">1</span>, <span class="n">0</span>)
+        <span class="k">if</span> part == <span class="n">&quot;patch&quot;</span>:
+            <span class="k">return</span> Version(<span class="k">self</span>.major, <span class="k">self</span>.minor, <span class="k">self</span>.patch + <span class="n">1</span>)
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;part must be &#x27;major&#x27;, &#x27;minor&#x27; or &#x27;patch&#x27;&quot;</span>)
+
+
+<span class="k">def</span> <span class="t">satisfies</span>(spec, version):
+    <span class="n">&quot;&quot;&quot;Does a Python version such as (3, 13) fit a requirement such as &#x27;&gt;=3.12,&lt;4&#x27;?&quot;&quot;&quot;</span>
+    <span class="k">for</span> part <span class="k">in</span> spec.split(<span class="n">&quot;,&quot;</span>):
+        match = re.fullmatch(<span class="n">r&quot;(&gt;=|&lt;=|==|!=|&gt;|&lt;)\s*(\d+(?:\.\d+)*)&quot;</span>, part.strip())
+        <span class="k">if</span> match <span class="k">is</span> <span class="k">None</span>:
+            <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;cannot read the requirement {part.strip()!r}&quot;)
+        wanted = <span class="t">tuple</span>(<span class="t">int</span>(piece) <span class="k">for</span> piece <span class="k">in</span> match[<span class="n">2</span>].split(<span class="n">&quot;.&quot;</span>))
+        <span class="k">if</span> <span class="k">not</span> OPERATORS[match[<span class="n">1</span>]](<span class="t">tuple</span>(version[:len(wanted)]), wanted):
+            <span class="k">return</span> <span class="k">False</span>
+    <span class="k">return</span> <span class="k">True</span></pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/shippable/wheel.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;A wheel is a zip file with a fixed shape. This module builds, checks, installs and removes one.&quot;&quot;&quot;</span>
+<span class="k">import</span> base64
+<span class="k">import</span> contextlib
+<span class="k">import</span> csv
+<span class="k">import</span> email
+<span class="k">import</span> hashlib
+<span class="k">import</span> importlib
+<span class="k">import</span> io
+<span class="k">import</span> shutil
+<span class="k">import</span> sys
+<span class="k">import</span> zipfile
+<span class="k">from</span> pathlib <span class="k">import</span> Path, PurePosixPath
+
+<span class="k">from</span> .project <span class="k">import</span> load_pyproject, normalize_name, parse_requirement, problems, source_packages
+
+
+<span class="k">class</span> <span class="t">PackagingError</span>(<span class="t">Exception</span>):
+    <span class="n">&quot;&quot;&quot;Something is wrong with the project or the wheel.&quot;&quot;&quot;</span>
+
+
+<span class="k">def</span> <span class="t">safe_name</span>(name):
+    <span class="k">return</span> normalize_name(name).replace(<span class="n">&quot;-&quot;</span>, <span class="n">&quot;_&quot;</span>)
+
+
+<span class="k">def</span> <span class="t">wheel_filename</span>(name, version):
+    <span class="n">&quot;&quot;&quot;The name pip expects: name-version-pythontag-abitag-platformtag. Pure Python is py3-none-any.&quot;&quot;&quot;</span>
+    <span class="k">return</span> f&quot;{safe_name(name)}-{version}-py3-none-any.whl&quot;
+
+
+<span class="k">def</span> <span class="t">record_line</span>(path, data):
+    <span class="n">&quot;&quot;&quot;A RECORD row: file name, the SHA-256 hash of its bytes (url-safe base64, no padding), and its size.&quot;&quot;&quot;</span>
+    digest = base64.urlsafe_b64encode(hashlib.sha256(data).digest()).rstrip(<span class="n">b&quot;=&quot;</span>).decode(<span class="n">&quot;ascii&quot;</span>)
+    <span class="k">return</span> [path, f&quot;sha256={digest}&quot;, <span class="t">str</span>(len(data))]
+
+
+<span class="k">def</span> <span class="t">metadata_text</span>(project, readme):
+    <span class="n">&quot;&quot;&quot;METADATA uses the same format as e-mail headers, then a blank line, then the long description.&quot;&quot;&quot;</span>
+    lines = [<span class="n">&quot;Metadata-Version: 2.1&quot;</span>, f&quot;Name: {project[<span class="n">&#x27;name&#x27;</span>]}&quot;, f&quot;Version: {project[<span class="n">&#x27;version&#x27;</span>]}&quot;]
+    <span class="k">if</span> <span class="n">&quot;description&quot;</span> <span class="k">in</span> project:
+        lines.append(f&quot;Summary: {project[<span class="n">&#x27;description&#x27;</span>]}&quot;)
+    lines.append(f&quot;Requires-Python: {project[<span class="n">&#x27;requires-python&#x27;</span>]}&quot;)
+    <span class="k">for</span> author <span class="k">in</span> project.get(<span class="n">&quot;authors&quot;</span>, []):
+        lines.append(f&quot;Author: {author[<span class="n">&#x27;name&#x27;</span>]}&quot;)
+    <span class="k">for</span> dependency <span class="k">in</span> project.get(<span class="n">&quot;dependencies&quot;</span>, []):
+        lines.append(f&quot;Requires-Dist: {dependency}&quot;)
+    <span class="k">for</span> extra, dependencies <span class="k">in</span> sorted(project.get(<span class="n">&quot;optional-dependencies&quot;</span>, {}).items()):
+        lines.append(f&quot;Provides-Extra: {extra}&quot;)
+        lines.extend(f&#x27;Requires-Dist: {dependency}; extra == &quot;{extra}&quot;&#x27; <span class="k">for</span> dependency <span class="k">in</span> dependencies)
+    <span class="k">if</span> readme:
+        lines.append(<span class="n">&quot;Description-Content-Type: text/markdown&quot;</span>)
+    <span class="k">return</span> <span class="n">&quot;\n&quot;</span>.join(lines) + <span class="n">&quot;\n&quot;</span> + (<span class="n">&quot;\n&quot;</span> + readme <span class="k">if</span> readme <span class="k">else</span> <span class="n">&quot;&quot;</span>)
+
+
+<span class="k">def</span> <span class="t">build_wheel</span>(project_dir, out_dir):
+    <span class="n">&quot;&quot;&quot;Turn a project folder into a .whl file and return its path.&quot;&quot;&quot;</span>
+    project_dir, out_dir = Path(project_dir), Path(out_dir)
+    pyproject = project_dir / <span class="n">&quot;pyproject.toml&quot;</span>
+    <span class="k">if</span> <span class="k">not</span> pyproject.is_file():
+        <span class="k">raise</span> PackagingError(<span class="n">&quot;no pyproject.toml in the project folder&quot;</span>)
+    data = load_pyproject(pyproject)
+    found = problems(data)
+    <span class="k">if</span> found:
+        <span class="k">raise</span> PackagingError(<span class="n">&quot;pyproject.toml has problems: &quot;</span> + <span class="n">&quot;; &quot;</span>.join(found))
+    project = data[<span class="n">&quot;project&quot;</span>]
+    <span class="k">if</span> <span class="k">not</span> source_packages(project_dir):
+        <span class="k">raise</span> PackagingError(<span class="n">&quot;no package found: expected src/&lt;name&gt;/__init__.py&quot;</span>)
+
+    files = {}
+    <span class="k">for</span> path <span class="k">in</span> sorted((project_dir / <span class="n">&quot;src&quot;</span>).rglob(<span class="n">&quot;*&quot;</span>)):
+        <span class="k">if</span> path.is_file() <span class="k">and</span> <span class="n">&quot;__pycache__&quot;</span> <span class="k">not</span> <span class="k">in</span> path.parts <span class="k">and</span> path.suffix != <span class="n">&quot;.pyc&quot;</span>:
+            files[PurePosixPath(path.relative_to(project_dir / <span class="n">&quot;src&quot;</span>)).as_posix()] = path.read_bytes()
+
+    info = f&quot;{safe_name(project[<span class="n">&#x27;name&#x27;</span>])}-{project[<span class="n">&#x27;version&#x27;</span>]}.dist-info&quot;
+    readme = <span class="n">&quot;&quot;</span>
+    <span class="k">if</span> isinstance(project.get(<span class="n">&quot;readme&quot;</span>), <span class="t">str</span>):
+        readme = (project_dir / project[<span class="n">&quot;readme&quot;</span>]).read_text(encoding=<span class="n">&quot;utf-8&quot;</span>)
+    files[f&quot;{info}/METADATA&quot;] = metadata_text(project, readme).encode(<span class="n">&quot;utf-8&quot;</span>)
+    files[f&quot;{info}/WHEEL&quot;] = (<span class="n">&quot;Wheel-Version: 1.0\nGenerator: shippable (CodeChanakya)\n&quot;</span>
+                              <span class="n">&quot;Root-Is-Purelib: true\nTag: py3-none-any\n&quot;</span>).encode(<span class="n">&quot;utf-8&quot;</span>)
+    scripts = project.get(<span class="n">&quot;scripts&quot;</span>, {})
+    <span class="k">if</span> scripts:
+        files[f&quot;{info}/entry_points.txt&quot;] = (<span class="n">&quot;[console_scripts]\n&quot;</span> + <span class="n">&quot;&quot;</span>.join(
+            f&quot;{name} = {target}\n&quot; <span class="k">for</span> name, target <span class="k">in</span> sorted(scripts.items()))).encode(<span class="n">&quot;utf-8&quot;</span>)
+
+    rows = [record_line(path, content) <span class="k">for</span> path, content <span class="k">in</span> sorted(files.items())]
+    rows.append([f&quot;{info}/RECORD&quot;, <span class="n">&quot;&quot;</span>, <span class="n">&quot;&quot;</span>])                   <span class="c"># RECORD cannot contain its own hash</span>
+    buffer = io.StringIO()
+    csv.writer(buffer, lineterminator=<span class="n">&quot;\n&quot;</span>).writerows(rows)
+    files[f&quot;{info}/RECORD&quot;] = buffer.getvalue().encode(<span class="n">&quot;utf-8&quot;</span>)
+
+    out_dir.mkdir(parents=<span class="k">True</span>, exist_ok=<span class="k">True</span>)
+    target = out_dir / wheel_filename(project[<span class="n">&quot;name&quot;</span>], project[<span class="n">&quot;version&quot;</span>])
+    <span class="k">with</span> zipfile.ZipFile(target, <span class="n">&quot;w&quot;</span>, zipfile.ZIP_DEFLATED) <span class="k">as</span> archive:
+        <span class="k">for</span> path, content <span class="k">in</span> sorted(files.items()):
+            entry = zipfile.ZipInfo(path, date_time=(<span class="n">1980</span>, <span class="n">1</span>, <span class="n">1</span>, <span class="n">0</span>, <span class="n">0</span>, <span class="n">0</span>))   <span class="c"># a fixed date: the same bytes every build</span>
+            entry.compress_type = zipfile.ZIP_DEFLATED
+            entry.external_attr = <span class="n">0o644</span> &lt;&lt; <span class="n">16</span>
+            archive.writestr(entry, content)
+    <span class="k">return</span> target
+
+
+<span class="k">def</span> <span class="t">wheel_files</span>(wheel):
+    <span class="k">with</span> zipfile.ZipFile(wheel) <span class="k">as</span> archive:
+        <span class="k">return</span> sorted(archive.namelist())
+
+
+<span class="k">def</span> <span class="t">_record_of</span>(archive):
+    names = [n <span class="k">for</span> n <span class="k">in</span> archive.namelist() <span class="k">if</span> n.endswith(<span class="n">&quot;.dist-info/RECORD&quot;</span>)]
+    <span class="k">if</span> len(names) != <span class="n">1</span>:
+        <span class="k">raise</span> PackagingError(<span class="n">&quot;a wheel needs exactly one .dist-info/RECORD file&quot;</span>)
+    text = archive.read(names[<span class="n">0</span>]).decode(<span class="n">&quot;utf-8&quot;</span>)
+    <span class="k">return</span> names[<span class="n">0</span>], <span class="t">list</span>(csv.reader(io.StringIO(text)))
+
+
+<span class="k">def</span> <span class="t">verify_wheel</span>(wheel):
+    <span class="n">&quot;&quot;&quot;Compare every file with its RECORD row. Returns a list of problems; an empty list means it is intact.&quot;&quot;&quot;</span>
+    found = []
+    <span class="k">with</span> zipfile.ZipFile(wheel) <span class="k">as</span> archive:
+        record_name, rows = _record_of(archive)
+        listed = <span class="t">set</span>()
+        <span class="k">for</span> row <span class="k">in</span> rows:
+            path = row[<span class="n">0</span>]
+            listed.add(path)
+            <span class="k">if</span> path == record_name:
+                <span class="k">continue</span>
+            <span class="k">if</span> path <span class="k">not</span> <span class="k">in</span> archive.namelist():
+                found.append(f&quot;{path} is listed in RECORD but missing from the wheel&quot;)
+            <span class="k">elif</span> record_line(path, archive.read(path)) != row:
+                found.append(f&quot;{path} does not match its recorded hash or size&quot;)
+        found.extend(f&quot;{n} is in the wheel but not in RECORD&quot; <span class="k">for</span> n <span class="k">in</span> sorted(<span class="t">set</span>(archive.namelist()) - listed))
+    <span class="k">return</span> found
+
+
+<span class="k">def</span> <span class="t">metadata_of</span>(wheel):
+    <span class="n">&quot;&quot;&quot;The METADATA headers as a dict (first value of each).&quot;&quot;&quot;</span>
+    <span class="k">with</span> zipfile.ZipFile(wheel) <span class="k">as</span> archive:
+        name = next(n <span class="k">for</span> n <span class="k">in</span> archive.namelist() <span class="k">if</span> n.endswith(<span class="n">&quot;.dist-info/METADATA&quot;</span>))
+        message = email.message_from_string(archive.read(name).decode(<span class="n">&quot;utf-8&quot;</span>))
+    <span class="k">return</span> {key: message[key] <span class="k">for</span> key <span class="k">in</span> message.keys()}
+
+
+<span class="k">def</span> <span class="t">_check_member_name</span>(name):
+    path = PurePosixPath(name)
+    <span class="k">if</span> path.is_absolute() <span class="k">or</span> <span class="n">&quot;..&quot;</span> <span class="k">in</span> path.parts <span class="k">or</span> <span class="n">&quot;\\&quot;</span> <span class="k">in</span> name <span class="k">or</span> <span class="n">&quot;:&quot;</span> <span class="k">in</span> name.split(<span class="n">&quot;/&quot;</span>)[<span class="n">0</span>]:
+        <span class="k">raise</span> PackagingError(f&quot;unsafe path inside the wheel: {name!r}&quot;)
+
+
+<span class="k">def</span> <span class="t">install_wheel</span>(wheel, target):
+    <span class="n">&quot;&quot;&quot;Check the wheel, then unpack it into `target` (a folder like site-packages). Returns the names written.&quot;&quot;&quot;</span>
+    found = verify_wheel(wheel)
+    <span class="k">if</span> found:
+        <span class="k">raise</span> PackagingError(<span class="n">&quot;refusing to install: &quot;</span> + <span class="n">&quot;; &quot;</span>.join(found))
+    target = Path(target)
+    <span class="k">with</span> zipfile.ZipFile(wheel) <span class="k">as</span> archive:
+        names = sorted(n <span class="k">for</span> n <span class="k">in</span> archive.namelist() <span class="k">if</span> <span class="k">not</span> n.endswith(<span class="n">&quot;/&quot;</span>))
+        <span class="k">for</span> name <span class="k">in</span> names:
+            _check_member_name(name)
+        <span class="k">for</span> name <span class="k">in</span> names:
+            destination = target / name
+            destination.parent.mkdir(parents=<span class="k">True</span>, exist_ok=<span class="k">True</span>)
+            destination.write_bytes(archive.read(name))
+    importlib.invalidate_caches()                              <span class="c"># so Python notices the new folders</span>
+    <span class="k">return</span> names
+
+
+<span class="k">def</span> <span class="t">installed</span>(target):
+    <span class="n">&quot;&quot;&quot;{name: version} for every .dist-info folder in `target`.&quot;&quot;&quot;</span>
+    found = {}
+    <span class="k">for</span> info <span class="k">in</span> sorted(Path(target).glob(<span class="n">&quot;*.dist-info&quot;</span>)):
+        message = email.message_from_string((info / <span class="n">&quot;METADATA&quot;</span>).read_text(encoding=<span class="n">&quot;utf-8&quot;</span>))
+        found[normalize_name(message[<span class="n">&quot;Name&quot;</span>])] = message[<span class="n">&quot;Version&quot;</span>]
+    <span class="k">return</span> found
+
+
+<span class="k">def</span> <span class="t">uninstall</span>(target, name):
+    <span class="n">&quot;&quot;&quot;Delete exactly the files listed in RECORD, and any folders that become empty. Returns how many files went.&quot;&quot;&quot;</span>
+    target = Path(target)
+    info = next((i <span class="k">for</span> i <span class="k">in</span> target.glob(<span class="n">&quot;*.dist-info&quot;</span>) <span class="k">if</span> normalize_name(i.name.split(<span class="n">&quot;-&quot;</span>)[<span class="n">0</span>]) == normalize_name(name)), <span class="k">None</span>)
+    <span class="k">if</span> info <span class="k">is</span> <span class="k">None</span>:
+        <span class="k">raise</span> PackagingError(f&quot;{name} is not installed&quot;)
+    <span class="k">with</span> open(info / <span class="n">&quot;RECORD&quot;</span>, encoding=<span class="n">&quot;utf-8&quot;</span>, newline=<span class="n">&quot;&quot;</span>) <span class="k">as</span> file:
+        paths = [row[<span class="n">0</span>] <span class="k">for</span> row <span class="k">in</span> csv.reader(file)]
+    removed = <span class="n">0</span>
+    <span class="k">for</span> path <span class="k">in</span> paths:
+        _check_member_name(path)
+        file = target / path
+        <span class="k">if</span> file.is_file():
+            file.unlink()
+            removed += <span class="n">1</span>
+    <span class="k">for</span> folder <span class="k">in</span> sorted({p <span class="k">for</span> path <span class="k">in</span> paths <span class="k">for</span> p <span class="k">in</span> (target / path).parents <span class="k">if</span> p != target <span class="k">and</span> target <span class="k">in</span> p.parents},
+                         key=<span class="k">lambda</span> p: len(p.parts), reverse=<span class="k">True</span>):
+        <span class="k">if</span> folder.is_dir() <span class="k">and</span> <span class="k">not</span> any(folder.iterdir()):
+            folder.rmdir()
+    importlib.invalidate_caches()
+    <span class="k">return</span> removed
+
+
+@contextlib.contextmanager
+<span class="k">def</span> <span class="t">imported_from</span>(target):
+    <span class="n">&quot;&quot;&quot;Make `target` importable inside the block, then forget everything that was imported from it.&quot;&quot;&quot;</span>
+    target = Path(target).resolve()
+    sys.path.insert(<span class="n">0</span>, <span class="t">str</span>(target))
+    importlib.invalidate_caches()
+    <span class="k">try</span>:
+        <span class="k">yield</span>
+    <span class="k">finally</span>:
+        sys.path.remove(<span class="t">str</span>(target))
+        <span class="k">for</span> name, module <span class="k">in</span> <span class="t">list</span>(sys.modules.items()):
+            location = getattr(module, <span class="n">&quot;__file__&quot;</span>, <span class="k">None</span>)
+            <span class="k">if</span> location <span class="k">and</span> Path(location).resolve().is_relative_to(target):
+                <span class="k">del</span> sys.modules[name]
+        importlib.invalidate_caches()</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Walks through the whole journey: check, build, verify, install, import, run, uninstall.&quot;&quot;&quot;</span>
+<span class="k">import</span> importlib.metadata
+<span class="k">import</span> shutil
+<span class="k">import</span> sys
+<span class="k">import</span> tempfile
+<span class="k">import</span> zipfile
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+<span class="k">from</span> shippable <span class="k">import</span> project, versions, wheel
+
+EXAMPLE = Path(__file__).resolve().parent.parent / <span class="n">&quot;example&quot;</span>
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    print(<span class="n">&quot;1. The project file&quot;</span>)
+    data = project.load_pyproject(EXAMPLE / <span class="n">&quot;pyproject.toml&quot;</span>)
+    info = data[<span class="n">&quot;project&quot;</span>]
+    print(<span class="n">&quot;   name           :&quot;</span>, info[<span class="n">&quot;name&quot;</span>])
+    print(<span class="n">&quot;   version        :&quot;</span>, info[<span class="n">&quot;version&quot;</span>])
+    print(<span class="n">&quot;   requires-python:&quot;</span>, info[<span class="n">&quot;requires-python&quot;</span>])
+    print(<span class="n">&quot;   command        :&quot;</span>, info[<span class="n">&quot;scripts&quot;</span>])
+    print(<span class="n">&quot;   extras         :&quot;</span>, {k: v <span class="k">for</span> k, v <span class="k">in</span> info[<span class="n">&quot;optional-dependencies&quot;</span>].items()})
+    print(<span class="n">&quot;   build backend  :&quot;</span>, data[<span class="n">&quot;build-system&quot;</span>][<span class="n">&quot;build-backend&quot;</span>])
+    print(<span class="n">&quot;   problems found :&quot;</span>, project.problems(data))
+    print(<span class="n">&quot;   packages in src:&quot;</span>, project.source_packages(EXAMPLE))
+    print()
+
+    print(<span class="n">&quot;2. Version numbers are not text&quot;</span>)
+    V = versions.Version.parse
+    print(<span class="n">&quot;   &#x27;1.10.0&#x27; &lt; &#x27;1.9.0&#x27; as text    :&quot;</span>, <span class="n">&quot;1.10.0&quot;</span> &lt; <span class="n">&quot;1.9.0&quot;</span>)
+    print(<span class="n">&quot;   1.10.0 &lt; 1.9.0 as versions    :&quot;</span>, V(<span class="n">&quot;1.10.0&quot;</span>) &lt; V(<span class="n">&quot;1.9.0&quot;</span>))
+    shuffled = [<span class="n">&quot;1.0.0&quot;</span>, <span class="n">&quot;1.0.0rc1&quot;</span>, <span class="n">&quot;0.9.9&quot;</span>, <span class="n">&quot;1.0.0b2&quot;</span>, <span class="n">&quot;1.0.0a1&quot;</span>, <span class="n">&quot;1.0.0rc2&quot;</span>]
+    print(<span class="n">&quot;   oldest to newest              :&quot;</span>, [<span class="t">str</span>(v) <span class="k">for</span> v <span class="k">in</span> sorted(map(V, shuffled))])
+    print(<span class="n">&quot;   bump 1.4.7 by patch/minor/major:&quot;</span>, [<span class="t">str</span>(V(<span class="n">&quot;1.4.7&quot;</span>).bump(p)) <span class="k">for</span> p <span class="k">in</span> (<span class="n">&quot;patch&quot;</span>, <span class="n">&quot;minor&quot;</span>, <span class="n">&quot;major&quot;</span>)])
+    print(<span class="n">&quot;   Python 3.12 / 3.13 / 3.11 fit &#x27;&gt;=3.12,&lt;4&#x27;:&quot;</span>, [versions.satisfies(<span class="n">&quot;&gt;=3.12,&lt;4&quot;</span>, v) <span class="k">for</span> v <span class="k">in</span> [(<span class="n">3</span>, <span class="n">12</span>), (<span class="n">3</span>, <span class="n">13</span>), (<span class="n">3</span>, <span class="n">11</span>)]])
+    print()
+
+    print(<span class="n">&quot;3. Mistakes in a project file are found before building&quot;</span>)
+    bad = {<span class="n">&quot;build-system&quot;</span>: {<span class="n">&quot;requires&quot;</span>: [<span class="n">&quot;setuptools&quot;</span>]},
+           <span class="n">&quot;project&quot;</span>: {<span class="n">&quot;name&quot;</span>: <span class="n">&quot;bad name!&quot;</span>, <span class="n">&quot;version&quot;</span>: <span class="n">&quot;1.2&quot;</span>, <span class="n">&quot;dependencies&quot;</span>: [<span class="n">&quot;requests&gt;=2&quot;</span>, <span class="n">&quot;??&quot;</span>],
+                       <span class="n">&quot;scripts&quot;</span>: {<span class="n">&quot;tool&quot;</span>: <span class="n">&quot;tool.main&quot;</span>}}}
+    <span class="k">for</span> line <span class="k">in</span> project.problems(bad):
+        print(<span class="n">&quot;   -&quot;</span>, line)
+    print(<span class="n">&quot;   a requirement, read apart:&quot;</span>, project.parse_requirement(<span class="n">&quot;Requests[security] &gt;= 2.31, &lt; 3 ; python_version &gt;= &#x27;3.8&#x27;&quot;</span>))
+    print()
+
+    <span class="k">with</span> tempfile.TemporaryDirectory() <span class="k">as</span> folder:
+        folder = Path(folder)
+
+        print(<span class="n">&quot;4. Building a wheel&quot;</span>)
+        built = wheel.build_wheel(EXAMPLE, folder / <span class="n">&quot;dist&quot;</span>)
+        print(<span class="n">&quot;   file name:&quot;</span>, built.name)
+        <span class="k">for</span> name <span class="k">in</span> wheel.wheel_files(built):
+            print(<span class="n">&quot;     &quot;</span>, name)
+        meta = wheel.metadata_of(built)
+        print(<span class="n">&quot;   METADATA :&quot;</span>, {k: meta[k] <span class="k">for</span> k <span class="k">in</span> (<span class="n">&quot;Name&quot;</span>, <span class="n">&quot;Version&quot;</span>, <span class="n">&quot;Requires-Python&quot;</span>)})
+        print(<span class="n">&quot;   a RECORD row for b&#x27;print(1)\\n&#x27;:&quot;</span>, wheel.record_line(<span class="n">&quot;pkg/a.py&quot;</span>, <span class="n">b&quot;print(1)\n&quot;</span>))
+        print(<span class="n">&quot;   building twice gives the same bytes:&quot;</span>, built.read_bytes() == wheel.build_wheel(EXAMPLE, folder / <span class="n">&quot;again&quot;</span>).read_bytes())
+        print()
+
+        print(<span class="n">&quot;5. Checking a wheel&quot;</span>)
+        print(<span class="n">&quot;   problems in the new wheel:&quot;</span>, wheel.verify_wheel(built))
+        tampered = folder / <span class="n">&quot;tampered.whl&quot;</span>
+        <span class="k">with</span> zipfile.ZipFile(built) <span class="k">as</span> source, zipfile.ZipFile(tampered, <span class="n">&quot;w&quot;</span>) <span class="k">as</span> target:
+            <span class="k">for</span> item <span class="k">in</span> source.infolist():
+                content = source.read(item.filename)
+                <span class="k">if</span> item.filename == <span class="n">&quot;wordtools/core.py&quot;</span>:
+                    content = content.replace(<span class="n">b&quot;lower()&quot;</span>, <span class="n">b&quot;upper()&quot;</span>)
+                target.writestr(item, content)
+        <span class="k">for</span> line <span class="k">in</span> wheel.verify_wheel(tampered):
+            print(<span class="n">&quot;   tampered copy:&quot;</span>, line)
+        <span class="k">try</span>:
+            wheel.install_wheel(tampered, folder / <span class="n">&quot;never&quot;</span>)
+        <span class="k">except</span> wheel.PackagingError <span class="k">as</span> error:
+            print(<span class="n">&quot;   installing it   :&quot;</span>, <span class="n">&quot;refused&quot;</span> <span class="k">if</span> <span class="n">&quot;refusing&quot;</span> <span class="k">in</span> <span class="t">str</span>(error) <span class="k">else</span> error)
+        print()
+
+        print(<span class="n">&quot;6. Installing, importing and running&quot;</span>)
+        site = folder / <span class="n">&quot;site-packages&quot;</span>
+        <span class="k">try</span>:
+            <span class="k">import</span> wordtools  <span class="c"># noqa: F401</span>
+        <span class="k">except</span> <span class="t">ModuleNotFoundError</span> <span class="k">as</span> error:
+            print(<span class="n">&quot;   before installing:&quot;</span>, error)
+        names = wheel.install_wheel(built, site)
+        print(<span class="n">&quot;   files written    :&quot;</span>, len(names), <span class="n">&quot;| installed:&quot;</span>, wheel.installed(site))
+        <span class="k">with</span> wheel.imported_from(site):
+            <span class="k">import</span> wordtools
+            print(<span class="n">&quot;   import works     :&quot;</span>, wordtools.__version__, wordtools.slugify(<span class="n">&quot;Hello, World!&quot;</span>))
+            print(<span class="n">&quot;   metadata version :&quot;</span>, importlib.metadata.version(<span class="n">&quot;wordtools&quot;</span>))
+            (command,) = importlib.metadata.entry_points(group=<span class="n">&quot;console_scripts&quot;</span>, name=<span class="n">&quot;wordtools&quot;</span>)
+            print(<span class="n">&quot;   command found    :&quot;</span>, command.name, <span class="n">&quot;-&gt;&quot;</span>, command.value)
+            print(<span class="n">&quot;   running it       :&quot;</span>)
+            code = command.load()([<span class="n">&quot;the&quot;</span>, <span class="n">&quot;cat&quot;</span>, <span class="n">&quot;and&quot;</span>, <span class="n">&quot;the&quot;</span>, <span class="n">&quot;hat&quot;</span>, <span class="n">&quot;--top&quot;</span>, <span class="n">&quot;2&quot;</span>])
+            print(<span class="n">&quot;   exit code        :&quot;</span>, code)
+        <span class="k">try</span>:
+            <span class="k">import</span> wordtools  <span class="c"># noqa: F401,F811</span>
+        <span class="k">except</span> <span class="t">ModuleNotFoundError</span>:
+            print(<span class="n">&quot;   outside the block, the import fails again: the folder is no longer on sys.path&quot;</span>)
+        print()
+
+        print(<span class="n">&quot;7. A wheel cannot write outside its folder&quot;</span>)
+        evil = folder / <span class="n">&quot;evil-1.0.0-py3-none-any.whl&quot;</span>
+        <span class="k">with</span> zipfile.ZipFile(evil, <span class="n">&quot;w&quot;</span>) <span class="k">as</span> archive:
+            rows = []
+            <span class="k">for</span> name, content <span class="k">in</span> [(<span class="n">&quot;evil/__init__.py&quot;</span>, <span class="n">b&quot;&quot;</span>), (<span class="n">&quot;../escaped.txt&quot;</span>, <span class="n">b&quot;gotcha&quot;</span>)]:
+                archive.writestr(name, content)
+                rows.append(<span class="n">&quot;,&quot;</span>.join(wheel.record_line(name, content)))
+            archive.writestr(<span class="n">&quot;evil-1.0.0.dist-info/RECORD&quot;</span>, <span class="n">&quot;\n&quot;</span>.join(rows + [<span class="n">&quot;evil-1.0.0.dist-info/RECORD,,&quot;</span>]) + <span class="n">&quot;\n&quot;</span>)
+        <span class="k">try</span>:
+            wheel.install_wheel(evil, folder / <span class="n">&quot;safe&quot;</span>)
+        <span class="k">except</span> wheel.PackagingError <span class="k">as</span> error:
+            print(<span class="n">&quot;   refused:&quot;</span>, error)
+        print(<span class="n">&quot;   escaped.txt was created:&quot;</span>, (folder / <span class="n">&quot;escaped.txt&quot;</span>).exists())
+        print()
+
+        print(<span class="n">&quot;8. Uninstalling&quot;</span>)
+        print(<span class="n">&quot;   files removed:&quot;</span>, wheel.uninstall(site, <span class="n">&quot;wordtools&quot;</span>))
+        print(<span class="n">&quot;   left in site-packages:&quot;</span>, sorted(p.name <span class="k">for</span> p <span class="k">in</span> site.iterdir()), <span class="n">&quot;| installed:&quot;</span>, wheel.installed(site))
+        <span class="k">try</span>:
+            wheel.uninstall(site, <span class="n">&quot;wordtools&quot;</span>)
+        <span class="k">except</span> wheel.PackagingError <span class="k">as</span> error:
+            print(<span class="n">&quot;   again:&quot;</span>, error)
+        print()
+
+        print(<span class="n">&quot;9. The version must agree everywhere&quot;</span>)
+        print(<span class="n">&quot;   example project:&quot;</span>, project.check_versions(EXAMPLE) <span class="k">or</span> <span class="n">&quot;versions agree&quot;</span>)
+        copy = folder / <span class="n">&quot;copy&quot;</span>
+        shutil.copytree(EXAMPLE, copy)
+        text = (copy / <span class="n">&quot;pyproject.toml&quot;</span>).read_text(encoding=<span class="n">&quot;utf-8&quot;</span>)
+        (copy / <span class="n">&quot;pyproject.toml&quot;</span>).write_text(text.replace(<span class="n">&#x27;version = &quot;0.3.0&quot;&#x27;</span>, <span class="n">&#x27;version = &quot;0.4.0&quot;&#x27;</span>), encoding=<span class="n">&quot;utf-8&quot;</span>)
+        <span class="k">for</span> line <span class="k">in</span> project.check_versions(copy):
+            print(<span class="n">&quot;   after editing one place:&quot;</span>, line)
+        (copy / <span class="n">&quot;pyproject.toml&quot;</span>).write_text(text.replace(<span class="n">&quot;[project]&quot;</span>, <span class="n">&quot;[projekt]&quot;</span>), encoding=<span class="n">&quot;utf-8&quot;</span>)
+        <span class="k">try</span>:
+            wheel.build_wheel(copy, folder / <span class="n">&quot;x&quot;</span>)
+        <span class="k">except</span> wheel.PackagingError <span class="k">as</span> error:
+            print(<span class="n">&quot;   a broken project file :&quot;</span>, error)
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+1. The project file
+   name           : wordtools
+   version        : 0.3.0
+   requires-python: &gt;=3.12
+   command        : {&#x27;wordtools&#x27;: &#x27;wordtools.cli:main&#x27;}
+   extras         : {&#x27;dev&#x27;: [&#x27;pytest&gt;=8&#x27;]}
+   build backend  : setuptools.build_meta
+   problems found : []
+   packages in src: [&#x27;wordtools&#x27;]
+
+2. Version numbers are not text
+   &#x27;1.10.0&#x27; &lt; &#x27;1.9.0&#x27; as text    : True
+   1.10.0 &lt; 1.9.0 as versions    : False
+   oldest to newest              : [&#x27;0.9.9&#x27;, &#x27;1.0.0a1&#x27;, &#x27;1.0.0b2&#x27;, &#x27;1.0.0rc1&#x27;, &#x27;1.0.0rc2&#x27;, &#x27;1.0.0&#x27;]
+   bump 1.4.7 by patch/minor/major: [&#x27;1.4.8&#x27;, &#x27;1.5.0&#x27;, &#x27;2.0.0&#x27;]
+   Python 3.12 / 3.13 / 3.11 fit &#x27;&gt;=3.12,&lt;4&#x27;: [True, True, False]
+
+3. Mistakes in a project file are found before building
+   - [build-system] needs build-backend
+   - project name &#x27;bad name!&#x27; is not valid (use letters, digits, - _ and .)
+   - version &#x27;1.2&#x27; is not like 1.2.3 or 1.2.3rc1
+   - requires-python is missing
+   - dependencies: cannot read &#x27;??&#x27;
+   - script &#x27;tool&#x27; must be module:function, not &#x27;tool.main&#x27;
+   a requirement, read apart: Requirement(name=&#x27;requests&#x27;, extras=(&#x27;security&#x27;,), spec=&#x27;&gt;=2.31,&lt;3&#x27;, marker=&quot;python_version &gt;= &#x27;3.8&#x27;&quot;)
+
+4. Building a wheel
+   file name: wordtools-0.3.0-py3-none-any.whl
+      wordtools-0.3.0.dist-info/METADATA
+      wordtools-0.3.0.dist-info/RECORD
+      wordtools-0.3.0.dist-info/WHEEL
+      wordtools-0.3.0.dist-info/entry_points.txt
+      wordtools/__init__.py
+      wordtools/__main__.py
+      wordtools/cli.py
+      wordtools/core.py
+   METADATA : {&#x27;Name&#x27;: &#x27;wordtools&#x27;, &#x27;Version&#x27;: &#x27;0.3.0&#x27;, &#x27;Requires-Python&#x27;: &#x27;&gt;=3.12&#x27;}
+   a RECORD row for b&#x27;print(1)\n&#x27;: [&#x27;pkg/a.py&#x27;, &#x27;sha256=zEIVUIj8pXMHWNtysqW8ozESqUHfqi1DCY7EIs5OohM&#x27;, &#x27;9&#x27;]
+   building twice gives the same bytes: True
+
+5. Checking a wheel
+   problems in the new wheel: []
+   tampered copy: wordtools/core.py does not match its recorded hash or size
+   installing it   : refused
+
+6. Installing, importing and running
+   before installing: No module named &#x27;wordtools&#x27;
+   files written    : 8 | installed: {&#x27;wordtools&#x27;: &#x27;0.3.0&#x27;}
+   import works     : 0.3.0 hello-world
+   metadata version : 0.3.0
+   command found    : wordtools -&gt; wordtools.cli:main
+   running it       :
+the 2
+and 1
+   exit code        : 0
+   outside the block, the import fails again: the folder is no longer on sys.path
+
+7. A wheel cannot write outside its folder
+   refused: unsafe path inside the wheel: &#x27;../escaped.txt&#x27;
+   escaped.txt was created: False
+
+8. Uninstalling
+   files removed: 8
+   left in site-packages: [] | installed: {}
+   again: wordtools is not installed
+
+9. The version must agree everywhere
+   example project: versions agree
+   after editing one place: pyproject.toml says 0.4.0 but wordtools/__init__.py says 0.3.0
+   a broken project file : pyproject.toml has problems: project name None is not valid (use letters, digits, - _ and .); version is missing; requires-python is missing
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 47 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Run <code class="mono">main.py</code>. In section 4, name the three files in the <code class="mono">.dist-info</code> folder that every wheel needs, and say what each is for.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">bump(version, part)</code> for plain <code class="mono">X.Y.Z</code> strings, without using the <code class="mono">Version</code> class.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">parse_entry_points(data)</code> that turns <code class="mono">[project.scripts]</code> into <code class="mono">(command, module, function)</code> tuples and rejects bad targets.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Make <code class="mono">build_wheel</code> also write <code class="mono">top_level.txt</code> (the names of the packages), and add a test. Where is it read by tools?</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">python_ok(spec, version)</code> for <code class="mono">&gt;=</code>, <code class="mono">&gt;</code>, <code class="mono">&lt;=</code> and <code class="mono">&lt;</code>, comma separated.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Add an &quot;editable&quot; install: instead of copying files, write a <code class="mono">.pth</code> file in the target that points at <code class="mono">src/</code>. Why does an edit to the source show up immediately?</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: importing a package that is not installed, comparing versions as text, and opening a <code class="mono">.toml</code> file in text mode. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">05-real-world-python/40-shippable-package</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Nothing to install.</span></div>
+      </div>
+      <a class="navcard" href="index.html#programs"><span class="k2">Next</span><span class="v">41 Automated Business Logic Tests (coming soon)</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>
