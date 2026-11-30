@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parallel Data Processing | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 07 · Concurrency · Program 46 of 51</p>
+    <h1>Parallel Data Processing</h1>
+    <div class="tags">
+      <span class="tag">Intermediate</span>
+      <span class="chip" style="background:#fff">multiprocessing</span>
+      <span class="chip" style="background:#fff">ProcessPoolExecutor</span>
+      <span class="chip" style="background:#fff">map and reduce</span>
+      <span class="chip" style="background:#fff">Phase 7 project</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>Threads (Program 44) share one Python interpreter, and that interpreter lets only one thread run Python code at a time. So for <b>CPU-bound</b> work (counting, parsing, number crunching) threads do not use more than one core. <b>Processes</b> do: each process is a separate Python with its own memory, and the operating system runs them on different cores at the same time.</p>
+        <p>The price is that processes <b>share nothing</b>. Everything you send them (their arguments) and everything they send back (their results) is copied through a pipe, which requires it to be <b>picklable</b>. This program counts words across a corpus and primes below a limit by cutting the work into chunks, <b>mapping</b> a function over the chunks in a pool of processes, and <b>reducing</b> the partial answers into one. A command-line tool applies the same idea to a folder of text files. Every run gives the same output, and the tests prove that the parallel answer equals the serial one.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-46.svg"><img src="flows/program-46.svg" alt="Flow of Program 46, Parallel Data Processing, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A post office sorting a mountain of letters. The manager splits the mountain into trays, gives each tray to a clerk in a separate room, and at the end adds up the clerks&#x27; tallies. The clerks cannot see each other&#x27;s trays.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>CPython threads share one global interpreter lock, so CPU-bound Python code runs on one core at a time. multiprocessing starts separate interpreters: with spawn, each child imports the main module again, so startup code needs the __main__ guard, and arguments and results travel by pickle, which sends functions by name and refuses lambdas, open files and locks. Parallel speed-up is limited by start-up cost, copying cost and the cores available, so chunks must be large enough to repay the overhead.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>Documents or a range</b> (input): A corpus, a limit, or a folder of text files.</li><li><b>Cut into chunks</b> (work): chunked and split_range give each process a piece of about the same size.</li><li><b>Map in processes</b> (check): pool.map pickles each chunk, runs the task in a child, and pickles the answer back.</li><li><b>Reduce the answers</b> (store): merge_counters and sum combine the partial results into one.</li><li><b>The same as serial</b> (result): A table of results that must equal the one-process answer exactly.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Eight demos. Run it, then read how each answer is produced.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/pardata/tasks.py</b><span class="d">The functions that run in the child processes. They are plain, top-level functions: that is required.</span></span></li>
+          <li><span class="badge">3</span><span><b>src/pardata/mapreduce.py</b><span class="d">Chunking, the pool, map, and merging the partial results.</span></span></li>
+          <li><span class="badge">4</span><span><b>src/pardata/corpus.py</b><span class="d">A made-up corpus that is the same on every machine.</span></span></li>
+          <li><span class="badge">5</span><span><b>src/pardata/cli.py</b><span class="d">A command that counts words across the <code class="mono">.txt</code> files of a folder.</span></span></li>
+          <li><span class="badge">6</span><span><b>tests/test_parallel.py</b><span class="d">Parallel equals serial, errors crossing the boundary, a barrier across processes.</span></span></li>
+          <li><span class="badge">7</span><span><b>broken/</b><span class="d">A lambda that cannot be pickled, memory that is not shared, and a missing main guard.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/pardata/tasks.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Functions that run INSIDE the child processes.
+
+They must be defined at the top level of a module, so a child can find them by name.
+Their arguments and return values must be picklable.
+&quot;&quot;&quot;</span>
+<span class="k">import</span> os
+<span class="k">import</span> re
+<span class="k">from</span> collections <span class="k">import</span> Counter
+
+WORD = re.compile(<span class="n">r&quot;[a-z&#x27;]+&quot;</span>)
+REMEMBERED = []                      <span class="c"># used to show that a child process has its own copy of every global</span>
+_barrier = <span class="k">None</span>
+
+
+<span class="k">def</span> <span class="t">init_worker</span>(barrier):
+    <span class="n">&quot;&quot;&quot;Runs once in each child when the pool starts it: keeps a barrier that all the children share.&quot;&quot;&quot;</span>
+    <span class="k">global</span> _barrier
+    _barrier = barrier
+
+
+<span class="k">def</span> <span class="t">count_words</span>(text):
+    <span class="k">return</span> Counter(WORD.findall(text.lower()))
+
+
+<span class="k">def</span> <span class="t">count_words_in_chunk</span>(texts):
+    total = Counter()
+    <span class="k">for</span> text <span class="k">in</span> texts:
+        total.update(count_words(text))
+    <span class="k">return</span> total
+
+
+<span class="k">def</span> <span class="t">is_prime</span>(n):
+    <span class="k">if</span> n &lt; <span class="n">2</span>:
+        <span class="k">return</span> <span class="k">False</span>
+    <span class="k">if</span> n &lt; <span class="n">4</span>:
+        <span class="k">return</span> <span class="k">True</span>
+    <span class="k">if</span> n % <span class="n">2</span> == <span class="n">0</span> <span class="k">or</span> n % <span class="n">3</span> == <span class="n">0</span>:
+        <span class="k">return</span> <span class="k">False</span>
+    divisor = <span class="n">5</span>
+    <span class="k">while</span> divisor * divisor &lt;= n:
+        <span class="k">if</span> n % divisor == <span class="n">0</span> <span class="k">or</span> n % (divisor + <span class="n">2</span>) == <span class="n">0</span>:
+            <span class="k">return</span> <span class="k">False</span>
+        divisor += <span class="n">6</span>
+    <span class="k">return</span> <span class="k">True</span>
+
+
+<span class="k">def</span> <span class="t">count_primes</span>(bounds):
+    <span class="n">&quot;&quot;&quot;How many primes in [lo, hi). Takes one tuple, so it works with pool.map.&quot;&quot;&quot;</span>
+    low, high = bounds
+    <span class="k">return</span> sum(<span class="n">1</span> <span class="k">for</span> n <span class="k">in</span> <span class="t">range</span>(max(low, <span class="n">2</span>), high) <span class="k">if</span> is_prime(n))
+
+
+<span class="k">def</span> <span class="t">pid_of</span>(_):
+    <span class="k">return</span> os.getpid()
+
+
+<span class="k">def</span> <span class="t">square_unless_three</span>(n):
+    <span class="k">if</span> n == <span class="n">3</span>:
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;three is not allowed&quot;</span>)
+    <span class="k">return</span> n * n
+
+
+<span class="k">def</span> <span class="t">meet</span>(_):
+    <span class="n">&quot;&quot;&quot;Wait until every child has reached this line, then report who we are.&quot;&quot;&quot;</span>
+    _barrier.wait()
+    <span class="k">return</span> os.getpid()
+
+
+<span class="k">def</span> <span class="t">remember</span>(item):
+    REMEMBERED.append(item)
+    <span class="k">return</span> len(REMEMBERED)
+
+
+<span class="k">def</span> <span class="t">bump</span>(counter, times):
+    <span class="n">&quot;&quot;&quot;Add 1 to a shared counter `times` times. The lock makes each read-add-write indivisible.&quot;&quot;&quot;</span>
+    <span class="k">for</span> _ <span class="k">in</span> <span class="t">range</span>(times):
+        <span class="k">with</span> counter.get_lock():
+            counter.value += <span class="n">1</span></pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/pardata/mapreduce.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Cut the work into chunks, map a function over them in processes, reduce the answers.&quot;&quot;&quot;</span>
+<span class="k">import</span> multiprocessing
+<span class="k">from</span> collections <span class="k">import</span> Counter
+<span class="k">from</span> concurrent.futures <span class="k">import</span> ProcessPoolExecutor
+<span class="k">from</span> itertools <span class="k">import</span> islice
+
+<span class="k">from</span> .tasks <span class="k">import</span> count_primes, count_words_in_chunk
+
+
+<span class="k">def</span> <span class="t">make_pool</span>(processes, **options):
+    <span class="n">&quot;&quot;&quot;A pool of processes started with &#x27;spawn&#x27;: each child is a fresh Python.
+
+    &#x27;spawn&#x27; is the only method available on Windows and the default on macOS, so code that works with it works everywhere.
+    The program that calls this must have its main code under `if __name__ == &quot;__main__&quot;:`.
+    &quot;&quot;&quot;</span>
+    <span class="k">if</span> processes &lt; <span class="n">1</span>:
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;processes must be at least 1&quot;</span>)
+    <span class="k">return</span> ProcessPoolExecutor(max_workers=processes, mp_context=multiprocessing.get_context(<span class="n">&quot;spawn&quot;</span>), **options)
+
+
+<span class="k">def</span> <span class="t">chunked</span>(items, size):
+    <span class="n">&quot;&quot;&quot;Yield lists of at most `size` items: chunked(&quot;abcde&quot;, 2) gives [&#x27;a&#x27;,&#x27;b&#x27;], [&#x27;c&#x27;,&#x27;d&#x27;], [&#x27;e&#x27;].&quot;&quot;&quot;</span>
+    <span class="k">if</span> size &lt; <span class="n">1</span>:
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;size must be at least 1&quot;</span>)
+    iterator = iter(items)
+    <span class="k">while</span> chunk := <span class="t">list</span>(islice(iterator, size)):
+        <span class="k">yield</span> chunk
+
+
+<span class="k">def</span> <span class="t">split_range</span>(limit, parts):
+    <span class="n">&quot;&quot;&quot;Cut 0..limit into `parts` ranges of nearly equal size, as (low, high) pairs that cover it exactly.&quot;&quot;&quot;</span>
+    <span class="k">if</span> limit &lt;= <span class="n">0</span>:
+        <span class="k">return</span> []
+    parts = max(<span class="n">1</span>, min(parts, limit))
+    size, extra = divmod(limit, parts)
+    ranges, start = [], <span class="n">0</span>
+    <span class="k">for</span> index <span class="k">in</span> <span class="t">range</span>(parts):
+        end = start + size + (<span class="n">1</span> <span class="k">if</span> index &lt; extra <span class="k">else</span> <span class="n">0</span>)
+        ranges.append((start, end))
+        start = end
+    <span class="k">return</span> ranges
+
+
+<span class="k">def</span> <span class="t">merge_counters</span>(counters):
+    <span class="n">&quot;&quot;&quot;The REDUCE step: many partial Counters become one.&quot;&quot;&quot;</span>
+    total = Counter()
+    <span class="k">for</span> counter <span class="k">in</span> counters:
+        total.update(counter)
+    <span class="k">return</span> total
+
+
+<span class="k">def</span> <span class="t">top</span>(counter, count):
+    <span class="n">&quot;&quot;&quot;The `count` most common items. Ties are broken alphabetically, so the answer never varies.&quot;&quot;&quot;</span>
+    <span class="k">return</span> sorted(counter.items(), key=<span class="k">lambda</span> pair: (-pair[<span class="n">1</span>], pair[<span class="n">0</span>]))[:max(count, <span class="n">0</span>)]
+
+
+<span class="k">def</span> <span class="t">serial_word_count</span>(documents):
+    <span class="k">return</span> count_words_in_chunk(documents)
+
+
+<span class="k">def</span> <span class="t">parallel_word_count</span>(documents, pool, *, chunk_size=<span class="n">5</span>):
+    <span class="n">&quot;&quot;&quot;MAP: each chunk of documents is counted in some process. REDUCE: the partial counts are merged.&quot;&quot;&quot;</span>
+    <span class="k">return</span> merge_counters(pool.map(count_words_in_chunk, chunked(documents, chunk_size)))
+
+
+<span class="k">def</span> <span class="t">parallel_prime_count</span>(limit, pool, *, parts=<span class="n">8</span>):
+    <span class="k">return</span> sum(pool.map(count_primes, split_range(limit, parts)))</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/pardata/cli.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Count the words in every .txt file of a folder, using several processes.
+
+    python3 src/pardata/cli.py FOLDER --top 10 --processes 4
+&quot;&quot;&quot;</span>
+<span class="k">import</span> argparse
+<span class="k">import</span> os
+<span class="k">import</span> sys
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+<span class="k">from</span> .mapreduce <span class="k">import</span> make_pool, parallel_word_count, top
+
+
+<span class="k">def</span> <span class="t">read_texts</span>(folder):
+    <span class="n">&quot;&quot;&quot;The text of every .txt file in the folder, in file-name order.&quot;&quot;&quot;</span>
+    <span class="k">return</span> [path.read_text(encoding=<span class="n">&quot;utf-8&quot;</span>, errors=<span class="n">&quot;replace&quot;</span>) <span class="k">for</span> path <span class="k">in</span> sorted(Path(folder).glob(<span class="n">&quot;*.txt&quot;</span>))]
+
+
+<span class="k">def</span> <span class="t">main</span>(argv=<span class="k">None</span>):
+    parser = argparse.ArgumentParser(prog=<span class="n">&quot;wordcount&quot;</span>, description=<span class="n">&quot;Count words in the .txt files of a folder.&quot;</span>)
+    parser.add_argument(<span class="n">&quot;folder&quot;</span>, help=<span class="n">&quot;the folder to read&quot;</span>)
+    parser.add_argument(<span class="n">&quot;-n&quot;</span>, <span class="n">&quot;--top&quot;</span>, <span class="t">type</span>=<span class="t">int</span>, default=<span class="n">10</span>, help=<span class="n">&quot;how many words to show (default 10)&quot;</span>)
+    parser.add_argument(<span class="n">&quot;-p&quot;</span>, <span class="n">&quot;--processes&quot;</span>, <span class="t">type</span>=<span class="t">int</span>, default=min(<span class="n">4</span>, os.cpu_count() <span class="k">or</span> <span class="n">1</span>),
+                        help=<span class="n">&quot;how many processes to use&quot;</span>)
+    args = parser.parse_args(argv)
+    <span class="k">if</span> <span class="k">not</span> Path(args.folder).is_dir():
+        print(f&quot;error: {args.folder} is not a folder&quot;, file=sys.stderr)
+        <span class="k">return</span> <span class="n">2</span>
+    <span class="k">if</span> args.processes &lt; <span class="n">1</span> <span class="k">or</span> args.top &lt; <span class="n">1</span>:
+        print(<span class="n">&quot;error: --processes and --top must be at least 1&quot;</span>, file=sys.stderr)
+        <span class="k">return</span> <span class="n">2</span>
+    texts = read_texts(args.folder)
+    <span class="k">if</span> <span class="k">not</span> texts:
+        print(<span class="n">&quot;no .txt files found&quot;</span>, file=sys.stderr)
+        <span class="k">return</span> <span class="n">1</span>
+    <span class="k">with</span> make_pool(args.processes) <span class="k">as</span> pool:
+        counts = parallel_word_count(texts, pool, chunk_size=max(<span class="n">1</span>, len(texts) // (args.processes * <span class="n">2</span>)))
+    print(f&quot;{len(texts)} files, {sum(counts.values())} words, {len(counts)} different&quot;)
+    <span class="k">for</span> word, number <span class="k">in</span> top(counts, args.top):
+        print(f&quot;{word:&lt;12}{number:&gt;7}&quot;)
+    <span class="k">return</span> <span class="n">0</span>
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    sys.exit(main())</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>tests/test_parallel.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;These tests start real processes. The `pool` fixture (conftest.py) is shared by the whole file.&quot;&quot;&quot;</span>
+<span class="k">import</span> multiprocessing
+<span class="k">import</span> os
+<span class="k">import</span> pickle
+
+<span class="k">import</span> pytest
+
+<span class="k">from</span> pardata <span class="k">import</span> tasks
+<span class="k">from</span> pardata.corpus <span class="k">import</span> make_corpus
+<span class="k">from</span> pardata.mapreduce <span class="k">import</span> make_pool, parallel_prime_count, parallel_word_count, serial_word_count
+
+
+@pytest.fixture(scope=<span class="n">&quot;module&quot;</span>)
+<span class="k">def</span> <span class="t">corpus</span>():
+    <span class="k">return</span> make_corpus(<span class="n">30</span>, <span class="n">200</span>)
+
+
+<span class="k">def</span> <span class="t">test_parallel_word_count_equals_serial</span>(pool, corpus):
+    <span class="k">assert</span> parallel_word_count(corpus, pool, chunk_size=<span class="n">4</span>) == serial_word_count(corpus)
+
+
+@pytest.mark.parametrize(<span class="n">&quot;chunk_size&quot;</span>, [<span class="n">1</span>, <span class="n">2</span>, <span class="n">7</span>, <span class="n">30</span>, <span class="n">1000</span>])
+<span class="k">def</span> <span class="t">test_any_chunk_size_gives_the_same_answer</span>(pool, corpus, chunk_size):
+    <span class="k">assert</span> parallel_word_count(corpus, pool, chunk_size=chunk_size) == serial_word_count(corpus)
+
+
+<span class="k">def</span> <span class="t">test_no_documents</span>(pool):
+    <span class="k">assert</span> parallel_word_count([], pool) == {}
+
+
+@pytest.mark.parametrize(<span class="n">&quot;parts&quot;</span>, [<span class="n">1</span>, <span class="n">3</span>, <span class="n">8</span>, <span class="n">50</span>])
+<span class="k">def</span> <span class="t">test_parallel_primes_equal_the_known_answer</span>(pool, parts):
+    <span class="k">assert</span> parallel_prime_count(<span class="n">10_000</span>, pool, parts=parts) == <span class="n">1229</span>
+
+
+<span class="k">def</span> <span class="t">test_map_keeps_the_order_of_its_input</span>(pool):
+    <span class="k">assert</span> <span class="t">list</span>(pool.map(tasks.square_unless_three, [<span class="n">5</span>, <span class="n">1</span>, <span class="n">4</span>, <span class="n">2</span>])) == [<span class="n">25</span>, <span class="n">1</span>, <span class="n">16</span>, <span class="n">4</span>]
+
+
+<span class="k">def</span> <span class="t">test_the_work_runs_in_other_processes</span>(pool):
+    pids = <span class="t">set</span>(pool.map(tasks.pid_of, <span class="t">range</span>(<span class="n">12</span>)))
+    <span class="k">assert</span> os.getpid() <span class="k">not</span> <span class="k">in</span> pids
+    <span class="k">assert</span> <span class="n">1</span> &lt;= len(pids) &lt;= <span class="n">2</span>
+
+
+<span class="k">def</span> <span class="t">test_an_error_in_a_child_reaches_the_parent_and_the_pool_survives</span>(pool):
+    <span class="k">with</span> pytest.raises(<span class="t">ValueError</span>, match=<span class="n">&quot;three is not allowed&quot;</span>):
+        <span class="t">list</span>(pool.map(tasks.square_unless_three, <span class="t">range</span>(<span class="n">6</span>)))
+    <span class="k">assert</span> <span class="t">list</span>(pool.map(tasks.square_unless_three, [<span class="n">1</span>, <span class="n">2</span>])) == [<span class="n">1</span>, <span class="n">4</span>]
+
+
+<span class="k">def</span> <span class="t">test_a_child_has_its_own_copy_of_every_global</span>():
+    tasks.REMEMBERED.clear()
+    <span class="k">with</span> make_pool(<span class="n">1</span>) <span class="k">as</span> single:
+        <span class="k">assert</span> [single.submit(tasks.remember, item).result() <span class="k">for</span> item <span class="k">in</span> <span class="n">&quot;abc&quot;</span>] == [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>]
+    <span class="k">assert</span> tasks.REMEMBERED == []                         <span class="c"># the parent&#x27;s list was never touched</span>
+
+
+<span class="k">def</span> <span class="t">test_arguments_are_copies</span>():
+    data = [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>]
+    <span class="k">with</span> make_pool(<span class="n">1</span>) <span class="k">as</span> single:
+        single.submit(data.append, <span class="n">4</span>).result()
+    <span class="k">assert</span> data == [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>]
+
+
+<span class="k">def</span> <span class="t">test_a_lambda_cannot_be_sent_to_a_process</span>(pool):
+    <span class="k">with</span> pytest.raises((pickle.PicklingError, <span class="t">AttributeError</span>)):
+        pool.submit(<span class="k">lambda</span> n: n, <span class="n">1</span>).result()
+
+
+<span class="k">def</span> <span class="t">test_what_can_and_cannot_be_pickled</span>():
+    <span class="k">assert</span> pickle.loads(pickle.dumps({<span class="n">&quot;a&quot;</span>: [<span class="n">1</span>, <span class="n">2</span>], <span class="n">&quot;b&quot;</span>: (<span class="n">3</span>, <span class="n">4.5</span>)})) == {<span class="n">&quot;a&quot;</span>: [<span class="n">1</span>, <span class="n">2</span>], <span class="n">&quot;b&quot;</span>: (<span class="n">3</span>, <span class="n">4.5</span>)}
+    <span class="k">with</span> pytest.raises((pickle.PicklingError, <span class="t">AttributeError</span>, <span class="t">TypeError</span>)):
+        pickle.dumps(<span class="k">lambda</span>: <span class="k">None</span>)
+    <span class="k">with</span> pytest.raises(<span class="t">TypeError</span>):
+        pickle.dumps(open(os.devnull))
+
+
+<span class="k">def</span> <span class="t">test_a_shared_counter_with_a_lock_is_exact</span>():
+    context = multiprocessing.get_context(<span class="n">&quot;spawn&quot;</span>)
+    counter = context.Value(<span class="n">&quot;i&quot;</span>, <span class="n">0</span>)
+    workers = [context.Process(target=tasks.bump, args=(counter, <span class="n">200</span>)) <span class="k">for</span> _ <span class="k">in</span> <span class="t">range</span>(<span class="n">4</span>)]
+    <span class="k">for</span> worker <span class="k">in</span> workers:
+        worker.start()
+    <span class="k">for</span> worker <span class="k">in</span> workers:
+        worker.join(timeout=<span class="n">120</span>)
+        <span class="k">assert</span> worker.exitcode == <span class="n">0</span>
+    <span class="k">assert</span> counter.value == <span class="n">800</span>
+
+
+<span class="k">def</span> <span class="t">test_two_processes_really_run_at_the_same_time</span>():
+    <span class="n">&quot;&quot;&quot;Both children must be at the barrier together for either to pass it. One at a time would time out.&quot;&quot;&quot;</span>
+    barrier = multiprocessing.get_context(<span class="n">&quot;spawn&quot;</span>).Barrier(<span class="n">2</span>, timeout=<span class="n">60</span>)
+    <span class="k">with</span> make_pool(<span class="n">2</span>, initializer=tasks.init_worker, initargs=(barrier,)) <span class="k">as</span> meeting:
+        first, second = meeting.submit(tasks.meet, <span class="n">1</span>), meeting.submit(tasks.meet, <span class="n">2</span>)
+        <span class="k">assert</span> first.result(timeout=<span class="n">120</span>) != second.result(timeout=<span class="n">120</span>)
+
+
+<span class="k">def</span> <span class="t">test_bad_pool_size</span>():
+    <span class="k">with</span> pytest.raises(<span class="t">ValueError</span>, match=<span class="n">&quot;at least 1&quot;</span>):
+        make_pool(<span class="n">0</span>)</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Eight demos of multiprocessing. Every answer is the same on every machine; nothing prints a time.&quot;&quot;&quot;</span>
+<span class="k">import</span> multiprocessing
+<span class="k">import</span> os
+<span class="k">import</span> sys
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+sys.path.insert(<span class="n">0</span>, <span class="t">str</span>(Path(__file__).resolve().parent))           <span class="c"># so the children can import `pardata` too</span>
+
+<span class="k">from</span> pardata <span class="k">import</span> tasks
+<span class="k">from</span> pardata.corpus <span class="k">import</span> make_corpus
+<span class="k">from</span> pardata.mapreduce <span class="k">import</span> (chunked, make_pool, parallel_prime_count, parallel_word_count, serial_word_count,
+                               split_range, top)
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    corpus = make_corpus(<span class="n">40</span>, <span class="n">500</span>)
+    print(<span class="n">&quot;1. Count the words of 40 documents, on 2 processes&quot;</span>)
+    <span class="k">with</span> make_pool(<span class="n">2</span>) <span class="k">as</span> pool:
+        parallel = parallel_word_count(corpus, pool, chunk_size=<span class="n">5</span>)
+    serial = serial_word_count(corpus)
+    print(<span class="n">&quot;   words in total :&quot;</span>, sum(parallel.values()), <span class="n">&quot;| different words:&quot;</span>, len(parallel))
+    <span class="k">for</span> word, number <span class="k">in</span> top(parallel, <span class="n">5</span>):
+        print(f&quot;   {word:&lt;8}{number:&gt;6}&quot;)
+    print(<span class="n">&quot;   same answer as one process, counted serially:&quot;</span>, parallel == serial)
+    print()
+
+    print(<span class="n">&quot;2. How the work is cut up&quot;</span>)
+    print(<span class="n">&quot;   chunked(range(10), 4) :&quot;</span>, <span class="t">list</span>(chunked(<span class="t">range</span>(<span class="n">10</span>), <span class="n">4</span>)))
+    print(<span class="n">&quot;   split_range(10, 3)    :&quot;</span>, split_range(<span class="n">10</span>, <span class="n">3</span>))
+    print(<span class="n">&quot;   split_range(100000, 4):&quot;</span>, split_range(<span class="n">100000</span>, <span class="n">4</span>))
+    print()
+
+    <span class="k">with</span> make_pool(<span class="n">2</span>) <span class="k">as</span> pool:
+        print(<span class="n">&quot;3. Primes below 200,000, in 8 ranges on 2 processes&quot;</span>)
+        found = parallel_prime_count(<span class="n">200_000</span>, pool, parts=<span class="n">8</span>)
+        print(<span class="n">&quot;   parallel:&quot;</span>, found, <span class="n">&quot;| serial:&quot;</span>, tasks.count_primes((<span class="n">0</span>, <span class="n">200_000</span>)))
+        print()
+
+        print(<span class="n">&quot;4. The work really ran in other processes&quot;</span>)
+        pids = <span class="t">set</span>(pool.map(tasks.pid_of, <span class="t">range</span>(<span class="n">8</span>)))
+        print(<span class="n">&quot;   the parent is not one of them:&quot;</span>, os.getpid() <span class="k">not</span> <span class="k">in</span> pids)
+        print(<span class="n">&quot;   no more than 2 different workers:&quot;</span>, <span class="n">1</span> &lt;= len(pids) &lt;= <span class="n">2</span>)
+        print()
+
+        print(<span class="n">&quot;5. An error in a child comes back to the parent&quot;</span>)
+        <span class="k">try</span>:
+            <span class="t">list</span>(pool.map(tasks.square_unless_three, <span class="t">range</span>(<span class="n">6</span>)))
+        <span class="k">except</span> <span class="t">ValueError</span> <span class="k">as</span> error:
+            print(<span class="n">&quot;   ValueError:&quot;</span>, error)
+        print(<span class="n">&quot;   and the pool is still usable:&quot;</span>, <span class="t">list</span>(pool.map(tasks.square_unless_three, [<span class="n">1</span>, <span class="n">2</span>])))
+        print()
+
+    print(<span class="n">&quot;6. Memory is NOT shared&quot;</span>)
+    <span class="k">with</span> make_pool(<span class="n">1</span>) <span class="k">as</span> pool:
+        print(<span class="n">&quot;   the child&#x27;s list grows       :&quot;</span>, [pool.submit(tasks.remember, item).result() <span class="k">for</span> item <span class="k">in</span> <span class="n">&quot;abc&quot;</span>])
+    print(<span class="n">&quot;   the parent&#x27;s list afterwards :&quot;</span>, tasks.REMEMBERED)
+    print()
+
+    print(<span class="n">&quot;7. A counter that IS shared, with a lock: 4 processes x 250 increments&quot;</span>)
+    context = multiprocessing.get_context(<span class="n">&quot;spawn&quot;</span>)
+    counter = context.Value(<span class="n">&quot;i&quot;</span>, <span class="n">0</span>)
+    workers = [context.Process(target=tasks.bump, args=(counter, <span class="n">250</span>)) <span class="k">for</span> _ <span class="k">in</span> <span class="t">range</span>(<span class="n">4</span>)]
+    <span class="k">for</span> worker <span class="k">in</span> workers:
+        worker.start()
+    <span class="k">for</span> worker <span class="k">in</span> workers:
+        worker.join()
+    print(<span class="n">&quot;   total:&quot;</span>, counter.value)
+    print()
+
+    print(<span class="n">&quot;8. Two processes meet at a barrier shared between them&quot;</span>)
+    barrier = context.Barrier(<span class="n">2</span>, timeout=<span class="n">60</span>)
+    <span class="k">with</span> make_pool(<span class="n">2</span>, initializer=tasks.init_worker, initargs=(barrier,)) <span class="k">as</span> pool:
+        first, second = pool.submit(tasks.meet, <span class="n">1</span>), pool.submit(tasks.meet, <span class="n">2</span>)
+        print(<span class="n">&quot;   both got past it, on different processes:&quot;</span>, first.result() != second.result())
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:              <span class="c"># REQUIRED with spawn: every child re-imports this file, and must not start the demo again</span>
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+1. Count the words of 40 documents, on 2 processes
+   words in total : 20000 | different words: 37
+   the       3273
+   and       1179
+   to         826
+   data       794
+   of         794
+   same answer as one process, counted serially: True
+
+2. How the work is cut up
+   chunked(range(10), 4) : [[0, 1, 2, 3], [4, 5, 6, 7], [8, 9]]
+   split_range(10, 3)    : [(0, 4), (4, 7), (7, 10)]
+   split_range(100000, 4): [(0, 25000), (25000, 50000), (50000, 75000), (75000, 100000)]
+
+3. Primes below 200,000, in 8 ranges on 2 processes
+   parallel: 17984 | serial: 17984
+
+4. The work really ran in other processes
+   the parent is not one of them: True
+   no more than 2 different workers: True
+
+5. An error in a child comes back to the parent
+   ValueError: three is not allowed
+   and the pool is still usable: [1, 4]
+
+6. Memory is NOT shared
+   the child&#x27;s list grows       : [1, 2, 3]
+   the parent&#x27;s list afterwards : []
+
+7. A counter that IS shared, with a lock: 4 processes x 250 increments
+   total: 1000
+
+8. Two processes meet at a barrier shared between them
+   both got past it, on different processes: True
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 76 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Run <code class="mono">main.py</code>. Section 6 shows a list growing in the child and staying empty in the parent. Explain why, and name two ways to get data back from a child.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">chunked(items, size)</code>, a generator that yields lists of at most <code class="mono">size</code> items. It must work on a generator too.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">parallel_sum_of_squares(numbers, processes, chunk_size)</code> with a pool: map over chunks, then add the partial sums. Prove it equals <code class="mono">sum(n*n ...)</code>.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Time <code class="mono">serial_word_count</code> and <code class="mono">parallel_word_count</code> on a corpus of 400 documents of 5,000 words, on your machine, with 1, 2 and 4 processes. Is more always faster? Why not?</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">count_evens_shared(numbers, processes)</code>: each process counts the evens in its share and adds them to one shared <code class="mono">multiprocessing.Value</code>. The total must always be exact.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Use <code class="mono">multiprocessing.shared_memory</code> so the children read one big list of numbers without copying it to each of them. What can you store in shared memory, and what can you not?</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: a lambda that cannot be sent to a process, a global that is not shared, and a missing main guard. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">07-concurrency/46-parallel-data-processing</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Install the tools first: python3 -m pip install -r requirements-dev.txt</span></div>
+      </div>
+      <a class="navcard" href="index.html#programs"><span class="k2">Next</span><span class="v">47 Enterprise Banking System (coming soon)</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

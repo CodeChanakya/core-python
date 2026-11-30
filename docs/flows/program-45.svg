@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 1066" width="880" height="1066" role="img" aria-labelledby="t d">
+<title id="t">Program 45 flow: Async Web Fetcher</title><desc id="d">Flow of Program 45, Async Web Fetcher: 1. A list of paths; 2. Start every fetch; 3. Limit and time out; 4. Errors as results; 5. Results, or a crawl</desc>
+<rect width="880" height="1066" rx="18" fill="#F8FAFC"/>
+<clipPath id="c"><rect width="880" height="1066" rx="18"/></clipPath>
+<g clip-path="url(#c)">
+<rect x="0" y="0" width="880" height="86" fill="#0E1726"/>
+<rect x="0" y="86" width="880" height="5" fill="#B83A0E"/>
+<text x="30" y="34" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#F4A582" letter-spacing="1.2">PHASE 07 · CONCURRENCY · PROGRAM 45 OF 51</text>
+<text x="30" y="68" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="27" font-weight="700" fill="#FFFFFF">Async Web Fetcher</text>
+<rect x="30" y="112" width="820" height="97" rx="12" fill="#FFF7ED" stroke="#FDBA74"/>
+<text x="50" y="135" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#B83A0E" letter-spacing="1.1">IN EVERYDAY WORDS</text>
+<text x="50" y="158" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="15.5" font-style="italic" fill="#1E293B">A waiter with ten tables. He takes one order, hands it to the kitchen, and while the food cooks</text>
+<text x="50" y="179" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="15.5" font-style="italic" fill="#1E293B">goes to the next table. He never stands still waiting at one table, and he is still only one</text>
+<text x="50" y="200" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="15.5" font-style="italic" fill="#1E293B">person.</text>
+<text x="30" y="235" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#475569" letter-spacing="1.1">HOW IT FLOWS, STEP BY STEP</text>
+<rect x="30" y="249" width="820" height="72" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="249" width="7" height="72" rx="3" fill="#334155"/>
+<circle cx="73" cy="285.0" r="17" fill="#334155"/>
+<text x="73" y="291.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="106" y="277" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">A list of paths</text>
+<text x="106" y="299" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">The pages to fetch, a limit and a timeout.</text>
+<rect x="756" y="263" width="74" height="22" rx="11" fill="#334155" fill-opacity="0.12"/>
+<text x="793" y="278" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#334155" text-anchor="middle" letter-spacing="1">INPUT</text>
+<text x="830" y="305" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">src/fetcher/fetching.py</text>
+<path d="M73 324 L73 340 M67 334 L73 341 L79 334" stroke="#94A3B8" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30" y="345" width="820" height="72" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="345" width="7" height="72" rx="3" fill="#0F766E"/>
+<circle cx="73" cy="381.0" r="17" fill="#0F766E"/>
+<text x="73" y="387.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="106" y="373" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">Start every fetch</text>
+<text x="106" y="395" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">Each fetch is a task. At an await, the loop switches to another task.</text>
+<rect x="756" y="359" width="74" height="22" rx="11" fill="#0F766E" fill-opacity="0.12"/>
+<text x="793" y="374" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#0F766E" text-anchor="middle" letter-spacing="1">WORK</text>
+<text x="830" y="401" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">src/fetcher/client.py</text>
+<path d="M73 420 L73 436 M67 430 L73 437 L79 430" stroke="#94A3B8" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30" y="441" width="820" height="90" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="441" width="7" height="90" rx="3" fill="#B45309"/>
+<circle cx="73" cy="486.0" r="17" fill="#B45309"/>
+<text x="73" y="492.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="106" y="469" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">Limit and time out</text>
+<text x="106" y="491" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">A Semaphore caps the concurrency, and asyncio.timeout stops a page that</text>
+<text x="106" y="509" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">never answers.</text>
+<rect x="756" y="455" width="74" height="22" rx="11" fill="#B45309" fill-opacity="0.12"/>
+<text x="793" y="470" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#B45309" text-anchor="middle" letter-spacing="1">CHECK</text>
+<text x="830" y="515" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">src/fetcher/fetching.py</text>
+<path d="M73 534 L73 550 M67 544 L73 551 L79 544" stroke="#94A3B8" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30" y="555" width="820" height="72" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="555" width="7" height="72" rx="3" fill="#6D28D9"/>
+<circle cx="73" cy="591.0" r="17" fill="#6D28D9"/>
+<text x="73" y="597.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<text x="106" y="583" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">Errors as results</text>
+<text x="106" y="605" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">A failed page becomes an Outcome, so the rest carry on.</text>
+<rect x="756" y="569" width="74" height="22" rx="11" fill="#6D28D9" fill-opacity="0.12"/>
+<text x="793" y="584" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#6D28D9" text-anchor="middle" letter-spacing="1">STORE</text>
+<text x="830" y="611" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">src/fetcher/fetching.py</text>
+<path d="M73 630 L73 646 M67 640 L73 647 L79 640" stroke="#94A3B8" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30" y="651" width="820" height="72" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<rect x="30" y="651" width="7" height="72" rx="3" fill="#B83A0E"/>
+<circle cx="73" cy="687.0" r="17" fill="#B83A0E"/>
+<text x="73" y="693.0" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">5</text>
+<text x="106" y="679" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16.5" font-weight="700" fill="#0F172A">Results, or a crawl</text>
+<text x="106" y="701" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#475569">Outcomes in request order, a race winner, or a list of pages found.</text>
+<rect x="756" y="665" width="74" height="22" rx="11" fill="#B83A0E" fill-opacity="0.12"/>
+<text x="793" y="680" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#B83A0E" text-anchor="middle" letter-spacing="1">RESULT</text>
+<text x="830" y="707" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="11" fill="#64748B" text-anchor="end">src/main.py</text>
+<rect x="30" y="751" width="402" height="261" rx="12" fill="#FEF2F2" stroke="#FCA5A5"/>
+<text x="48" y="776" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#B91C1C" letter-spacing="1.1">IF IT GOES WRONG</text>
+<text x="48" y="799" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#450A0A">Forgetting await, blocking the loop with</text>
+<text x="48" y="818" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#450A0A">time.sleep, and catching a TaskGroup error with a</text>
+<text x="48" y="837" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#450A0A">plain except.</text>
+<rect x="448" y="751" width="402" height="261" rx="12" fill="#F0FDFA" stroke="#5EEAD4"/>
+<text x="466" y="776" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#0F766E" letter-spacing="1.1">FOR EXPERTS</text>
+<text x="466" y="799" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">asyncio runs coroutines on one thread in an event</text>
+<text x="466" y="818" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">loop. A coroutine runs until it awaits something</text>
+<text x="466" y="837" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">that is not ready, and the loop then runs another.</text>
+<text x="466" y="856" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">Tasks wrap coroutines so they run concurrently;</text>
+<text x="466" y="875" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">TaskGroup waits for all of them and cancels the</text>
+<text x="466" y="894" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">rest if one fails, raising an ExceptionGroup.</text>
+<text x="466" y="913" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">Cancellation is delivered as CancelledError at an</text>
+<text x="466" y="932" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">await, so cleanup belongs in finally. Blocking</text>
+<text x="466" y="951" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">calls stall the whole loop and must be moved to a</text>
+<text x="466" y="970" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">thread with asyncio.to_thread. Control tests with</text>
+<text x="466" y="989" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.2" fill="#042F2E">Events, never real delays.</text>
+<circle cx="36" cy="1038" r="6" fill="#334155"/>
+<text x="48" y="1042" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Input</text>
+<circle cx="136" cy="1038" r="6" fill="#0F766E"/>
+<text x="148" y="1042" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Work</text>
+<circle cx="236" cy="1038" r="6" fill="#B45309"/>
+<text x="248" y="1042" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Check</text>
+<circle cx="336" cy="1038" r="6" fill="#6D28D9"/>
+<text x="348" y="1042" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Store</text>
+<circle cx="436" cy="1038" r="6" fill="#B83A0E"/>
+<text x="448" y="1042" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#475569">Result</text>
+<text x="850" y="1042" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="600" fill="#64748B" text-anchor="end">CodeChanakya · Core Python</text>
+</g>
+<rect x="0.5" y="0.5" width="879" height="1065" rx="18" fill="none" stroke="#CBD5E1"/>
+</svg>

@@ -7,7 +7,7 @@
 
 <p align="center">
   <img alt="Python 3.12 or newer" src="https://img.shields.io/badge/Python-3.12%2B-B83A0E">
-  <img alt="Programs ready" src="https://img.shields.io/badge/programs%20ready-43%20of%2051-0F766E">
+  <img alt="Programs ready" src="https://img.shields.io/badge/programs%20ready-46%20of%2051-0F766E">
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-0E1726">
   <a href="https://github.com/codechanakya/core-python/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/codechanakya/core-python/actions/workflows/ci.yml/badge.svg"></a>
 </p>
@@ -24,7 +24,7 @@
 
 It follows a fixed path: smallest building block first, then the next idea that depends on it, until you can design, write and test a small system yourself.
 
-> **Status:** Phases 1 to 6 (Programs 1 to 43) are ready. The rest are planned and appear below as they are built. Every ready program lists the Python versions and platform it was run on. Programs 1 to 40 need nothing beyond Python itself. From Phase 6 on, the tests use `pytest`, and Program 43 uses `mypy` and `ruff`: install them once with `python3 -m pip install -r requirements-dev.txt`.
+> **Status:** Phases 1 to 7 (Programs 1 to 46) are ready. The rest are planned and appear below as they are built. Every ready program lists the Python versions and platform it was run on. Programs 1 to 40 need nothing beyond Python itself. From Phase 6 on, the tests use `pytest` (Phase 7 needs nothing else), and Program 43 uses `mypy` and `ruff`: install them once with `python3 -m pip install -r requirements-dev.txt`.
 
 ## Start here
 
@@ -134,6 +134,11 @@ Each ready program has a flow diagram in three layers: a story in everyday words
   </tr>
   <tr>
     <td align="center" valign="top"><a href="06-quality/43-typed-and-linted-project"><img alt="Flow of Program 43, Typed and Linted Project, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-43.svg" width="290"></a><br><b>43 · Typed and Linted Project</b></td>
+    <td align="center" valign="top"><a href="07-concurrency/44-background-report-generator"><img alt="Flow of Program 44, Background Report Generator, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-44.svg" width="290"></a><br><b>44 · Background Report Generator</b></td>
+    <td align="center" valign="top"><a href="07-concurrency/45-async-web-fetcher"><img alt="Flow of Program 45, Async Web Fetcher, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-45.svg" width="290"></a><br><b>45 · Async Web Fetcher</b></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="07-concurrency/46-parallel-data-processing"><img alt="Flow of Program 46, Parallel Data Processing, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-46.svg" width="290"></a><br><b>46 · Parallel Data Processing</b></td>
   </tr>
 </table>
 
@@ -238,9 +243,9 @@ Colour code: slate is input, teal is work, amber is a check, violet is stored da
 
 | No. | Program | Concepts | Status |
 |---|---|---|---|
-| 44 | Background Report Generator | Threads, ThreadPoolExecutor | Planned |
-| 45 | Async Web Fetcher | asyncio, await | Planned |
-| 46 | Parallel Data Processing | multiprocessing | Planned |
+| 44 | [Background Report Generator](07-concurrency/44-background-report-generator) | Threads, ThreadPoolExecutor | Ready |
+| 45 | [Async Web Fetcher](07-concurrency/45-async-web-fetcher) | asyncio, await | Ready |
+| 46 | [Parallel Data Processing](07-concurrency/46-parallel-data-processing) | multiprocessing | Ready |
 
 </details>
 
