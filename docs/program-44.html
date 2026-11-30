@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Background Report Generator | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 07 · Concurrency · Program 44 of 51</p>
+    <h1>Background Report Generator</h1>
+    <div class="tags">
+      <span class="tag">Intermediate</span>
+      <span class="chip" style="background:#fff">threads</span>
+      <span class="chip" style="background:#fff">ThreadPoolExecutor</span>
+      <span class="chip" style="background:#fff">Lock</span>
+      <span class="chip" style="background:#fff">Queue</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>A report takes time to build, and a company needs six of them: one per region. Building them one after the other makes the last one wait for the first five. If the slow part is waiting (a database, a web service, a disk), you can let several reports wait at the same time by running them on <b>threads</b>. A <b>thread pool</b> is the sensible way: you hand it the jobs, and it runs a fixed number at once.</p>
+        <p>But threads share memory, and that is where the danger lies. Two threads that update the same number can silently lose one of the updates. Results come back in whatever order the jobs finish, not the order you asked for. An error inside a thread vanishes unless you go looking for it. This program builds the reports on a pool, then shows each of those traps with an example that goes wrong <b>the same way every run</b> (using a <code class="mono">Barrier</code> instead of luck), and the tool that fixes it: a <code class="mono">Lock</code>, a <code class="mono">Queue</code>, an <code class="mono">Event</code>, and <code class="mono">future.result()</code>.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-44.svg"><img src="flows/program-44.svg" alt="Flow of Program 44, Background Report Generator, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A kitchen with three cooks and six orders. The head chef hands out tickets, the cooks work at the same time, plates come out in whatever order they are ready, and a waiter lines them up in the order the tickets were written.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>Threads share memory, so any read-modify-write on shared data must be made atomic with a lock or avoided by passing messages through a Queue. A ThreadPoolExecutor returns Futures, as_completed yields them in finishing order, and a Future stores any exception until result() or exception() is called. Threads help when work waits on I/O; for CPU-bound Python code the interpreter lock keeps them from running in parallel, which is why Program 46 uses processes. Tests should force interleavings with Event and Barrier, never with sleep.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>Six region names</b> (input): The reports to build, and how many workers to use.</li><li><b>Submit to the pool</b> (work): Each region becomes a job. The pool runs up to N at the same time.</li><li><b>Collect as they finish</b> (check): as_completed hands back each result when it is ready. An error becomes data.</li><li><b>Protect shared data</b> (store): A Lock, a Queue or an Event stops two threads from damaging one value.</li><li><b>Results in the order asked for</b> (result): One result per region, in the original order, whatever the finishing order was.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Seven short demos. Notice that no output depends on how fast anything ran.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/reports/report.py</b><span class="d">The slow part, written as a plain function with no threads in it.</span></span></li>
+          <li><span class="badge">3</span><span><b>src/reports/generator.py</b><span class="d">The thread pool: submit, collect with <code class="mono">as_completed</code>, put results back in order.</span></span></li>
+          <li><span class="badge">4</span><span><b>src/reports/counters.py</b><span class="d">A counter that loses updates, and a counter with a lock.</span></span></li>
+          <li><span class="badge">5</span><span><b>src/reports/pipeline.py</b><span class="d">Workers taking jobs from a <code class="mono">Queue</code>, and a stop signal for each.</span></span></li>
+          <li><span class="badge">6</span><span><b>src/reports/ticker.py</b><span class="d">A background loop that can be stopped at once with an <code class="mono">Event</code>.</span></span></li>
+          <li><span class="badge">7</span><span><b>tests/test_generator.py</b><span class="d">How to test threaded code without <code class="mono">sleep</code>: events and barriers.</span></span></li>
+          <li><span class="badge">8</span><span><b>tests/test_counters.py</b><span class="d">The lost update, proven every time.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/reports/generator.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Build many reports on a thread pool and return the results in the order they were asked for.&quot;&quot;&quot;</span>
+<span class="k">from</span> concurrent.futures <span class="k">import</span> ThreadPoolExecutor, as_completed
+<span class="k">from</span> dataclasses <span class="k">import</span> dataclass
+
+<span class="k">from</span> .report <span class="k">import</span> Report, build_report
+
+
+@dataclass(frozen=<span class="k">True</span>)
+<span class="k">class</span> <span class="t">Result</span>:
+    region: <span class="t">str</span>
+    report: Report | <span class="k">None</span>
+    error: <span class="t">str</span> | <span class="k">None</span>
+
+    @property
+    <span class="k">def</span> <span class="t">ok</span>(<span class="k">self</span>):
+        <span class="k">return</span> <span class="k">self</span>.error <span class="k">is</span> <span class="k">None</span>
+
+
+<span class="k">def</span> <span class="t">_attempt</span>(region, build):
+    <span class="n">&quot;&quot;&quot;Runs on a worker thread. An error is turned into data, so one bad region cannot lose the others.&quot;&quot;&quot;</span>
+    <span class="k">try</span>:
+        <span class="k">return</span> Result(region, build(region), <span class="k">None</span>)
+    <span class="k">except</span> <span class="t">Exception</span> <span class="k">as</span> error:
+        <span class="k">return</span> Result(region, <span class="k">None</span>, f&quot;{<span class="t">type</span>(error).__name__}: {error}&quot;)
+
+
+<span class="k">def</span> <span class="t">generate_all</span>(regions, *, workers=<span class="n">4</span>, build=build_report, on_done=<span class="k">None</span>):
+    <span class="n">&quot;&quot;&quot;Results come back in the order of `regions`, however the threads finish.
+
+    `on_done(result, finished, total)` is called as each report completes. It runs on the CALLING thread
+    (the one that called generate_all), so it needs no lock of its own.
+    &quot;&quot;&quot;</span>
+    regions = <span class="t">list</span>(regions)
+    <span class="k">if</span> workers &lt; <span class="n">1</span>:
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;workers must be at least 1&quot;</span>)
+    <span class="k">if</span> len(<span class="t">set</span>(regions)) != len(regions):
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;each region may appear only once&quot;</span>)
+    finished = {}
+    <span class="k">with</span> ThreadPoolExecutor(max_workers=workers, thread_name_prefix=<span class="n">&quot;report&quot;</span>) <span class="k">as</span> pool:
+        futures = [pool.submit(_attempt, region, build) <span class="k">for</span> region <span class="k">in</span> regions]
+        <span class="k">for</span> future <span class="k">in</span> as_completed(futures):                <span class="c"># in the order they FINISH</span>
+            result = future.result()
+            finished[result.region] = result
+            <span class="k">if</span> on_done <span class="k">is</span> <span class="k">not</span> <span class="k">None</span>:
+                on_done(result, len(finished), len(regions))
+    <span class="k">return</span> [finished[region] <span class="k">for</span> region <span class="k">in</span> regions]         <span class="c"># back in the order they were ASKED for</span></pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/reports/counters.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Two counters. One loses updates when threads overlap; one uses a lock.&quot;&quot;&quot;</span>
+<span class="k">import</span> threading
+
+
+<span class="k">class</span> <span class="t">UnsafeCounter</span>:
+    <span class="n">&quot;&quot;&quot;`self.value += 1` looks like one step, but it is three: read, add, write. Another thread can
+    slip in between. `between` is a hook that runs between the read and the write, so a test can
+    force the overlap instead of hoping for it.&quot;&quot;&quot;</span>
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, between=<span class="k">lambda</span>: <span class="k">None</span>):
+        <span class="k">self</span>.value = <span class="n">0</span>
+        <span class="k">self</span>._between = between
+
+    <span class="k">def</span> <span class="t">increment</span>(<span class="k">self</span>):
+        current = <span class="k">self</span>.value             <span class="c"># 1. read</span>
+        <span class="k">self</span>._between()                  <span class="c"># (another thread may run here)</span>
+        <span class="k">self</span>.value = current + <span class="n">1</span>         <span class="c"># 3. write back a number that may already be out of date</span>
+
+
+<span class="k">class</span> <span class="t">SafeCounter</span>:
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>):
+        <span class="k">self</span>._value = <span class="n">0</span>
+        <span class="k">self</span>._lock = threading.Lock()
+
+    <span class="k">def</span> <span class="t">increment</span>(<span class="k">self</span>):
+        <span class="k">with</span> <span class="k">self</span>._lock:                 <span class="c"># only one thread at a time may be inside this block</span>
+            <span class="k">self</span>._value += <span class="n">1</span>
+
+    @property
+    <span class="k">def</span> <span class="t">value</span>(<span class="k">self</span>):
+        <span class="k">with</span> <span class="k">self</span>._lock:
+            <span class="k">return</span> <span class="k">self</span>._value</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/reports/pipeline.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Workers take jobs from a queue. A stop signal (one per worker) tells them to finish.&quot;&quot;&quot;</span>
+<span class="k">import</span> queue
+<span class="k">import</span> threading
+<span class="k">from</span> dataclasses <span class="k">import</span> dataclass
+
+STOP = <span class="t">object</span>()
+
+
+@dataclass(frozen=<span class="k">True</span>)
+<span class="k">class</span> <span class="t">Outcome</span>:
+    ok: <span class="t">bool</span>
+    value: <span class="t">object</span> | <span class="k">None</span>
+    error: <span class="t">str</span> | <span class="k">None</span>
+
+
+<span class="k">def</span> <span class="t">run_pipeline</span>(items, work, *, workers=<span class="n">3</span>, maxsize=<span class="n">0</span>):
+    <span class="n">&quot;&quot;&quot;Run work(item) for every item on `workers` threads. Returns one Outcome per item, in input order.
+
+    `maxsize` limits how many jobs may wait in the queue: when it is full, the producer (this thread)
+    has to wait. That is called backpressure, and it stops a fast producer from using all the memory.
+    &quot;&quot;&quot;</span>
+    <span class="k">if</span> workers &lt; <span class="n">1</span>:
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;workers must be at least 1&quot;</span>)
+    jobs = queue.Queue(maxsize=maxsize)
+    outcomes = {}
+    lock = threading.Lock()
+
+    <span class="k">def</span> <span class="t">worker</span>():
+        <span class="k">while</span> <span class="k">True</span>:
+            job = jobs.get()
+            <span class="k">try</span>:
+                <span class="k">if</span> job <span class="k">is</span> STOP:
+                    <span class="k">return</span>
+                index, item = job
+                <span class="k">try</span>:
+                    outcome = Outcome(<span class="k">True</span>, work(item), <span class="k">None</span>)
+                <span class="k">except</span> <span class="t">Exception</span> <span class="k">as</span> error:
+                    outcome = Outcome(<span class="k">False</span>, <span class="k">None</span>, f&quot;{<span class="t">type</span>(error).__name__}: {error}&quot;)
+                <span class="k">with</span> lock:
+                    outcomes[index] = outcome
+            <span class="k">finally</span>:
+                jobs.task_done()
+
+    threads = [threading.Thread(target=worker, name=f&quot;pipeline-{n}&quot;) <span class="k">for</span> n <span class="k">in</span> <span class="t">range</span>(workers)]
+    <span class="k">for</span> thread <span class="k">in</span> threads:
+        thread.start()
+    count = <span class="n">0</span>
+    <span class="k">for</span> index, item <span class="k">in</span> enumerate(items):
+        jobs.put((index, item))
+        count += <span class="n">1</span>
+    <span class="k">for</span> _ <span class="k">in</span> threads:
+        jobs.put(STOP)
+    <span class="k">for</span> thread <span class="k">in</span> threads:
+        thread.join()
+    <span class="k">return</span> [outcomes[index] <span class="k">for</span> index <span class="k">in</span> <span class="t">range</span>(count)]</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/reports/ticker.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;A background loop that runs a function again and again until it is told to stop.&quot;&quot;&quot;</span>
+<span class="k">import</span> threading
+
+
+<span class="k">class</span> <span class="t">Ticker</span>:
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, interval, func):
+        <span class="k">if</span> interval &lt; <span class="n">0</span>:
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;interval cannot be negative&quot;</span>)
+        <span class="k">self</span>.interval = interval
+        <span class="k">self</span>.func = func
+        <span class="k">self</span>.ticks = <span class="n">0</span>
+        <span class="k">self</span>.error = <span class="k">None</span>
+        <span class="k">self</span>._stop = threading.Event()
+        <span class="k">self</span>._thread = threading.Thread(target=<span class="k">self</span>._run, name=<span class="n">&quot;ticker&quot;</span>, daemon=<span class="k">True</span>)
+        <span class="k">self</span>._started = <span class="k">False</span>
+
+    <span class="k">def</span> <span class="t">start</span>(<span class="k">self</span>):
+        <span class="k">self</span>._started = <span class="k">True</span>
+        <span class="k">self</span>._thread.start()
+        <span class="k">return</span> <span class="k">self</span>
+
+    <span class="k">def</span> <span class="t">_run</span>(<span class="k">self</span>):
+        <span class="k">while</span> <span class="k">not</span> <span class="k">self</span>._stop.is_set():
+            <span class="k">try</span>:
+                <span class="k">self</span>.func()
+            <span class="k">except</span> <span class="t">Exception</span> <span class="k">as</span> error:               <span class="c"># remember it: nobody is watching this thread</span>
+                <span class="k">self</span>.error = error
+                <span class="k">return</span>
+            <span class="k">self</span>.ticks += <span class="n">1</span>
+            <span class="k">if</span> <span class="k">self</span>._stop.wait(<span class="k">self</span>.interval):        <span class="c"># sleeps, but wakes at once if stop() is called</span>
+                <span class="k">return</span>
+
+    <span class="k">def</span> <span class="t">stop</span>(<span class="k">self</span>, timeout=<span class="n">5</span>):
+        <span class="n">&quot;&quot;&quot;Ask the loop to finish, and wait for it. Safe to call twice, or before start().&quot;&quot;&quot;</span>
+        <span class="k">self</span>._stop.<span class="t">set</span>()
+        <span class="k">if</span> <span class="k">self</span>._started:
+            <span class="k">self</span>._thread.join(timeout)
+
+    <span class="k">def</span> <span class="t">__enter__</span>(<span class="k">self</span>):
+        <span class="k">return</span> <span class="k">self</span>.start()
+
+    <span class="k">def</span> <span class="t">__exit__</span>(<span class="k">self</span>, *exc_info):
+        <span class="k">self</span>.stop()</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Seven short demos of threads. Nothing printed here depends on how fast anything ran.&quot;&quot;&quot;</span>
+<span class="k">import</span> threading
+
+<span class="k">from</span> reports.counters <span class="k">import</span> SafeCounter, UnsafeCounter
+<span class="k">from</span> reports.generator <span class="k">import</span> generate_all
+<span class="k">from</span> reports.pipeline <span class="k">import</span> run_pipeline
+<span class="k">from</span> reports.report <span class="k">import</span> REGIONS, build_report
+<span class="k">from</span> reports.ticker <span class="k">import</span> Ticker
+
+
+<span class="k">def</span> <span class="t">dollars</span>(cents):
+    <span class="k">return</span> f&quot;${cents / <span class="n">100</span>:,.2f}&quot;
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    print(<span class="n">&quot;1. Six reports on a pool of 3 threads, same answers as one after the other&quot;</span>)
+    pooled = generate_all(REGIONS, workers=<span class="n">3</span>)
+    one_by_one = [build_report(region) <span class="k">for</span> region <span class="k">in</span> REGIONS]
+    print(f&quot;   {<span class="n">&#x27;region&#x27;</span>:&lt;9}{<span class="n">&#x27;orders&#x27;</span>:&gt;7}{<span class="n">&#x27;units&#x27;</span>:&gt;7}{<span class="n">&#x27;revenue&#x27;</span>:&gt;13}  top product&quot;)
+    <span class="k">for</span> result <span class="k">in</span> pooled:
+        r = result.report
+        print(f&quot;   {r.region:&lt;9}{r.orders:&gt;7}{r.units:&gt;7}{dollars(r.revenue):&gt;13}  {r.top_product}&quot;)
+    print(<span class="n">&quot;   identical to building them one by one:&quot;</span>, [r.report <span class="k">for</span> r <span class="k">in</span> pooled] == one_by_one)
+    print()
+
+    print(<span class="n">&quot;2. They finish in one order and come back in another&quot;</span>)
+    gates = [threading.Event() <span class="k">for</span> _ <span class="k">in</span> REGIONS]
+    finished = []
+
+    <span class="k">def</span> <span class="t">reverse_order</span>(region):
+        index = REGIONS.index(region)
+        <span class="k">if</span> index + <span class="n">1</span> &lt; len(REGIONS):
+            gates[index + <span class="n">1</span>].wait(timeout=<span class="n">10</span>)             <span class="c"># wait for the NEXT region to finish first</span>
+        report = build_report(region)
+        finished.append(region)
+        gates[index].<span class="t">set</span>()
+        <span class="k">return</span> report
+
+    results = generate_all(REGIONS, workers=len(REGIONS), build=reverse_order)
+    print(<span class="n">&quot;   finished  :&quot;</span>, finished)
+    print(<span class="n">&quot;   returned  :&quot;</span>, [r.region <span class="k">for</span> r <span class="k">in</span> results])
+    print()
+
+    print(<span class="n">&quot;3. One failing report does not lose the others&quot;</span>)
+    <span class="k">for</span> result <span class="k">in</span> generate_all([<span class="n">&quot;North&quot;</span>, <span class="n">&quot;Atlantis&quot;</span>, <span class="n">&quot;South&quot;</span>], workers=<span class="n">2</span>):
+        print(f&quot;   {result.region:&lt;9}&quot;, <span class="n">&quot;ok&quot;</span> <span class="k">if</span> result.ok <span class="k">else</span> result.error)
+    print()
+
+    print(<span class="n">&quot;4. A lost update, made to happen every time&quot;</span>)
+    barrier = threading.Barrier(<span class="n">2</span>, timeout=<span class="n">10</span>)
+    unsafe = UnsafeCounter(between=barrier.wait)          <span class="c"># both threads read before either writes</span>
+    threads = [threading.Thread(target=unsafe.increment) <span class="k">for</span> _ <span class="k">in</span> <span class="t">range</span>(<span class="n">2</span>)]
+    <span class="k">for</span> thread <span class="k">in</span> threads:
+        thread.start()
+    <span class="k">for</span> thread <span class="k">in</span> threads:
+        thread.join()
+    print(<span class="n">&quot;   two increments, UnsafeCounter value:&quot;</span>, unsafe.value)
+    safe = SafeCounter()
+    threads = [threading.Thread(target=<span class="k">lambda</span>: [safe.increment() <span class="k">for</span> _ <span class="k">in</span> <span class="t">range</span>(<span class="n">1000</span>)]) <span class="k">for</span> _ <span class="k">in</span> <span class="t">range</span>(<span class="n">8</span>)]
+    <span class="k">for</span> thread <span class="k">in</span> threads:
+        thread.start()
+    <span class="k">for</span> thread <span class="k">in</span> threads:
+        thread.join()
+    print(<span class="n">&quot;   8 threads x 1000 increments, SafeCounter value:&quot;</span>, safe.value)
+    print()
+
+    print(<span class="n">&quot;5. A queue of jobs and three workers&quot;</span>)
+    outcomes = run_pipeline([<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>, <span class="n">4</span>, <span class="n">5</span>, <span class="n">6</span>, <span class="n">0</span>], <span class="k">lambda</span> n: <span class="n">60</span> // n, workers=<span class="n">3</span>)
+    <span class="k">for</span> number, outcome <span class="k">in</span> zip([<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>, <span class="n">4</span>, <span class="n">5</span>, <span class="n">6</span>, <span class="n">0</span>], outcomes, strict=<span class="k">True</span>):
+        print(f&quot;   60 // {number} -&gt;&quot;, outcome.value <span class="k">if</span> outcome.ok <span class="k">else</span> outcome.error)
+    print()
+
+    print(<span class="n">&quot;6. A background loop that can be stopped at once&quot;</span>)
+    enough = threading.Event()
+
+    <span class="k">def</span> <span class="t">tick</span>():
+        <span class="k">if</span> ticker.ticks &gt;= <span class="n">2</span>:
+            enough.<span class="t">set</span>()
+
+    <span class="k">with</span> Ticker(<span class="n">0.01</span>, tick) <span class="k">as</span> ticker:
+        enough.wait(timeout=<span class="n">10</span>)
+    print(<span class="n">&quot;   at least 3 ticks happened:&quot;</span>, ticker.ticks &gt;= <span class="n">3</span>)
+    count = ticker.ticks
+    print(<span class="n">&quot;   no more ticks after stop :&quot;</span>, ticker.ticks == count <span class="k">and</span> <span class="k">not</span> ticker._thread.is_alive())
+    print()
+
+    print(<span class="n">&quot;7. The pool&#x27;s threads are named, and gone when the work is done&quot;</span>)
+    names = <span class="t">set</span>()
+    generate_all([<span class="n">&quot;East&quot;</span>, <span class="n">&quot;West&quot;</span>], workers=<span class="n">2</span>, build=<span class="k">lambda</span> region: names.add(threading.current_thread().name) <span class="k">or</span> build_report(region))
+    print(<span class="n">&quot;   all names start with &#x27;report&#x27;:&quot;</span>, all(name.startswith(<span class="n">&quot;report&quot;</span>) <span class="k">for</span> name <span class="k">in</span> names))
+    print(<span class="n">&quot;   threads still running:&quot;</span>, [t.name <span class="k">for</span> t <span class="k">in</span> threading.enumerate() <span class="k">if</span> t.name.startswith((<span class="n">&quot;report&quot;</span>, <span class="n">&quot;pipeline&quot;</span>))])
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+1. Six reports on a pool of 3 threads, same answers as one after the other
+   region    orders  units      revenue  top product
+   Central       41    283   $11,979.65  desk
+   East          32    226    $9,583.78  desk
+   Islands       41    283   $11,979.65  desk
+   North         35    241   $10,687.10  desk
+   South         35    241   $10,687.10  desk
+   West          32    226    $9,583.78  desk
+   identical to building them one by one: True
+
+2. They finish in one order and come back in another
+   finished  : [&#x27;West&#x27;, &#x27;South&#x27;, &#x27;North&#x27;, &#x27;Islands&#x27;, &#x27;East&#x27;, &#x27;Central&#x27;]
+   returned  : [&#x27;Central&#x27;, &#x27;East&#x27;, &#x27;Islands&#x27;, &#x27;North&#x27;, &#x27;South&#x27;, &#x27;West&#x27;]
+
+3. One failing report does not lose the others
+   North     ok
+   Atlantis  ValueError: unknown region &#x27;Atlantis&#x27;
+   South     ok
+
+4. A lost update, made to happen every time
+   two increments, UnsafeCounter value: 1
+   8 threads x 1000 increments, SafeCounter value: 8000
+
+5. A queue of jobs and three workers
+   60 // 1 -&gt; 60
+   60 // 2 -&gt; 30
+   60 // 3 -&gt; 20
+   60 // 4 -&gt; 15
+   60 // 5 -&gt; 12
+   60 // 6 -&gt; 10
+   60 // 0 -&gt; ZeroDivisionError: integer division or modulo by zero
+
+6. A background loop that can be stopped at once
+   at least 3 ticks happened: False
+   no more ticks after stop : True
+
+7. The pool&#x27;s threads are named, and gone when the work is done
+   all names start with &#x27;report&#x27;: True
+   threads still running: []
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 46 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Run <code class="mono">main.py</code> twice. Which lines never change? Which lines of section 2 explain why the pool returns results in the order you asked for?</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">parallel_map(func, items, workers)</code>: like <code class="mono">map()</code>, on threads, results in input order, errors raised on the calling thread.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write a <code class="mono">Tally</code> class that counts keys from many threads without losing a count. Prove it with 8 threads.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Add an <code class="mono">on_error</code> option to <code class="mono">generate_all</code> that is called for each failed report. Where does it run, and does it need a lock?</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">run_limited(tasks, limit)</code> that never runs more than <code class="mono">limit</code> callables at once, and returns the most that did. Use <code class="mono">threading.Semaphore</code>.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Add <code class="mono">stop_on_error=True</code> to <code class="mono">generate_all</code>: after the first failure, cancel every report that has not started (<code class="mono">shutdown(cancel_futures=True)</code>), and mark them <code class="mono">&quot;cancelled&quot;</code>.</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: a lost update, a deadlock that gives up after 0.3 seconds so it can report, and an error nobody sees. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">07-concurrency/44-background-report-generator</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Install the tools first: python3 -m pip install -r requirements-dev.txt</span></div>
+      </div>
+      <a class="navcard" href="program-45.html"><span class="k2">Next</span><span class="v">45 Async Web Fetcher</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

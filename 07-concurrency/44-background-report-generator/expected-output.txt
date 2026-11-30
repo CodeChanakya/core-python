@@ -1,0 +1,39 @@
+1. Six reports on a pool of 3 threads, same answers as one after the other
+   region    orders  units      revenue  top product
+   Central       41    283   $11,979.65  desk
+   East          32    226    $9,583.78  desk
+   Islands       41    283   $11,979.65  desk
+   North         35    241   $10,687.10  desk
+   South         35    241   $10,687.10  desk
+   West          32    226    $9,583.78  desk
+   identical to building them one by one: True
+
+2. They finish in one order and come back in another
+   finished  : ['West', 'South', 'North', 'Islands', 'East', 'Central']
+   returned  : ['Central', 'East', 'Islands', 'North', 'South', 'West']
+
+3. One failing report does not lose the others
+   North     ok
+   Atlantis  ValueError: unknown region 'Atlantis'
+   South     ok
+
+4. A lost update, made to happen every time
+   two increments, UnsafeCounter value: 1
+   8 threads x 1000 increments, SafeCounter value: 8000
+
+5. A queue of jobs and three workers
+   60 // 1 -> 60
+   60 // 2 -> 30
+   60 // 3 -> 20
+   60 // 4 -> 15
+   60 // 5 -> 12
+   60 // 6 -> 10
+   60 // 0 -> ZeroDivisionError: integer division or modulo by zero
+
+6. A background loop that can be stopped at once
+   at least 3 ticks happened: False
+   no more ticks after stop : True
+
+7. The pool's threads are named, and gone when the work is done
+   all names start with 'report': True
+   threads still running: []

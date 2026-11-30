@@ -1,0 +1,39 @@
+1. A coroutine does nothing until it is awaited
+   calling greeting() gives: coroutine
+   awaiting it gives      : hello
+
+2. Fetching one page
+   status: 200 OK | body starts: <html><head><title>About us</title>...
+
+3. Four pages that each wait for all four to be in flight together
+   results, in order      : ['200 OK', '200 OK', '200 OK', '200 OK']
+   most in flight at once : 4 (one at a time, this could never finish)
+   one at a time          : no answer for /pair within 0.3 seconds
+   two together           : [200, 200]
+
+4. At most 2 at a time, for 6 pages
+   all fetched            : True
+   most in flight at once : 2
+
+5. Failures become results, one per page
+   /ok       200 OK
+   /missing  404 Not Found
+   /hang     no answer for /hang within 0.2 seconds
+
+6. First answer wins, the other fetch is cancelled
+   winner   : /fast 200
+   cancelled: ['/slow']
+
+7. Crawling the shop, level by level
+   page            status        links  title
+   /               200 OK            3  Home
+   /about          200 OK            2  About us
+   /contact        200 OK            1  Contact
+   /products       200 OK            3  Products
+   /products/desk  200 OK            1  Desk
+   /products/lamp  200 OK            1  Lamp
+   /products/pen   200 OK            1  Pen
+   /team           404 Not Found     0  None
+
+8. A server that is not there
+    connection refused

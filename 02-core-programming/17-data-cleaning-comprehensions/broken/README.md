@@ -27,7 +27,7 @@ In Python 3 the variable of a comprehension is private to it, so `n` does not ex
 `generator_printed.py`
 
 ```text
-Adults: <generator object <genexpr> at 0x7f97e03eb440>
+Adults: <generator object <genexpr> at 0x7fb0371eb440>
 Traceback (most recent call last):
   File "generator_printed.py", line 4, in <module>
     print("How many?", len(adults))
