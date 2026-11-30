@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concurrent Order Processing System | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 08 · Capstones · Program 50 of 51</p>
+    <h1>Concurrent Order Processing System</h1>
+    <div class="tags">
+      <span class="tag">Advanced</span>
+      <span class="chip" style="background:#fff">asyncio</span>
+      <span class="chip" style="background:#fff">queues</span>
+      <span class="chip" style="background:#fff">thread safety</span>
+      <span class="chip" style="background:#fff">Capstone</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>A shop receives hundreds of orders at once. For each one it must reserve the stock, charge a card (which takes time and sometimes fails for a moment), write an invoice (blocking work) and ship. Doing them one after another is slow, and doing them all at the same time is dangerous: two orders can grab the last item, a retry can charge twice, and a shutdown can leave stock reserved for ever.</p>
+        <p>This capstone builds the pipeline that does it safely, from the three ideas of Phase 7: **<code class="mono">asyncio</code><b> for the waiting, </b>threads<b> for blocking calls, and </b>locks<b> for shared data. A producer puts orders in a </b>bounded queue<b>, a few </b>workers<b> take them, and a </b>report<b> says what happened to every single order. Failures are results, not crashes. Every demo and test checks </b>invariants** that must hold however the tasks happen to interleave: each order gets exactly one result, and no stock is ever lost or invented. Nothing prints a time, and retries use a fake <code class="mono">sleep</code>, so every run is the same.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-50.svg"><img src="flows/program-50.svg" alt="Flow of Program 50, Concurrent Order Processing System, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A warehouse with one conveyor belt that holds only a few parcels. A loader puts parcels on the belt and must wait when it is full. Three packers take parcels off; each one reserves the item, takes payment and prints the label. At the end there is one slip for every parcel.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>The pipeline is a bounded asyncio.Queue feeding N worker tasks inside a TaskGroup, so structured concurrency guarantees none outlive the call and cancellation propagates. Correctness is stated as invariants (one Result per input in input order, stock conserved) rather than as exact schedules. An asyncio.Lock protects the read-await-write sequence; blocking work uses asyncio.to_thread with a threading.Lock around shared counters; reservations are released in a finally clause so declines, errors and cancellation all restore stock. Retries use an injectable sleep so time is never part of a test.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>Orders on a queue</b> (input): A producer puts them on a bounded queue and waits when it is full.</li><li><b>Reserve under a lock</b> (check): One task at a time between reading and writing the stock.</li><li><b>Charge with retries</b> (work): Temporary errors wait 0.1 s, 0.2 s, 0.4 s. A declined card does not retry.</li><li><b>Invoice in a thread</b> (store): Blocking work runs off the event loop, and a lock guards the shared counters.</li><li><b>One result per order</b> (result): Shipped, out of stock, declined, failed, duplicate, invalid or error.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Eight demos: a normal run, a stock shortage, retries, a declined card, a duplicate, limits, a race and a cancelled run.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/procsys/pipeline.py</b><span class="d">The producer, the workers and what happens to each order. The heart of the program.</span></span></li>
+          <li><span class="badge">3</span><span><b>src/procsys/inventory.py</b><span class="d">Stock with a lock, and an <code class="mono">await</code> in the middle on purpose.</span></span></li>
+          <li><span class="badge">4</span><span><b>src/procsys/retry.py</b><span class="d">Exponential delays, with a <code class="mono">sleep</code> you can replace.</span></span></li>
+          <li><span class="badge">5</span><span><b>src/procsys/gateway.py</b><span class="d">A fake payment service that fails exactly when you tell it to.</span></span></li>
+          <li><span class="badge">6</span><span><b>src/procsys/invoices.py</b><span class="d">Blocking work run in a thread, and a counter that threads share safely.</span></span></li>
+          <li><span class="badge">7</span><span><b>tests/test_pipeline.py</b><span class="d">Invariants, limits, cancellation and bugs injected on purpose.</span></span></li>
+          <li><span class="badge">8</span><span><b>broken/</b><span class="d">An unlocked check-then-update, a queue that never finishes, and a lost update between threads.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/procsys/inventory.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Stock. `reserve` has an `await` between reading the stock and writing it, like a real database call would.&quot;&quot;&quot;</span>
+<span class="k">import</span> asyncio
+
+
+<span class="k">class</span> <span class="t">Inventory</span>:
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, stock, *, safe=<span class="k">True</span>):
+        <span class="k">self</span>._stock = <span class="t">dict</span>(stock)
+        <span class="k">self</span>._lock = asyncio.Lock() <span class="k">if</span> safe <span class="k">else</span> <span class="k">None</span>       <span class="c"># safe=False exists only to SHOW the race</span>
+
+    <span class="k">def</span> <span class="t">available</span>(<span class="k">self</span>, sku):
+        <span class="k">return</span> <span class="k">self</span>._stock.get(sku, <span class="n">0</span>)
+
+    <span class="k">def</span> <span class="t">snapshot</span>(<span class="k">self</span>):
+        <span class="k">return</span> <span class="t">dict</span>(<span class="k">self</span>._stock)
+
+    <span class="k">async</span> <span class="k">def</span> <span class="t">reserve</span>(<span class="k">self</span>, sku, qty):
+        <span class="n">&quot;&quot;&quot;Take `qty` of `sku` if there is enough. Returns True or False.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="k">self</span>._lock <span class="k">is</span> <span class="k">None</span>:
+            <span class="k">return</span> <span class="k">await</span> <span class="k">self</span>._reserve(sku, qty)
+        <span class="k">async</span> <span class="k">with</span> <span class="k">self</span>._lock:                               <span class="c"># one task at a time between the read and the write</span>
+            <span class="k">return</span> <span class="k">await</span> <span class="k">self</span>._reserve(sku, qty)
+
+    <span class="k">async</span> <span class="k">def</span> <span class="t">_reserve</span>(<span class="k">self</span>, sku, qty):
+        have = <span class="k">self</span>._stock.get(sku, <span class="n">0</span>)
+        <span class="k">await</span> asyncio.sleep(<span class="n">0</span>)                               <span class="c"># a pretend database call: OTHER TASKS RUN HERE</span>
+        <span class="k">if</span> have &lt; qty:
+            <span class="k">return</span> <span class="k">False</span>
+        <span class="k">self</span>._stock[sku] = <span class="k">self</span>._stock.get(sku, <span class="n">0</span>) - qty     <span class="c"># write the CHANGE, not `have - qty`, so a release in between is never overwritten</span>
+        <span class="k">return</span> <span class="k">True</span>
+
+    <span class="k">def</span> <span class="t">release</span>(<span class="k">self</span>, sku, qty):
+        <span class="k">self</span>._stock[sku] = <span class="k">self</span>._stock.get(sku, <span class="n">0</span>) + qty</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/procsys/retry.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Try again, waiting longer each time. `sleep` can be replaced so tests and demos never really wait.&quot;&quot;&quot;</span>
+<span class="k">import</span> asyncio
+
+<span class="k">from</span> .errors <span class="k">import</span> TemporaryError
+
+
+<span class="k">def</span> <span class="t">retry_delays</span>(base, attempts):
+    <span class="n">&quot;&quot;&quot;The waits between attempts: retry_delays(0.1, 4) -&gt; [0.1, 0.2, 0.4]. There is no wait after the last attempt.&quot;&quot;&quot;</span>
+    <span class="k">return</span> [base * <span class="n">2</span>**step <span class="k">for</span> step <span class="k">in</span> <span class="t">range</span>(max(attempts - <span class="n">1</span>, <span class="n">0</span>))]
+
+
+<span class="k">async</span> <span class="k">def</span> <span class="t">retry</span>(operation, *, attempts=<span class="n">3</span>, base_delay=<span class="n">0.1</span>, sleep=asyncio.sleep, retry_on=(TemporaryError,)):
+    <span class="n">&quot;&quot;&quot;Call `await operation()` up to `attempts` times. Returns (value, attempts used). Other errors are not retried.
+
+    Real systems add a little random jitter to each delay; it is left out here so that every run is the same.
+    &quot;&quot;&quot;</span>
+    <span class="k">if</span> attempts &lt; <span class="n">1</span>:
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;attempts must be at least 1&quot;</span>)
+    delays = retry_delays(base_delay, attempts)
+    <span class="k">for</span> attempt <span class="k">in</span> <span class="t">range</span>(<span class="n">1</span>, attempts + <span class="n">1</span>):
+        <span class="k">try</span>:
+            <span class="k">return</span> <span class="k">await</span> operation(), attempt
+        <span class="k">except</span> retry_on <span class="k">as</span> error:
+            error.attempts = attempt                   <span class="c"># so the caller can report how many times we tried</span>
+            <span class="k">if</span> attempt == attempts:
+                <span class="k">raise</span>
+            <span class="k">await</span> sleep(delays[attempt - <span class="n">1</span>])</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/procsys/pipeline.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;The pipeline: a producer, a bounded queue, several workers, and one Result for every order.&quot;&quot;&quot;</span>
+<span class="k">import</span> asyncio
+
+<span class="k">from</span> .errors <span class="k">import</span> PaymentDeclined, TemporaryError
+<span class="k">from</span> .invoices <span class="k">import</span> make_invoice
+<span class="k">from</span> .models <span class="k">import</span> Report, Result
+<span class="k">from</span> .retry <span class="k">import</span> retry
+
+
+<span class="k">async</span> <span class="k">def</span> <span class="t">process_orders</span>(orders, inventory, gateway, *, workers=<span class="n">3</span>, queue_size=<span class="n">4</span>, sleep=asyncio.sleep, attempts=<span class="n">3</span>, stats=<span class="k">None</span>):
+    <span class="n">&quot;&quot;&quot;Process every order and return a Report with one Result per order, in the order given.
+
+    Failures are RESULTS, never exceptions, so one bad order cannot stop the others.
+    If the whole run is cancelled, every reservation that was not completed is given back.
+    &quot;&quot;&quot;</span>
+    <span class="k">if</span> workers &lt; <span class="n">1</span> <span class="k">or</span> queue_size &lt; <span class="n">1</span>:
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;workers and queue_size must be at least 1&quot;</span>)
+    orders = <span class="t">list</span>(orders)
+    queue = asyncio.Queue(maxsize=queue_size)            <span class="c"># a full queue makes the producer wait: back-pressure</span>
+    results = [<span class="k">None</span>] * len(orders)
+    seen = <span class="t">set</span>()
+
+    <span class="k">async</span> <span class="k">def</span> <span class="t">handle</span>(order):
+        <span class="k">if</span> order.id <span class="k">in</span> seen:                             <span class="c"># no await between the check and the add: safe on one event loop</span>
+            <span class="k">return</span> Result(order.id, <span class="n">&quot;duplicate&quot;</span>, detail=<span class="n">&quot;this order id was already processed&quot;</span>)
+        seen.add(order.id)
+        <span class="k">if</span> <span class="k">not</span> isinstance(order.qty, <span class="t">int</span>) <span class="k">or</span> isinstance(order.qty, <span class="t">bool</span>) <span class="k">or</span> order.qty &lt; <span class="n">1</span>:
+            <span class="k">return</span> Result(order.id, <span class="n">&quot;invalid&quot;</span>, detail=<span class="n">&quot;quantity must be a whole number of at least 1&quot;</span>)
+        reserved, finished = <span class="k">False</span>, <span class="k">False</span>
+        <span class="k">try</span>:
+            <span class="k">if</span> <span class="k">not</span> <span class="k">await</span> inventory.reserve(order.sku, order.qty):
+                finished = <span class="k">True</span>
+                <span class="k">return</span> Result(order.id, <span class="n">&quot;out_of_stock&quot;</span>)
+            reserved = <span class="k">True</span>
+            <span class="k">try</span>:
+                (_, used) = <span class="k">await</span> retry(<span class="k">lambda</span>: gateway.charge(order), attempts=attempts, sleep=sleep)
+            <span class="k">except</span> PaymentDeclined <span class="k">as</span> error:
+                <span class="k">return</span> Result(order.id, <span class="n">&quot;declined&quot;</span>, attempts=<span class="n">1</span>, detail=<span class="t">str</span>(error))
+            <span class="k">except</span> TemporaryError <span class="k">as</span> error:
+                <span class="k">return</span> Result(order.id, <span class="n">&quot;failed&quot;</span>, attempts=error.attempts, detail=<span class="t">str</span>(error))
+            invoice = <span class="k">await</span> asyncio.to_thread(make_invoice, order, stats)
+            finished = <span class="k">True</span>
+            <span class="k">return</span> Result(order.id, <span class="n">&quot;shipped&quot;</span>, attempts=used, invoice=invoice)
+        <span class="k">except</span> <span class="t">Exception</span> <span class="k">as</span> error:                       <span class="c"># noqa: BLE001  a bug in one order must not stop the others</span>
+            <span class="k">return</span> Result(order.id, <span class="n">&quot;error&quot;</span>, detail=f&quot;{<span class="t">type</span>(error).__name__}: {error}&quot;)
+        <span class="k">finally</span>:
+            <span class="k">if</span> reserved <span class="k">and</span> <span class="k">not</span> finished:                <span class="c"># declined, failed, errored or CANCELLED: give the stock back</span>
+                inventory.release(order.sku, order.qty)
+
+    <span class="k">async</span> <span class="k">def</span> <span class="t">worker</span>():
+        <span class="k">while</span> <span class="k">True</span>:
+            item = <span class="k">await</span> queue.get()
+            <span class="k">try</span>:
+                <span class="k">if</span> item <span class="k">is</span> <span class="k">None</span>:
+                    <span class="k">return</span>
+                index, order = item
+                results[index] = <span class="k">await</span> handle(order)
+            <span class="k">finally</span>:
+                queue.task_done()
+
+    <span class="k">async</span> <span class="k">def</span> <span class="t">producer</span>():
+        <span class="k">for</span> item <span class="k">in</span> enumerate(orders):
+            <span class="k">await</span> queue.put(item)
+        <span class="k">for</span> _ <span class="k">in</span> <span class="t">range</span>(workers):
+            <span class="k">await</span> queue.put(<span class="k">None</span>)                        <span class="c"># one &quot;stop&quot; marker for each worker</span>
+
+    <span class="k">async</span> <span class="k">with</span> asyncio.TaskGroup() <span class="k">as</span> group:
+        group.create_task(producer())
+        <span class="k">for</span> _ <span class="k">in</span> <span class="t">range</span>(workers):
+            group.create_task(worker())
+    <span class="k">return</span> Report(<span class="t">tuple</span>(results))</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>tests/test_pipeline.py</b></div>
+<pre class="code"><span class="k">import</span> asyncio
+
+<span class="k">import</span> pytest
+
+<span class="k">from</span> procsys <span class="k">import</span> FakeGateway, Inventory, Order, Stats, process_orders
+
+
+<span class="k">def</span> <span class="t">total_stock</span>(inventory):
+    <span class="k">return</span> sum(inventory.snapshot().values())
+
+
+<span class="k">def</span> <span class="t">check_invariants</span>(report, orders, inventory, start_stock):
+    <span class="n">&quot;&quot;&quot;True however the tasks interleave: one result per order, in order, and stock is neither lost nor invented.&quot;&quot;&quot;</span>
+    <span class="k">assert</span> [result.order_id <span class="k">for</span> result <span class="k">in</span> report.results] == [order.id <span class="k">for</span> order <span class="k">in</span> orders]
+    shipped = sum(order.qty <span class="k">for</span> order, result <span class="k">in</span> zip(orders, report.results, strict=<span class="k">True</span>) <span class="k">if</span> result.status == <span class="n">&quot;shipped&quot;</span>)
+    <span class="k">assert</span> total_stock(inventory) == start_stock - shipped
+
+
+<span class="k">def</span> <span class="t">test_everything_ships_when_all_is_well</span>(run, orders, stock, gateway):
+    batch = orders(<span class="n">8</span>)
+    report = run(process_orders(batch, stock, gateway))
+    <span class="k">assert</span> report.by_status() == {<span class="n">&quot;shipped&quot;</span>: <span class="n">8</span>}
+    <span class="k">assert</span> stock.available(<span class="n">&quot;MS-2&quot;</span>) == <span class="n">2</span> <span class="k">and</span> sorted(gateway.charged) == [order.id <span class="k">for</span> order <span class="k">in</span> batch]
+    check_invariants(report, batch, stock, <span class="n">14</span>)
+
+
+<span class="k">def</span> <span class="t">test_results_come_back_in_the_order_given</span>(run, orders, stock, gateway):
+    batch = orders(<span class="n">12</span>)
+    report = run(process_orders(batch, stock, gateway, workers=<span class="n">4</span>))
+    <span class="k">assert</span> [result.order_id <span class="k">for</span> result <span class="k">in</span> report.results] == [order.id <span class="k">for</span> order <span class="k">in</span> batch]
+
+
+@pytest.mark.parametrize(<span class="n">&quot;workers, queue_size&quot;</span>, [(<span class="n">1</span>, <span class="n">1</span>), (<span class="n">1</span>, <span class="n">10</span>), (<span class="n">3</span>, <span class="n">1</span>), (<span class="n">3</span>, <span class="n">4</span>), (<span class="n">8</span>, <span class="n">2</span>), (<span class="n">50</span>, <span class="n">1</span>)])
+<span class="k">def</span> <span class="t">test_any_shape_gives_the_same_totals</span>(run, orders, workers, queue_size):
+    inventory, gateway = Inventory({<span class="n">&quot;MS-2&quot;</span>: <span class="n">7</span>}), FakeGateway()
+    batch = orders(<span class="n">25</span>)
+    report = run(process_orders(batch, inventory, gateway, workers=workers, queue_size=queue_size))
+    <span class="k">assert</span> report.by_status() == {<span class="n">&quot;out_of_stock&quot;</span>: <span class="n">18</span>, <span class="n">&quot;shipped&quot;</span>: <span class="n">7</span>}
+    <span class="k">assert</span> inventory.available(<span class="n">&quot;MS-2&quot;</span>) == <span class="n">0</span> <span class="k">and</span> len(gateway.charged) == <span class="n">7</span>
+    check_invariants(report, batch, inventory, <span class="n">7</span>)
+
+
+<span class="k">def</span> <span class="t">test_never_more_charges_at_once_than_workers</span>(run, orders):
+    gateway = FakeGateway()
+    run(process_orders(orders(<span class="n">40</span>), Inventory({<span class="n">&quot;MS-2&quot;</span>: <span class="n">100</span>}), gateway, workers=<span class="n">4</span>, queue_size=<span class="n">2</span>))
+    <span class="k">assert</span> <span class="n">1</span> &lt; gateway.max_in_flight &lt;= <span class="n">4</span>
+
+
+<span class="k">def</span> <span class="t">test_one_worker_means_one_at_a_time</span>(run, orders):
+    gateway = FakeGateway()
+    run(process_orders(orders(<span class="n">10</span>), Inventory({<span class="n">&quot;MS-2&quot;</span>: <span class="n">100</span>}), gateway, workers=<span class="n">1</span>))
+    <span class="k">assert</span> gateway.max_in_flight == <span class="n">1</span>
+
+
+<span class="k">def</span> <span class="t">test_a_big_batch_through_a_tiny_queue_finishes</span>(run, orders):
+    report = run(process_orders(orders(<span class="n">300</span>), Inventory({<span class="n">&quot;MS-2&quot;</span>: <span class="n">300</span>}), FakeGateway(), workers=<span class="n">3</span>, queue_size=<span class="n">1</span>))
+    <span class="k">assert</span> report.by_status() == {<span class="n">&quot;shipped&quot;</span>: <span class="n">300</span>}
+
+
+<span class="k">def</span> <span class="t">test_no_orders</span>(run, stock, gateway):
+    <span class="k">assert</span> run(process_orders([], stock, gateway)).results == ()
+
+
+<span class="k">def</span> <span class="t">test_temporary_failures_are_retried_and_waited_for</span>(run, orders, stock, waits):
+    gateway = FakeGateway(temporary_failures={<span class="n">&quot;A01&quot;</span>: <span class="n">2</span>})
+    report = run(process_orders(orders(<span class="n">2</span>), stock, gateway, workers=<span class="n">1</span>, sleep=waits))
+    <span class="k">assert</span> [(result.status, result.attempts) <span class="k">for</span> result <span class="k">in</span> report.results] == [(<span class="n">&quot;shipped&quot;</span>, <span class="n">3</span>), (<span class="n">&quot;shipped&quot;</span>, <span class="n">1</span>)]
+    <span class="k">assert</span> waits.recorded == [<span class="n">0.1</span>, <span class="n">0.2</span>] <span class="k">and</span> gateway.calls[<span class="n">&quot;A01&quot;</span>] == <span class="n">3</span>
+
+
+<span class="k">def</span> <span class="t">test_a_gateway_that_never_recovers_gives_up_and_returns_the_stock</span>(run, orders, stock, waits):
+    gateway = FakeGateway(temporary_failures={<span class="n">&quot;A01&quot;</span>: <span class="n">99</span>})
+    batch = orders(<span class="n">2</span>)
+    report = run(process_orders(batch, stock, gateway, workers=<span class="n">1</span>, sleep=waits, attempts=<span class="n">4</span>))
+    first = report.results[<span class="n">0</span>]
+    <span class="k">assert</span> (first.status, first.attempts, gateway.calls[<span class="n">&quot;A01&quot;</span>]) == (<span class="n">&quot;failed&quot;</span>, <span class="n">4</span>, <span class="n">4</span>)
+    <span class="k">assert</span> waits.recorded == [<span class="n">0.1</span>, <span class="n">0.2</span>, <span class="n">0.4</span>]
+    <span class="k">assert</span> stock.available(<span class="n">&quot;MS-2&quot;</span>) == <span class="n">9</span>
+    check_invariants(report, batch, stock, <span class="n">14</span>)
+
+
+<span class="k">def</span> <span class="t">test_a_declined_card_is_tried_once_and_returns_the_stock</span>(run, orders, stock, waits):
+    gateway = FakeGateway(declined={<span class="n">&quot;A02&quot;</span>})
+    batch = orders(<span class="n">3</span>)
+    report = run(process_orders(batch, stock, gateway, sleep=waits))
+    <span class="k">assert</span> report.ids(<span class="n">&quot;declined&quot;</span>) == [<span class="n">&quot;A02&quot;</span>] <span class="k">and</span> gateway.calls[<span class="n">&quot;A02&quot;</span>] == <span class="n">1</span> <span class="k">and</span> waits.recorded == []
+    <span class="k">assert</span> <span class="n">&quot;A02&quot;</span> <span class="k">not</span> <span class="k">in</span> gateway.charged
+    <span class="k">assert</span> stock.available(<span class="n">&quot;MS-2&quot;</span>) == <span class="n">8</span>
+    check_invariants(report, batch, stock, <span class="n">14</span>)
+
+
+<span class="k">def</span> <span class="t">test_a_repeated_order_id_is_processed_once</span>(run, orders, stock, gateway):
+    batch = orders(<span class="n">3</span>) + orders(<span class="n">2</span>)
+    report = run(process_orders(batch, stock, gateway, workers=<span class="n">1</span>))
+    <span class="k">assert</span> report.by_status() == {<span class="n">&quot;duplicate&quot;</span>: <span class="n">2</span>, <span class="n">&quot;shipped&quot;</span>: <span class="n">3</span>}
+    <span class="k">assert</span> gateway.calls[<span class="n">&quot;A01&quot;</span>] == <span class="n">1</span> <span class="k">and</span> stock.available(<span class="n">&quot;MS-2&quot;</span>) == <span class="n">7</span>
+
+
+@pytest.mark.parametrize(<span class="n">&quot;qty&quot;</span>, [<span class="n">0</span>, -<span class="n">1</span>, <span class="n">1.5</span>, <span class="n">&quot;2&quot;</span>, <span class="k">None</span>, <span class="k">True</span>])
+<span class="k">def</span> <span class="t">test_invalid_quantities_are_results_not_crashes</span>(run, stock, gateway, qty):
+    report = run(process_orders([Order(<span class="n">&quot;X1&quot;</span>, <span class="n">&quot;MS-2&quot;</span>, qty), Order(<span class="n">&quot;X2&quot;</span>, <span class="n">&quot;MS-2&quot;</span>, <span class="n">1</span>)], stock, gateway))
+    <span class="k">assert</span> report.results[<span class="n">0</span>].status == <span class="n">&quot;invalid&quot;</span> <span class="k">and</span> report.results[<span class="n">1</span>].status == <span class="n">&quot;shipped&quot;</span>
+    <span class="k">assert</span> stock.available(<span class="n">&quot;MS-2&quot;</span>) == <span class="n">9</span>
+
+
+<span class="k">def</span> <span class="t">test_an_unknown_product_is_out_of_stock</span>(run, stock, gateway):
+    report = run(process_orders([Order(<span class="n">&quot;X1&quot;</span>, <span class="n">&quot;NOPE&quot;</span>, <span class="n">1</span>)], stock, gateway))
+    <span class="k">assert</span> report.results[<span class="n">0</span>].status == <span class="n">&quot;out_of_stock&quot;</span>
+
+
+<span class="k">def</span> <span class="t">test_a_bug_in_one_order_does_not_stop_the_others</span>(run, orders, stock):
+    <span class="k">class</span> <span class="t">Exploding</span>(FakeGateway):
+        <span class="k">async</span> <span class="k">def</span> <span class="t">charge</span>(<span class="k">self</span>, order):
+            <span class="k">if</span> order.id == <span class="n">&quot;A02&quot;</span>:
+                <span class="k">raise</span> <span class="t">RuntimeError</span>(<span class="n">&quot;bug in the gateway&quot;</span>)
+            <span class="k">await</span> super().charge(order)
+
+    batch = orders(<span class="n">4</span>)
+    report = run(process_orders(batch, stock, Exploding(), workers=<span class="n">2</span>))
+    <span class="k">assert</span> report.by_status() == {<span class="n">&quot;error&quot;</span>: <span class="n">1</span>, <span class="n">&quot;shipped&quot;</span>: <span class="n">3</span>}
+    <span class="k">assert</span> <span class="n">&quot;RuntimeError: bug in the gateway&quot;</span> <span class="k">in</span> report.results[<span class="n">1</span>].detail
+    check_invariants(report, batch, stock, <span class="n">14</span>)
+
+
+<span class="k">def</span> <span class="t">test_cancelling_a_run_gives_every_reservation_back</span>(run, orders):
+    inventory = Inventory({<span class="n">&quot;MS-2&quot;</span>: <span class="n">10</span>})
+    gateway = FakeGateway(hold=asyncio.Event())              <span class="c"># the gateway never answers</span>
+
+    <span class="k">async</span> <span class="k">def</span> <span class="t">attempt</span>():
+        <span class="k">try</span>:
+            <span class="k">async</span> <span class="k">with</span> asyncio.timeout(<span class="n">0.2</span>):
+                <span class="k">await</span> process_orders(orders(<span class="n">6</span>), inventory, gateway, workers=<span class="n">3</span>)
+        <span class="k">except</span> <span class="t">TimeoutError</span>:
+            <span class="k">pass</span>
+        <span class="k">return</span> len(asyncio.all_tasks())
+
+    <span class="k">assert</span> run(attempt()) == <span class="n">1</span>                               <span class="c"># only the test runner&#x27;s own task is left</span>
+    <span class="k">assert</span> inventory.available(<span class="n">&quot;MS-2&quot;</span>) == <span class="n">10</span> <span class="k">and</span> gateway.in_flight == <span class="n">0</span>
+
+
+@pytest.mark.parametrize(<span class="n">&quot;workers, queue_size&quot;</span>, [(<span class="n">0</span>, <span class="n">1</span>), (<span class="n">1</span>, <span class="n">0</span>), (-<span class="n">1</span>, <span class="n">5</span>)])
+<span class="k">def</span> <span class="t">test_bad_sizes</span>(run, stock, gateway, workers, queue_size):
+    <span class="k">with</span> pytest.raises(<span class="t">ValueError</span>):
+        run(process_orders([], stock, gateway, workers=workers, queue_size=queue_size))
+
+
+<span class="k">def</span> <span class="t">test_invoices_are_written_in_threads_and_counted</span>(run, orders, stock, gateway):
+    stats = Stats()
+    report = run(process_orders(orders(<span class="n">9</span>), stock, gateway, workers=<span class="n">3</span>, stats=stats))
+    <span class="k">assert</span> stats.get(<span class="n">&quot;invoices&quot;</span>) == <span class="n">9</span>
+    <span class="k">assert</span> report.results[<span class="n">0</span>].invoice == <span class="n">&quot;INV-A01 anonymous MS-2 x1&quot;</span></pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Eight demos of the order pipeline. Nothing here prints a time, and retries never really wait.&quot;&quot;&quot;</span>
+<span class="k">import</span> asyncio
+<span class="k">import</span> sys
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+sys.path.insert(<span class="n">0</span>, <span class="t">str</span>(Path(__file__).resolve().parent))
+
+<span class="k">from</span> procsys <span class="k">import</span> FakeGateway, Inventory, Order, Stats, process_orders, retry_delays
+
+
+<span class="k">async</span> <span class="k">def</span> <span class="t">instant</span>(delay):
+    <span class="n">&quot;&quot;&quot;A stand-in for asyncio.sleep: remembers the delay and returns at once.&quot;&quot;&quot;</span>
+    instant.waits.append(delay)
+
+
+instant.waits = []
+
+
+<span class="k">def</span> <span class="t">orders</span>(count, sku=<span class="n">&quot;MS-2&quot;</span>, qty=<span class="n">1</span>, prefix=<span class="n">&quot;A&quot;</span>):
+    <span class="k">return</span> [Order(f&quot;{prefix}{number:02d}&quot;, sku, qty, f&quot;cust{number}&quot;) <span class="k">for</span> number <span class="k">in</span> <span class="t">range</span>(<span class="n">1</span>, count + <span class="n">1</span>)]
+
+
+<span class="k">async</span> <span class="k">def</span> <span class="t">main</span>():
+    print(<span class="n">&quot;1. Eight orders, three workers, enough stock&quot;</span>)
+    stats = Stats()
+    inventory, gateway = Inventory({<span class="n">&quot;MS-2&quot;</span>: <span class="n">20</span>}), FakeGateway()
+    report = <span class="k">await</span> process_orders(orders(<span class="n">8</span>), inventory, gateway, stats=stats)
+    print(<span class="n">&quot;   outcome:&quot;</span>, report.by_status(), <span class="n">&quot;| stock left:&quot;</span>, inventory.available(<span class="n">&quot;MS-2&quot;</span>))
+    print(<span class="n">&quot;   invoices written by threads:&quot;</span>, stats.get(<span class="n">&quot;invoices&quot;</span>), <span class="n">&quot;| first invoice:&quot;</span>, report.results[<span class="n">0</span>].invoice)
+    print()
+
+    print(<span class="n">&quot;2. Ten orders for six items&quot;</span>)
+    inventory = Inventory({<span class="n">&quot;MS-2&quot;</span>: <span class="n">6</span>})
+    report = <span class="k">await</span> process_orders(orders(<span class="n">10</span>), inventory, FakeGateway())
+    print(<span class="n">&quot;   outcome:&quot;</span>, report.by_status(), <span class="n">&quot;| stock left:&quot;</span>, inventory.available(<span class="n">&quot;MS-2&quot;</span>))
+    print(<span class="n">&quot;   one result for every order:&quot;</span>, len(report.results) == <span class="n">10</span>)
+    print()
+
+    print(<span class="n">&quot;3. A busy payment gateway: retries wait 0.1 s, then 0.2 s (here, without really waiting)&quot;</span>)
+    inventory = Inventory({<span class="n">&quot;MS-2&quot;</span>: <span class="n">5</span>})
+    gateway = FakeGateway(temporary_failures={<span class="n">&quot;A01&quot;</span>: <span class="n">2</span>, <span class="n">&quot;A02&quot;</span>: <span class="n">9</span>})
+    instant.waits.clear()
+    report = <span class="k">await</span> process_orders(orders(<span class="n">3</span>), inventory, gateway, workers=<span class="n">1</span>, sleep=instant)
+    <span class="k">for</span> result <span class="k">in</span> report.results:
+        print(f&quot;   {result.order_id}: {result.status:&lt;8} after {result.attempts} attempt(s)&quot;)
+    print(<span class="n">&quot;   delays that would have been waited:&quot;</span>, instant.waits, <span class="n">&quot;| plan for 4 attempts:&quot;</span>, retry_delays(<span class="n">0.1</span>, <span class="n">4</span>))
+    print(<span class="n">&quot;   stock left (the failed order gave its item back):&quot;</span>, inventory.available(<span class="n">&quot;MS-2&quot;</span>))
+    print()
+
+    print(<span class="n">&quot;4. A declined card is not retried, and gives the stock back&quot;</span>)
+    inventory = Inventory({<span class="n">&quot;MS-2&quot;</span>: <span class="n">5</span>})
+    gateway = FakeGateway(declined={<span class="n">&quot;A02&quot;</span>})
+    report = <span class="k">await</span> process_orders(orders(<span class="n">3</span>), inventory, gateway)
+    print(<span class="n">&quot;   outcome:&quot;</span>, report.by_status(), <span class="n">&quot;| A02 was charged&quot;</span>, gateway.calls[<span class="n">&quot;A02&quot;</span>], <span class="n">&quot;time | stock left:&quot;</span>, inventory.available(<span class="n">&quot;MS-2&quot;</span>))
+    print()
+
+    print(<span class="n">&quot;5. The same order sent twice is processed once&quot;</span>)
+    inventory = Inventory({<span class="n">&quot;MS-2&quot;</span>: <span class="n">5</span>})
+    report = <span class="k">await</span> process_orders(orders(<span class="n">2</span>) + orders(<span class="n">2</span>), inventory, FakeGateway())
+    print(<span class="n">&quot;   outcome:&quot;</span>, report.by_status(), <span class="n">&quot;| stock left:&quot;</span>, inventory.available(<span class="n">&quot;MS-2&quot;</span>))
+    print()
+
+    print(<span class="n">&quot;6. How much runs at once&quot;</span>)
+    gateway = FakeGateway()
+    report = <span class="k">await</span> process_orders(orders(<span class="n">30</span>), Inventory({<span class="n">&quot;MS-2&quot;</span>: <span class="n">100</span>}), gateway, workers=<span class="n">5</span>, queue_size=<span class="n">2</span>)
+    print(<span class="n">&quot;   shipped:&quot;</span>, len(report.ids(<span class="n">&quot;shipped&quot;</span>)), <span class="n">&quot;| never more than 5 charges at once:&quot;</span>, gateway.max_in_flight &lt;= <span class="n">5</span>,
+          <span class="n">&quot;| more than one at a time:&quot;</span>, gateway.max_in_flight &gt; <span class="n">1</span>)
+    print()
+
+    print(<span class="n">&quot;7. Why a lock: two orders race for the last item&quot;</span>)
+    <span class="k">for</span> safe <span class="k">in</span> (<span class="k">False</span>, <span class="k">True</span>):
+        inventory = Inventory({<span class="n">&quot;MS-2&quot;</span>: <span class="n">1</span>}, safe=safe)
+        report = <span class="k">await</span> process_orders(orders(<span class="n">2</span>), inventory, FakeGateway(), workers=<span class="n">2</span>)
+        print(f&quot;   lock {<span class="n">&#x27;on &#x27;</span> <span class="k">if</span> safe <span class="k">else</span> <span class="n">&#x27;off&#x27;</span>}: shipped {len(report.ids(<span class="n">&#x27;shipped&#x27;</span>))}, stock left {inventory.available(<span class="n">&#x27;MS-2&#x27;</span>)}&quot;)
+    print()
+
+    print(<span class="n">&quot;8. Cancelling a run gives every reservation back&quot;</span>)
+    inventory, gateway = Inventory({<span class="n">&quot;MS-2&quot;</span>: <span class="n">10</span>}), FakeGateway(hold=asyncio.Event())          <span class="c"># the gateway never answers</span>
+    <span class="k">try</span>:
+        <span class="k">async</span> <span class="k">with</span> asyncio.timeout(<span class="n">0.2</span>):
+            <span class="k">await</span> process_orders(orders(<span class="n">6</span>), inventory, gateway, workers=<span class="n">3</span>)
+    <span class="k">except</span> <span class="t">TimeoutError</span>:
+        print(<span class="n">&quot;   the run was stopped by a timeout&quot;</span>)
+    print(<span class="n">&quot;   stock after the cancel:&quot;</span>, inventory.available(<span class="n">&quot;MS-2&quot;</span>), <span class="n">&quot;(10 at the start)&quot;</span>)
+    print(<span class="n">&quot;   no task left running:&quot;</span>, len(asyncio.all_tasks()) == <span class="n">1</span>)
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    asyncio.run(main())</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+1. Eight orders, three workers, enough stock
+   outcome: {&#x27;shipped&#x27;: 8} | stock left: 12
+   invoices written by threads: 8 | first invoice: INV-A01 cust1 MS-2 x1
+
+2. Ten orders for six items
+   outcome: {&#x27;out_of_stock&#x27;: 4, &#x27;shipped&#x27;: 6} | stock left: 0
+   one result for every order: True
+
+3. A busy payment gateway: retries wait 0.1 s, then 0.2 s (here, without really waiting)
+   A01: shipped  after 3 attempt(s)
+   A02: failed   after 3 attempt(s)
+   A03: shipped  after 1 attempt(s)
+   delays that would have been waited: [0.1, 0.2, 0.1, 0.2] | plan for 4 attempts: [0.1, 0.2, 0.4]
+   stock left (the failed order gave its item back): 3
+
+4. A declined card is not retried, and gives the stock back
+   outcome: {&#x27;declined&#x27;: 1, &#x27;shipped&#x27;: 2} | A02 was charged 1 time | stock left: 3
+
+5. The same order sent twice is processed once
+   outcome: {&#x27;duplicate&#x27;: 2, &#x27;shipped&#x27;: 2} | stock left: 3
+
+6. How much runs at once
+   shipped: 30 | never more than 5 charges at once: True | more than one at a time: True
+
+7. Why a lock: two orders race for the last item
+   lock off: shipped 2, stock left -1
+   lock on : shipped 1, stock left 0
+
+8. Cancelling a run gives every reservation back
+   the run was stopped by a timeout
+   stock after the cancel: 10 (10 at the start)
+   no task left running: True
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 52 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Run <code class="mono">main.py</code>. In section 7 the lock is off and the last item is sold twice. Say exactly where the other task gets in, and why there are no threads.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">retry_delays(base, attempts)</code>: the waits between attempts, doubling each time. Four attempts have three waits.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">gather_limited(factories, limit)</code>: run the coroutines at most <code class="mono">limit</code> at a time, and return the results in the order of the factories.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Give <code class="mono">Order</code> a <code class="mono">priority</code> and make workers take the lowest number first, using <code class="mono">asyncio.PriorityQueue</code>. Prove it with a test that uses one worker.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write a <code class="mono">SafeCounter</code> class that many threads can add to without losing updates, and test it with a <code class="mono">threading.Barrier</code>.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Add a dead-letter list to the report: orders that ended <code class="mono">failed</code> or <code class="mono">error</code>, with a <code class="mono">replay</code> function that processes them again. Make sure a replay cannot ship an order twice.</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: an unlocked check-then-update with an await, a queue whose join never returns, and a lost update between threads. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">08-capstones/50-concurrent-order-processing-system</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Install the tools first: python3 -m pip install -r requirements-dev.txt</span></div>
+      </div>
+      <a class="navcard" href="program-51.html"><span class="k2">Next</span><span class="v">51 Library Management System</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,6 +1,6 @@
 # 47 · Enterprise Banking System
 
-**Phase C · Capstones** &nbsp;|&nbsp; **Level:** Advanced &nbsp;|&nbsp; **Python:** 3.12 or newer
+**Phase 08 · Capstones** &nbsp;|&nbsp; **Level:** Advanced &nbsp;|&nbsp; **Python:** 3.12 or newer
 
 Concepts: `sqlite3`, schemas with `CHECK` and foreign keys, parameterised SQL, transactions with `with conn:` (commit or rollback), money as integer cents and `Decimal` parsing, a ledger that must always add up, custom exception hierarchies, an audit that proves the books balance, and a test suite that attacks the transaction code on purpose.
 

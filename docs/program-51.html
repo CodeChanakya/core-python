@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Library Management System | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 08 · Capstones · Program 51 of 51</p>
+    <h1>Library Management System</h1>
+    <div class="tags">
+      <span class="tag">Advanced</span>
+      <span class="chip" style="background:#fff">Solo build</span>
+      <span class="chip" style="background:#fff">Specification</span>
+      <span class="chip" style="background:#fff">Grading rubric</span>
+      <span class="chip" style="background:#fff">Capstone</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>This is the last program, and it is different: <b>you build it</b>. The other 50 programs showed you a finished design and explained it. Here you get the problem, the rules, the tests and a way to grade yourself, and the code is yours to write. A reference solution is in <code class="mono">src/</code>. Do not open it until you have tried.</p>
+        <p>A library lends books. A member may hold <b>3 books</b> at once, each for <b>14 days</b>. A late book costs <b>25 cents a day</b>, up to <b>10.00</b>. Someone who owes <b>5.00 or more</b> may not borrow. When every copy is out, members can <b>reserve</b> and wait in line: the first in line gets the next copy. A loan can be <b>renewed once</b> for 7 days, unless it is already late or someone is waiting. Book numbers are <b>ISBN-13s</b>, whose last digit is a check digit. The full rules are below, and every rule has a test.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-51.svg"><img src="flows/program-51.svg" alt="Flow of Program 51, Library Management System, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A lending desk with a due-date stamp, a fines jar and a clipboard for people waiting. The librarian follows the written rules, does every check before stamping anything, and a returned book goes to the first name on the clipboard.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>The specification is executable: each rule is a test, the code under test is chosen by an environment variable, and the same suite grades both the reference solution and the learner&#x27;s starter. Availability is derived from the loan table instead of kept as a second counter, so it cannot drift; every method validates before it mutates; dates come from an injected clock; and the reservation rule (free copies are held for the first N in the queue) is a single helper used by both borrow and reserve.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>A request</b> (input): Borrow, return, renew or reserve, from a member, for an ISBN.</li><li><b>All the checks first</b> (check): Member, book, limits, fines, and whether a copy is free for this person.</li><li><b>Change one thing</b> (work): A loan is created, removed or renewed, or a name joins the queue.</li><li><b>Dates from the clock</b> (store): Due dates and fines come from an injected clock, never from the wall.</li><li><b>Fines and reports</b> (result): A fine in cents, a place in line, or the overdue list.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">The reference solution in action. Run it to see what &quot;finished&quot; looks like.</span></span></li>
+          <li><span class="badge">2</span><span><b>tests/</b><span class="d">The acceptance tests. They define the program. Read them before you write anything.</span></span></li>
+          <li><span class="badge">3</span><span><b>starter/library/</b><span class="d">Your starting point: errors, data classes and a clock are done. <code class="mono">isbn.py</code> and <code class="mono">service.py</code> are yours.</span></span></li>
+          <li><span class="badge">4</span><span><b>RUBRIC.md</b><span class="d">How the work is graded, out of 100, and what each level looks like.</span></span></li>
+          <li><span class="badge">5</span><span><b>grade.py</b><span class="d">Runs the tests against your code and prints the correctness part of the grade.</span></span></li>
+          <li><span class="badge">6</span><span><b>src/library/</b><span class="d">The reference solution. Look only when you are stuck, or when you have finished and want to compare.</span></span></li>
+          <li><span class="badge">7</span><span><b>broken/</b><span class="d">Three classic mistakes in a system like this: counting days wrongly, a queue that jumps, and a check digit done by eye.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>starter/library/service.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;YOUR JOB: build the Library class so that every test in tests/ passes. Run them with:   LIBRARY_SRC=starter python3 -m pytest -q
+
+THE RULES
+  Members and books
+    add_book(isbn, title, author, copies=1) -&gt; the normalised ISBN. Adding an ISBN again adds copies (the title must match, or LibraryError).
+    add_member(name) -&gt; member id: 1, 2, 3 ... A blank name is a LibraryError.
+  Borrowing
+    borrow(member_id, isbn) -&gt; Loan, due 14 days after today (self.today()).
+    Check in this order: member exists, book exists, member does not already have it, member owes less than 5.00,
+    member has fewer than 3 loans, a copy is free FOR THIS MEMBER (see Reservations). Each failure has its own error from errors.py.
+  Returning and fines
+    return_book(member_id, isbn) -&gt; fine in cents. 25 cents per full day after the due date, never more than 10.00. The fine is added to what the member owes.
+    Returning on the due date is not late. Returning a book you do not have is NotBorrowed.
+    fines_owed(member_id), pay_fine(member_id, cents) -&gt; what is still owed. Zero, negative, non-integer or too-large payments are a FineError.
+  Reservations (a queue for each book, first in line first)
+    reserve(member_id, isbn) -&gt; your place in line (1 is first). Refused (NotReservable) if a copy is free for you, or you are already waiting.
+    Free copies are HELD for the queue: a member who is in the queue can borrow only if their place is no further than the number of free copies;
+    a member who is not in the queue can borrow only if there are MORE free copies than people waiting. Borrowing takes you out of the queue.
+    queue_position(member_id, isbn) -&gt; place, or None.
+  Renewing
+    renew(member_id, isbn) -&gt; the new Loan, due 7 days after the OLD due date. Only once. Not when overdue (today is after the due date). Not when anyone is waiting.
+  Looking
+    available(isbn) -&gt; free copies. loans_of(member_id) -&gt; loans sorted by due date then isbn.
+    search(text) -&gt; books whose title or author contains text (any case), sorted by title then isbn.
+    overdue_report(on=None) -&gt; [(member name, title, days overdue)], longest first, then by name, then by title.
+
+HINTS: keep loans in a dict keyed by (member_id, isbn). Compute `available` from the loans, do not keep a second counter that can drift.
+       Do the checks BEFORE you change anything, so a refused request leaves no trace.
+&quot;&quot;&quot;</span>
+<span class="k">from</span> datetime <span class="k">import</span> date
+
+<span class="k">from</span> .errors <span class="k">import</span> *  <span class="c"># noqa: F403  (every error you need)</span>
+<span class="k">from</span> .isbn <span class="k">import</span> normalize_isbn  <span class="c"># noqa: F401</span>
+<span class="k">from</span> .models <span class="k">import</span> Book, Loan, Member  <span class="c"># noqa: F401</span>
+
+LOAN_DAYS = <span class="n">14</span>
+RENEW_DAYS = <span class="n">7</span>
+MAX_LOANS = <span class="n">3</span>
+FINE_PER_DAY_CENTS = <span class="n">25</span>
+FINE_CAP_CENTS = <span class="n">1000</span>
+BLOCK_AT_CENTS = <span class="n">500</span>
+
+
+<span class="k">def</span> <span class="t">fine_for</span>(days_late):
+    <span class="n">&quot;&quot;&quot;25 cents for each full day late, never more than 10.00. Zero or negative days late is free.&quot;&quot;&quot;</span>
+    <span class="k">raise</span> <span class="t">NotImplementedError</span>(<span class="n">&quot;write fine_for&quot;</span>)
+
+
+<span class="k">class</span> <span class="t">Library</span>:
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, today=date.today):
+        <span class="k">self</span>.today = today                <span class="c"># a function that returns today&#x27;s date. Tests pass a Clock.</span>
+        <span class="c"># TODO: your own data structures here</span>
+
+    <span class="k">def</span> <span class="t">add_book</span>(<span class="k">self</span>, isbn, title, author, copies=<span class="n">1</span>):
+        <span class="k">raise</span> <span class="t">NotImplementedError</span>
+
+    <span class="k">def</span> <span class="t">add_member</span>(<span class="k">self</span>, name):
+        <span class="k">raise</span> <span class="t">NotImplementedError</span>
+
+    <span class="k">def</span> <span class="t">available</span>(<span class="k">self</span>, isbn):
+        <span class="k">raise</span> <span class="t">NotImplementedError</span>
+
+    <span class="k">def</span> <span class="t">borrow</span>(<span class="k">self</span>, member_id, isbn):
+        <span class="k">raise</span> <span class="t">NotImplementedError</span>
+
+    <span class="k">def</span> <span class="t">return_book</span>(<span class="k">self</span>, member_id, isbn):
+        <span class="k">raise</span> <span class="t">NotImplementedError</span>
+
+    <span class="k">def</span> <span class="t">renew</span>(<span class="k">self</span>, member_id, isbn):
+        <span class="k">raise</span> <span class="t">NotImplementedError</span>
+
+    <span class="k">def</span> <span class="t">reserve</span>(<span class="k">self</span>, member_id, isbn):
+        <span class="k">raise</span> <span class="t">NotImplementedError</span>
+
+    <span class="k">def</span> <span class="t">queue_position</span>(<span class="k">self</span>, member_id, isbn):
+        <span class="k">raise</span> <span class="t">NotImplementedError</span>
+
+    <span class="k">def</span> <span class="t">fines_owed</span>(<span class="k">self</span>, member_id):
+        <span class="k">raise</span> <span class="t">NotImplementedError</span>
+
+    <span class="k">def</span> <span class="t">pay_fine</span>(<span class="k">self</span>, member_id, cents):
+        <span class="k">raise</span> <span class="t">NotImplementedError</span>
+
+    <span class="k">def</span> <span class="t">loans_of</span>(<span class="k">self</span>, member_id):
+        <span class="k">raise</span> <span class="t">NotImplementedError</span>
+
+    <span class="k">def</span> <span class="t">search</span>(<span class="k">self</span>, text):
+        <span class="k">raise</span> <span class="t">NotImplementedError</span>
+
+    <span class="k">def</span> <span class="t">overdue_report</span>(<span class="k">self</span>, on=<span class="k">None</span>):
+        <span class="k">raise</span> <span class="t">NotImplementedError</span></pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>RUBRIC.md</b></div>
+<pre class="code"># Grading rubric: Library Management System (100 points)
+
+Grade yourself honestly, then ask someone else to grade you with the same table. Put your total at the top of your README.
+
+| Area | Points | How to score it |
+|---|---:|---|
+| **1. Correctness** | 40 | Run `python3 grade.py` (on your code: `LIBRARY_SRC=starter python3 grade.py`). It gives 40 x (tests passing / all tests), rounded. |
+| **2. Design** | 20 | See below. |
+| **3. Errors and edge cases** | 15 | A refused request must leave no trace. Every error is one of the library&#x27;s own, with a clear message. |
+| **4. Your own tests** | 15 | At least 10 extra tests of your own, in a new file, that check something the given tests do not. |
+| **5. Readability and documentation** | 10 | Names, short functions, a docstring on every public function, and a README that says how to run it. |
+
+## 2. Design (20 points)
+
+| Points | What it looks like |
+|---:|---|
+| 16 to 20 | Each rule is easy to find. Small helper functions (`fine_for`, `_can_take`). No copied-and-pasted blocks. Data is kept in one place (nothing is stored twice). The clock is used everywhere, `date.today()` nowhere. |
+| 11 to 15 | Works, but one or two long methods, or a rule repeated in two places, or a second counter that could drift from the loans. |
+| 6 to 10 | One huge method does most of the work, or rules are mixed with printing. |
+| 0 to 5 | Hard to follow, or the tests only pass because of a special case written for them. |
+
+## 3. Errors and edge cases (15 points)
+
+| Check | Points |
+|---|---:|
+| Every check is done **before** anything changes (a refused borrow leaves loans, queue and fines as they were) | 5 |
+| Each failure raises the specific error named in the rules, never a bare `Exception` or a `KeyError` | 4 |
+| Boundaries are right: due date itself is not late, 14 days and 15 days, exactly 5.00 owed, exactly 3 loans | 4 |
+| Bad input (`True` as a number, blank names, a non-text ISBN) is refused with a library error | 2 |
+
+## 4. Your own tests (15 points)
+
+| Points | What it looks like |
+|---:|---|
+| 12 to 15 | 10 or more tests, each with a clear name, covering boundaries and at least one combined scenario (reserve, return, borrow, renew) |
+| 7 to 11 | 10 tests, but mostly repeats of the given ones |
+| 1 to 6 | Fewer than 10, or tests that cannot fail |
+| 0 | None |
+
+## 5. Readability and documentation (10 points)
+
+| Check | Points |
+|---|---:|
+| Clear names, no one-letter variables outside tiny loops | 3 |
+| A docstring on every public class and function | 3 |
+| `ruff check` reports nothing (`python3 -m pip install ruff`) | 2 |
+| A README with how to run, what you built and what you would improve | 2 |
+
+## Grade bands
+
+| Total | Meaning |
+|---:|---|
+| 90 to 100 | Ready to be reviewed by a team |
+| 75 to 89 | Solid. Fix the weakest area and it is excellent |
+| 60 to 74 | Works, with gaps. Read the reference solution once, then rewrite your weakest part from memory |
+| below 60 | Go back to Programs 47 to 49, then try again from the starter |
+
+## Bonus (up to 10 points, never more than 100 in total)
+
+| Idea | Points |
+|---|---:|
+| Save and load the whole library as JSON, with a test (see Program 49) | 4 |
+| A command-line interface with `argparse` (see Program 40) | 3 |
+| Type hints on every function and `mypy --strict` passing (see Program 43) | 3 |</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>tests/conftest.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Which code is tested? By default the reference solution in src/. To test YOUR code:   LIBRARY_SRC=starter python3 -m pytest -q&quot;&quot;&quot;</span>
+<span class="k">import</span> os
+<span class="k">import</span> sys
+<span class="k">from</span> datetime <span class="k">import</span> date
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+<span class="k">import</span> pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(<span class="n">0</span>, <span class="t">str</span>(ROOT / os.environ.get(<span class="n">&quot;LIBRARY_SRC&quot;</span>, <span class="n">&quot;src&quot;</span>)))
+
+<span class="k">from</span> library <span class="k">import</span> Library, at  <span class="c"># noqa: E402</span>
+
+
+<span class="k">def</span> <span class="t">make_isbn</span>(prefix12):
+    <span class="n">&quot;&quot;&quot;A valid ISBN-13 from 12 digits, computed here independently of the code under test.&quot;&quot;&quot;</span>
+    total = sum(<span class="t">int</span>(digit) * (<span class="n">3</span> <span class="k">if</span> index % <span class="n">2</span> <span class="k">else</span> <span class="n">1</span>) <span class="k">for</span> index, digit <span class="k">in</span> enumerate(prefix12))
+    <span class="k">return</span> prefix12 + <span class="t">str</span>((<span class="n">10</span> - total % <span class="n">10</span>) % <span class="n">10</span>)
+
+
+PYTHON = make_isbn(<span class="n">&quot;978111111111&quot;</span>)
+SQL = make_isbn(<span class="n">&quot;978222222222&quot;</span>)
+RUST = make_isbn(<span class="n">&quot;978333333333&quot;</span>)
+GO = make_isbn(<span class="n">&quot;978444444444&quot;</span>)
+
+
+@pytest.fixture
+<span class="k">def</span> <span class="t">clock</span>():
+    <span class="k">return</span> at(<span class="n">2026</span>, <span class="n">6</span>, <span class="n">1</span>)
+
+
+@pytest.fixture
+<span class="k">def</span> <span class="t">library</span>(clock):
+    <span class="n">&quot;&quot;&quot;A library with 4 titles (PYTHON has 2 copies, the others 1) and 4 members (ids 1 to 4).&quot;&quot;&quot;</span>
+    shelf = Library(today=clock)
+    shelf.add_book(PYTHON, <span class="n">&quot;Learn Python&quot;</span>, <span class="n">&quot;A. Writer&quot;</span>, copies=<span class="n">2</span>)
+    shelf.add_book(SQL, <span class="n">&quot;SQL for Testers&quot;</span>, <span class="n">&quot;B. Author&quot;</span>)
+    shelf.add_book(RUST, <span class="n">&quot;Rust in Action&quot;</span>, <span class="n">&quot;C. Coder&quot;</span>)
+    shelf.add_book(GO, <span class="n">&quot;Go Basics&quot;</span>, <span class="n">&quot;A. Writer&quot;</span>)
+    <span class="k">for</span> name <span class="k">in</span> (<span class="n">&quot;Asha&quot;</span>, <span class="n">&quot;Ravi&quot;</span>, <span class="n">&quot;Meera&quot;</span>, <span class="n">&quot;Dev&quot;</span>):
+        shelf.add_member(name)
+    <span class="k">return</span> shelf
+
+
+@pytest.fixture
+<span class="k">def</span> <span class="t">today</span>():
+    <span class="k">return</span> date(<span class="n">2026</span>, <span class="n">6</span>, <span class="n">1</span>)</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/library/service.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;The Library. Every rule of the specification is a line in here.&quot;&quot;&quot;</span>
+<span class="k">from</span> dataclasses <span class="k">import</span> replace
+<span class="k">from</span> datetime <span class="k">import</span> date
+
+<span class="k">from</span> .errors <span class="k">import</span> (AlreadyBorrowed, BorrowingBlocked, FineError, LibraryError, LimitReached, NoCopyAvailable, NotBorrowed,
+                     NotReservable, RenewNotAllowed, UnknownBook, UnknownMember)
+<span class="k">from</span> .isbn <span class="k">import</span> normalize_isbn
+<span class="k">from</span> .models <span class="k">import</span> Book, Loan, Member
+
+LOAN_DAYS = <span class="n">14</span>
+RENEW_DAYS = <span class="n">7</span>
+MAX_LOANS = <span class="n">3</span>
+FINE_PER_DAY_CENTS = <span class="n">25</span>
+FINE_CAP_CENTS = <span class="n">1000</span>
+BLOCK_AT_CENTS = <span class="n">500</span>
+
+
+<span class="k">def</span> <span class="t">fine_for</span>(days_late):
+    <span class="n">&quot;&quot;&quot;25 cents for each full day late, never more than 10.00. On time (or 0 days late) is free.&quot;&quot;&quot;</span>
+    <span class="k">return</span> min(max(days_late, <span class="n">0</span>) * FINE_PER_DAY_CENTS, FINE_CAP_CENTS)
+
+
+<span class="k">class</span> <span class="t">Library</span>:
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, today=date.today):
+        <span class="k">self</span>.today = today
+        <span class="k">self</span>._books = {}
+        <span class="k">self</span>._members = {}
+        <span class="k">self</span>._loans = {}                  <span class="c"># (member_id, isbn) -&gt; Loan</span>
+        <span class="k">self</span>._queues = {}                 <span class="c"># isbn -&gt; [member ids, first in line first]</span>
+        <span class="k">self</span>._next_member = <span class="n">1</span>
+
+    <span class="c"># ---- helpers ---------------------------------------------------------------------------------</span>
+    <span class="k">def</span> <span class="t">_book</span>(<span class="k">self</span>, isbn):
+        key = normalize_isbn(isbn)
+        <span class="k">if</span> key <span class="k">not</span> <span class="k">in</span> <span class="k">self</span>._books:
+            <span class="k">raise</span> UnknownBook(f&quot;no book with ISBN {key}&quot;)
+        <span class="k">return</span> <span class="k">self</span>._books[key]
+
+    <span class="k">def</span> <span class="t">_member</span>(<span class="k">self</span>, member_id):
+        <span class="k">if</span> member_id <span class="k">not</span> <span class="k">in</span> <span class="k">self</span>._members:
+            <span class="k">raise</span> UnknownMember(f&quot;no member {member_id}&quot;)
+        <span class="k">return</span> <span class="k">self</span>._members[member_id]
+
+    <span class="k">def</span> <span class="t">_out</span>(<span class="k">self</span>, isbn):
+        <span class="k">return</span> sum(<span class="n">1</span> <span class="k">for</span> (_, loan_isbn) <span class="k">in</span> <span class="k">self</span>._loans <span class="k">if</span> loan_isbn == isbn)
+
+    <span class="k">def</span> <span class="t">available</span>(<span class="k">self</span>, isbn):
+        book = <span class="k">self</span>._book(isbn)
+        <span class="k">return</span> book.copies - <span class="k">self</span>._out(book.isbn)
+
+    <span class="k">def</span> <span class="t">_can_take</span>(<span class="k">self</span>, member_id, isbn):
+        <span class="n">&quot;&quot;&quot;Free copies are held for the queue: a queued member needs to be among the first `free` in line; others need more free copies than people waiting.&quot;&quot;&quot;</span>
+        free, queue = <span class="k">self</span>.available(isbn), <span class="k">self</span>._queues.get(isbn, [])
+        <span class="k">if</span> member_id <span class="k">in</span> queue:
+            <span class="k">return</span> queue.index(member_id) &lt; free
+        <span class="k">return</span> free &gt; len(queue)
+
+    <span class="c"># ---- setting up ------------------------------------------------------------------------------</span>
+    <span class="k">def</span> <span class="t">add_book</span>(<span class="k">self</span>, isbn, title, author, copies=<span class="n">1</span>):
+        key = normalize_isbn(isbn)
+        <span class="k">if</span> isinstance(copies, <span class="t">bool</span>) <span class="k">or</span> <span class="k">not</span> isinstance(copies, <span class="t">int</span>) <span class="k">or</span> copies &lt; <span class="n">1</span>:
+            <span class="k">raise</span> LibraryError(<span class="n">&quot;copies must be a whole number of at least 1&quot;</span>)
+        <span class="k">if</span> <span class="k">not</span> title.strip() <span class="k">or</span> <span class="k">not</span> author.strip():
+            <span class="k">raise</span> LibraryError(<span class="n">&quot;a book needs a title and an author&quot;</span>)
+        <span class="k">if</span> key <span class="k">in</span> <span class="k">self</span>._books:
+            <span class="k">if</span> <span class="k">self</span>._books[key].title != title.strip():
+                <span class="k">raise</span> LibraryError(f&quot;ISBN {key} is already registered as {<span class="k">self</span>._books[key].title!r}&quot;)
+            <span class="k">self</span>._books[key].copies += copies
+        <span class="k">else</span>:
+            <span class="k">self</span>._books[key] = Book(key, title.strip(), author.strip(), copies)
+        <span class="k">return</span> key
+
+    <span class="k">def</span> <span class="t">add_member</span>(<span class="k">self</span>, name):
+        <span class="k">if</span> <span class="k">not</span> isinstance(name, <span class="t">str</span>) <span class="k">or</span> <span class="k">not</span> name.strip():
+            <span class="k">raise</span> LibraryError(<span class="n">&quot;a member needs a name&quot;</span>)
+        member = Member(<span class="k">self</span>._next_member, name.strip())
+        <span class="k">self</span>._members[member.id] = member
+        <span class="k">self</span>._next_member += <span class="n">1</span>
+        <span class="k">return</span> member.id
+
+    <span class="c"># ---- lending ---------------------------------------------------------------------------------</span>
+    <span class="k">def</span> <span class="t">borrow</span>(<span class="k">self</span>, member_id, isbn):
+        member, book = <span class="k">self</span>._member(member_id), <span class="k">self</span>._book(isbn)
+        <span class="k">if</span> (member_id, book.isbn) <span class="k">in</span> <span class="k">self</span>._loans:
+            <span class="k">raise</span> AlreadyBorrowed(f&quot;{member.name} already has {book.title!r}&quot;)
+        <span class="k">if</span> member.fines_cents &gt;= BLOCK_AT_CENTS:
+            <span class="k">raise</span> BorrowingBlocked(f&quot;{member.name} owes {member.fines_cents} cents&quot;)
+        <span class="k">if</span> len(<span class="k">self</span>.loans_of(member_id)) &gt;= MAX_LOANS:
+            <span class="k">raise</span> LimitReached(f&quot;{member.name} already has {MAX_LOANS} books&quot;)
+        <span class="k">if</span> <span class="k">not</span> <span class="k">self</span>._can_take(member_id, book.isbn):
+            <span class="k">raise</span> NoCopyAvailable(f&quot;no copy of {book.title!r} is free for {member.name}&quot;)
+        queue = <span class="k">self</span>._queues.get(book.isbn, [])
+        <span class="k">if</span> member_id <span class="k">in</span> queue:
+            queue.remove(member_id)
+        loan = Loan(member_id, book.isbn, <span class="k">self</span>.today(), <span class="k">self</span>.today().__class__.fromordinal(<span class="k">self</span>.today().toordinal() + LOAN_DAYS))
+        <span class="k">self</span>._loans[(member_id, book.isbn)] = loan
+        <span class="k">return</span> loan
+
+    <span class="k">def</span> <span class="t">return_book</span>(<span class="k">self</span>, member_id, isbn):
+        <span class="n">&quot;&quot;&quot;Take a book back. Returns the fine in cents (0 if it was on time) and adds it to what the member owes.&quot;&quot;&quot;</span>
+        member, book = <span class="k">self</span>._member(member_id), <span class="k">self</span>._book(isbn)
+        loan = <span class="k">self</span>._loans.pop((member_id, book.isbn), <span class="k">None</span>)
+        <span class="k">if</span> loan <span class="k">is</span> <span class="k">None</span>:
+            <span class="k">raise</span> NotBorrowed(f&quot;{member.name} does not have {book.title!r}&quot;)
+        fine = fine_for((<span class="k">self</span>.today() - loan.due).days)
+        member.fines_cents += fine
+        <span class="k">return</span> fine
+
+    <span class="k">def</span> <span class="t">renew</span>(<span class="k">self</span>, member_id, isbn):
+        member, book = <span class="k">self</span>._member(member_id), <span class="k">self</span>._book(isbn)
+        loan = <span class="k">self</span>._loans.get((member_id, book.isbn))
+        <span class="k">if</span> loan <span class="k">is</span> <span class="k">None</span>:
+            <span class="k">raise</span> NotBorrowed(f&quot;{member.name} does not have {book.title!r}&quot;)
+        <span class="k">if</span> loan.renewals &gt;= <span class="n">1</span>:
+            <span class="k">raise</span> RenewNotAllowed(<span class="n">&quot;a loan can be renewed only once&quot;</span>)
+        <span class="k">if</span> <span class="k">self</span>.today() &gt; loan.due:
+            <span class="k">raise</span> RenewNotAllowed(<span class="n">&quot;an overdue loan cannot be renewed&quot;</span>)
+        <span class="k">if</span> <span class="k">self</span>._queues.get(book.isbn):
+            <span class="k">raise</span> RenewNotAllowed(<span class="n">&quot;someone is waiting for this book&quot;</span>)
+        renewed = replace(loan, due=loan.due.__class__.fromordinal(loan.due.toordinal() + RENEW_DAYS), renewals=loan.renewals + <span class="n">1</span>)
+        <span class="k">self</span>._loans[(member_id, book.isbn)] = renewed
+        <span class="k">return</span> renewed
+
+    <span class="c"># ---- reservations ----------------------------------------------------------------------------</span>
+    <span class="k">def</span> <span class="t">reserve</span>(<span class="k">self</span>, member_id, isbn):
+        <span class="n">&quot;&quot;&quot;Join the queue for a book. Returns your place in line (1 is first).&quot;&quot;&quot;</span>
+        member, book = <span class="k">self</span>._member(member_id), <span class="k">self</span>._book(isbn)
+        <span class="k">if</span> (member_id, book.isbn) <span class="k">in</span> <span class="k">self</span>._loans:
+            <span class="k">raise</span> AlreadyBorrowed(f&quot;{member.name} already has {book.title!r}&quot;)
+        queue = <span class="k">self</span>._queues.setdefault(book.isbn, [])
+        <span class="k">if</span> member_id <span class="k">in</span> queue:
+            <span class="k">raise</span> NotReservable(f&quot;{member.name} is already waiting for {book.title!r}&quot;)
+        <span class="k">if</span> <span class="k">self</span>._can_take(member_id, book.isbn):
+            <span class="k">raise</span> NotReservable(<span class="n">&quot;a copy is free: borrow it instead&quot;</span>)
+        queue.append(member_id)
+        <span class="k">return</span> len(queue)
+
+    <span class="k">def</span> <span class="t">queue_position</span>(<span class="k">self</span>, member_id, isbn):
+        <span class="n">&quot;&quot;&quot;1 for first in line, or None if the member is not waiting.&quot;&quot;&quot;</span>
+        queue = <span class="k">self</span>._queues.get(<span class="k">self</span>._book(isbn).isbn, [])
+        <span class="k">return</span> queue.index(member_id) + <span class="n">1</span> <span class="k">if</span> member_id <span class="k">in</span> queue <span class="k">else</span> <span class="k">None</span>
+
+    <span class="c"># ---- fines -----------------------------------------------------------------------------------</span>
+    <span class="k">def</span> <span class="t">fines_owed</span>(<span class="k">self</span>, member_id):
+        <span class="k">return</span> <span class="k">self</span>._member(member_id).fines_cents
+
+    <span class="k">def</span> <span class="t">pay_fine</span>(<span class="k">self</span>, member_id, cents):
+        <span class="n">&quot;&quot;&quot;Pay some or all of the fines. Returns what is still owed.&quot;&quot;&quot;</span>
+        member = <span class="k">self</span>._member(member_id)
+        <span class="k">if</span> isinstance(cents, <span class="t">bool</span>) <span class="k">or</span> <span class="k">not</span> isinstance(cents, <span class="t">int</span>) <span class="k">or</span> cents &lt; <span class="n">1</span>:
+            <span class="k">raise</span> FineError(<span class="n">&quot;a payment is a whole number of cents above zero&quot;</span>)
+        <span class="k">if</span> cents &gt; member.fines_cents:
+            <span class="k">raise</span> FineError(f&quot;{member.name} owes only {member.fines_cents} cents&quot;)
+        member.fines_cents -= cents
+        <span class="k">return</span> member.fines_cents
+
+    <span class="c"># ---- looking ---------------------------------------------------------------------------------</span>
+    <span class="k">def</span> <span class="t">loans_of</span>(<span class="k">self</span>, member_id):
+        <span class="k">self</span>._member(member_id)
+        <span class="k">return</span> sorted((loan <span class="k">for</span> (owner, _), loan <span class="k">in</span> <span class="k">self</span>._loans.items() <span class="k">if</span> owner == member_id), key=<span class="k">lambda</span> loan: (loan.due, loan.isbn))
+
+    <span class="k">def</span> <span class="t">search</span>(<span class="k">self</span>, text):
+        <span class="n">&quot;&quot;&quot;Books whose title or author contains `text`, any case, sorted by title then ISBN.&quot;&quot;&quot;</span>
+        needle = text.strip().lower()
+        found = [book <span class="k">for</span> book <span class="k">in</span> <span class="k">self</span>._books.values() <span class="k">if</span> needle <span class="k">in</span> book.title.lower() <span class="k">or</span> needle <span class="k">in</span> book.author.lower()]
+        <span class="k">return</span> sorted(found, key=<span class="k">lambda</span> book: (book.title.lower(), book.isbn))
+
+    <span class="k">def</span> <span class="t">overdue_report</span>(<span class="k">self</span>, on=<span class="k">None</span>):
+        <span class="n">&quot;&quot;&quot;[(member name, book title, days overdue)], the longest overdue first, then by name.&quot;&quot;&quot;</span>
+        today = on <span class="k">or</span> <span class="k">self</span>.today()
+        rows = []
+        <span class="k">for</span> loan <span class="k">in</span> <span class="k">self</span>._loans.values():
+            days = (today - loan.due).days
+            <span class="k">if</span> days &gt; <span class="n">0</span>:
+                rows.append((<span class="k">self</span>._members[loan.member_id].name, <span class="k">self</span>._books[loan.isbn].title, days))
+        <span class="k">return</span> sorted(rows, key=<span class="k">lambda</span> row: (-row[<span class="n">2</span>], row[<span class="n">0</span>], row[<span class="n">1</span>]))</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;The reference solution at work. &#x27;Today&#x27; is a Clock that the demo moves forward.&quot;&quot;&quot;</span>
+<span class="k">import</span> sys
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+sys.path.insert(<span class="n">0</span>, <span class="t">str</span>(Path(__file__).resolve().parent))
+
+<span class="k">from</span> library <span class="k">import</span> InvalidISBN, Library, LibraryError, at, check_digit, normalize_isbn
+
+KR = <span class="n">&quot;978-0-13-110362-7&quot;</span>
+
+
+<span class="k">def</span> <span class="t">isbn</span>(prefix12):
+    <span class="k">return</span> prefix12 + <span class="t">str</span>(check_digit(prefix12))
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    clock = at(<span class="n">2026</span>, <span class="n">6</span>, <span class="n">1</span>)
+    library = Library(today=clock)
+
+    print(<span class="n">&quot;1. ISBN-13 and its check digit&quot;</span>)
+    print(<span class="n">&quot;   check digit of 978013110362 :&quot;</span>, check_digit(<span class="n">&quot;978013110362&quot;</span>))
+    print(<span class="n">&quot;   normalised                  :&quot;</span>, normalize_isbn(KR))
+    <span class="k">for</span> text <span class="k">in</span> [<span class="n">&quot;9780131103628&quot;</span>, <span class="n">&quot;97801311036&quot;</span>, <span class="n">&quot;978-0-13-11036X-7&quot;</span>]:
+        <span class="k">try</span>:
+            normalize_isbn(text)
+        <span class="k">except</span> InvalidISBN <span class="k">as</span> error:
+            print(<span class="n">&quot;   refused:&quot;</span>, error)
+    print()
+
+    print(<span class="n">&quot;2. Books and members&quot;</span>)
+    python_book = library.add_book(isbn(<span class="n">&quot;978111111111&quot;</span>), <span class="n">&quot;Learn Python&quot;</span>, <span class="n">&quot;A. Writer&quot;</span>, copies=<span class="n">2</span>)
+    sql_book = library.add_book(isbn(<span class="n">&quot;978222222222&quot;</span>), <span class="n">&quot;SQL for Testers&quot;</span>, <span class="n">&quot;B. Author&quot;</span>)
+    c_book = library.add_book(KR, <span class="n">&quot;The C Programming Language&quot;</span>, <span class="n">&quot;K and R&quot;</span>)
+    library.add_book(isbn(<span class="n">&quot;978111111111&quot;</span>), <span class="n">&quot;Learn Python&quot;</span>, <span class="n">&quot;A. Writer&quot;</span>)
+    asha, ravi, meera = (library.add_member(name) <span class="k">for</span> name <span class="k">in</span> (<span class="n">&quot;Asha&quot;</span>, <span class="n">&quot;Ravi&quot;</span>, <span class="n">&quot;Meera&quot;</span>))
+    print(<span class="n">&quot;   free copies of Learn Python after adding one more:&quot;</span>, library.available(python_book))
+    print(<span class="n">&quot;   search &#x27;python&#x27;:&quot;</span>, [book.title <span class="k">for</span> book <span class="k">in</span> library.search(<span class="n">&quot;python&quot;</span>)])
+    print()
+
+    print(<span class="n">&quot;3. Borrowing, and the limits&quot;</span>)
+    loan = library.borrow(asha, python_book)
+    print(<span class="n">&quot;   borrowed on&quot;</span>, loan.borrowed, <span class="n">&quot;due&quot;</span>, loan.due)
+    library.borrow(asha, sql_book)
+    library.borrow(asha, c_book)
+    <span class="k">for</span> label, action <span class="k">in</span> [(<span class="n">&quot;a fourth book&quot;</span>, <span class="k">lambda</span>: library.borrow(asha, isbn(<span class="n">&quot;978111111111&quot;</span>))),
+                          (<span class="n">&quot;the same book twice&quot;</span>, <span class="k">lambda</span>: library.borrow(ravi, sql_book) <span class="k">or</span> library.borrow(ravi, sql_book)),
+                          (<span class="n">&quot;an unknown book&quot;</span>, <span class="k">lambda</span>: library.borrow(ravi, isbn(<span class="n">&quot;978999999999&quot;</span>)))]:
+        <span class="k">try</span>:
+            action()
+        <span class="k">except</span> LibraryError <span class="k">as</span> error:
+            print(f&quot;   {label:&lt;22}-&gt; {<span class="t">type</span>(error).__name__}: {error}&quot;)
+    print()
+
+    print(<span class="n">&quot;4. Returning: on time, then late&quot;</span>)
+    clock.advance(<span class="n">10</span>)
+    print(<span class="n">&quot;   Asha returns Learn Python on day 10, fine:&quot;</span>, library.return_book(asha, python_book))
+    clock.advance(<span class="n">10</span>)
+    print(<span class="n">&quot;   she returns SQL for Testers on day 20 (6 days late), fine:&quot;</span>, library.return_book(asha, sql_book))
+    clock.advance(<span class="n">30</span>)
+    print(<span class="n">&quot;   and The C Programming Language on day 50 (36 days late), fine:&quot;</span>, library.return_book(asha, c_book), <span class="n">&quot;(the cap)&quot;</span>)
+    print()
+
+    print(<span class="n">&quot;5. Fines block borrowing until they are paid&quot;</span>)
+    print(<span class="n">&quot;   Asha owes:&quot;</span>, library.fines_owed(asha), <span class="n">&quot;cents&quot;</span>)
+    <span class="k">try</span>:
+        library.borrow(asha, python_book)
+    <span class="k">except</span> LibraryError <span class="k">as</span> error:
+        print(<span class="n">&quot;   refused:&quot;</span>, <span class="t">type</span>(error).__name__)
+    print(<span class="n">&quot;   she pays 6.00, and still owes&quot;</span>, library.pay_fine(asha, <span class="n">600</span>))
+    print(<span class="n">&quot;   now she can borrow:&quot;</span>, library.borrow(asha, python_book).due)
+    library.return_book(asha, python_book)
+    print()
+
+    print(<span class="n">&quot;6. Reservations: first in line gets the next copy&quot;</span>)
+    library.borrow(ravi, sql_book)
+    print(<span class="n">&quot;   Meera reserves SQL for Testers, place:&quot;</span>, library.reserve(meera, sql_book))
+    print(<span class="n">&quot;   Asha reserves it too, place:&quot;</span>, library.reserve(asha, sql_book))
+    library.return_book(ravi, sql_book)
+    <span class="k">try</span>:
+        library.borrow(asha, sql_book)
+    <span class="k">except</span> LibraryError <span class="k">as</span> error:
+        print(<span class="n">&quot;   Asha tries to jump the queue -&gt;&quot;</span>, <span class="t">type</span>(error).__name__)
+    print(<span class="n">&quot;   Meera borrows it, her due date:&quot;</span>, library.borrow(meera, sql_book).due, <span class="n">&quot;| Asha&#x27;s place now:&quot;</span>, library.queue_position(asha, sql_book))
+    print()
+
+    print(<span class="n">&quot;7. Renewing&quot;</span>)
+    loan = library.borrow(ravi, python_book)
+    print(<span class="n">&quot;   Ravi renews Learn Python: due&quot;</span>, loan.due, <span class="n">&quot;-&gt;&quot;</span>, library.renew(ravi, python_book).due)
+    <span class="k">for</span> label, action <span class="k">in</span> [(<span class="n">&quot;renew a second time&quot;</span>, <span class="k">lambda</span>: library.renew(ravi, python_book)),
+                          (<span class="n">&quot;renew a book with a queue&quot;</span>, <span class="k">lambda</span>: library.renew(meera, sql_book))]:
+        <span class="k">try</span>:
+            action()
+        <span class="k">except</span> LibraryError <span class="k">as</span> error:
+            print(f&quot;   {label:&lt;26}-&gt; {error}&quot;)
+    print()
+
+    print(<span class="n">&quot;8. The overdue report&quot;</span>)
+    clock.advance(<span class="n">40</span>)
+    <span class="k">for</span> name, title, days <span class="k">in</span> library.overdue_report():
+        print(f&quot;   {name:&lt;8}{title:&lt;30}{days:&gt;3} days&quot;)
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+1. ISBN-13 and its check digit
+   check digit of 978013110362 : 7
+   normalised                  : 9780131103627
+   refused: &#x27;9780131103628&#x27; has a wrong check digit
+   refused: &#x27;97801311036&#x27; is not 13 digits
+   refused: &#x27;978-0-13-11036X-7&#x27; is not 13 digits
+
+2. Books and members
+   free copies of Learn Python after adding one more: 3
+   search &#x27;python&#x27;: [&#x27;Learn Python&#x27;]
+
+3. Borrowing, and the limits
+   borrowed on 2026-06-01 due 2026-06-15
+   a fourth book         -&gt; AlreadyBorrowed: Asha already has &#x27;Learn Python&#x27;
+   the same book twice   -&gt; NoCopyAvailable: no copy of &#x27;SQL for Testers&#x27; is free for Ravi
+   an unknown book       -&gt; UnknownBook: no book with ISBN 9789999999991
+
+4. Returning: on time, then late
+   Asha returns Learn Python on day 10, fine: 0
+   she returns SQL for Testers on day 20 (6 days late), fine: 150
+   and The C Programming Language on day 50 (36 days late), fine: 900 (the cap)
+
+5. Fines block borrowing until they are paid
+   Asha owes: 1050 cents
+   refused: BorrowingBlocked
+   she pays 6.00, and still owes 450
+   now she can borrow: 2026-08-04
+
+6. Reservations: first in line gets the next copy
+   Meera reserves SQL for Testers, place: 1
+   Asha reserves it too, place: 2
+   Asha tries to jump the queue -&gt; NoCopyAvailable
+   Meera borrows it, her due date: 2026-08-04 | Asha&#x27;s place now: 1
+
+7. Renewing
+   Ravi renews Learn Python: due 2026-08-04 -&gt; 2026-08-11
+   renew a second time       -&gt; a loan can be renewed only once
+   renew a book with a queue -&gt; someone is waiting for this book
+
+8. The overdue report
+   Meera   SQL for Testers                26 days
+   Ravi    Learn Python                   19 days
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 102 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Read <code class="mono">tests/test_isbn.py</code> and <code class="mono">starter/library/isbn.py</code>. Without looking at <code class="mono">src/</code>, write <code class="mono">check_digit</code> and <code class="mono">normalize_isbn</code>, then run <code class="mono">LIBRARY_SRC=starter python3 -m pytest tests/test_isbn.py</code>.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">check_digit(first12)</code> as a stand-alone function and compare it with the ISBN printed on the back of any book you own.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">fine_cents(days_late, per_day, cap)</code>. Test the boundaries: 0, 1, the day the cap is reached, and one day after.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Build the whole <code class="mono">Library</code> in <code class="mono">starter/library/service.py</code>, one test file at a time, in this order: borrow, return and fines, renew, reservations. Run <code class="mono">python3 grade.py</code> after each file.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write a <code class="mono">RequestQueue</code> class (add, position, pop, remove, <code class="mono">len</code>) that refuses duplicates, and use it for the reservations.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Grade your finished work with <code class="mono">RUBRIC.md</code>, with a friend. Then add one feature from the bonus table and write the tests first.</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: counting late days by hand, a queue that anyone can jump, and an ISBN checked by eye. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">08-capstones/51-library-management-system</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Install the tools first: python3 -m pip install -r requirements-dev.txt</span></div>
+      </div>
+      <a class="navcard" href="index.html#programs"><span class="k2">Back to</span><span class="v">All programs</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

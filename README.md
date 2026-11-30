@@ -7,7 +7,7 @@
 
 <p align="center">
   <img alt="Python 3.12 or newer" src="https://img.shields.io/badge/Python-3.12%2B-B83A0E">
-  <img alt="Programs ready" src="https://img.shields.io/badge/programs%20ready-48%20of%2051-0F766E">
+  <img alt="Programs ready" src="https://img.shields.io/badge/programs%20ready-51%20of%2051-0F766E">
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-0E1726">
   <a href="https://github.com/codechanakya/core-python/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/codechanakya/core-python/actions/workflows/ci.yml/badge.svg"></a>
 </p>
@@ -24,7 +24,7 @@
 
 It follows a fixed path: smallest building block first, then the next idea that depends on it, until you can design, write and test a small system yourself.
 
-> **Status:** Phases 1 to 7 (Programs 1 to 46) and the first two capstones of Phase 8 (Programs 47 and 48) are ready. The rest are planned and appear below as they are built. Every ready program lists the Python versions and platform it was run on. Programs 1 to 40 need nothing beyond Python itself. From Phase 6 on, the tests use `pytest` (Phase 7 needs nothing else), and Program 43 uses `mypy` and `ruff`: install them once with `python3 -m pip install -r requirements-dev.txt`.
+> **Status:** All 51 programs in all 8 phases are ready, so the course is complete. Every ready program lists the Python versions and platform it was run on. Programs 1 to 40 need nothing beyond Python itself. From Phase 6 on, the tests use `pytest` (Phase 7 needs nothing else), and Program 43 uses `mypy` and `ruff`: install them once with `python3 -m pip install -r requirements-dev.txt`.
 
 ## Start here
 
@@ -142,6 +142,11 @@ Each ready program has a flow diagram in three layers: a story in everyday words
     <td align="center" valign="top"><a href="08-capstones/47-enterprise-banking-system"><img alt="Flow of Program 47, Enterprise Banking System, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-47.svg" width="290"></a><br><b>47 · Enterprise Banking System</b></td>
     <td align="center" valign="top"><a href="08-capstones/48-ecommerce-order-management"><img alt="Flow of Program 48, E-commerce Order Management, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-48.svg" width="290"></a><br><b>48 · E-commerce Order Management</b></td>
   </tr>
+  <tr>
+    <td align="center" valign="top"><a href="08-capstones/49-employee-management-system"><img alt="Flow of Program 49, Employee Management System, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-49.svg" width="290"></a><br><b>49 · Employee Management System</b></td>
+    <td align="center" valign="top"><a href="08-capstones/50-concurrent-order-processing-system"><img alt="Flow of Program 50, Concurrent Order Processing System, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-50.svg" width="290"></a><br><b>50 · Concurrent Order Processing System</b></td>
+    <td align="center" valign="top"><a href="08-capstones/51-library-management-system"><img alt="Flow of Program 51, Library Management System, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-51.svg" width="290"></a><br><b>51 · Library Management System</b></td>
+  </tr>
 </table>
 
 Colour code: slate is input, teal is work, amber is a check, violet is stored data, orange is the result you see.
@@ -258,9 +263,9 @@ Colour code: slate is input, teal is work, amber is a check, violet is stored da
 |---|---|---|---|
 | 47 | [Enterprise Banking System](08-capstones/47-enterprise-banking-system) | SQLite, Transactions, Tests | Ready |
 | 48 | [E-commerce Order Management](08-capstones/48-ecommerce-order-management) | Dataclasses, Strategy, Tests | Ready |
-| 49 | Employee Management System | CRUD, datetime, Tests | Planned |
-| 50 | Concurrent Order Processing System | asyncio, Thread safety | Planned |
-| 51 | Library Management System | Solo build, Grading rubric | Planned |
+| 49 | [Employee Management System](08-capstones/49-employee-management-system) | CRUD, datetime, Tests | Ready |
+| 50 | [Concurrent Order Processing System](08-capstones/50-concurrent-order-processing-system) | asyncio, Thread safety | Ready |
+| 51 | [Library Management System](08-capstones/51-library-management-system) | Solo build, Grading rubric | Ready |
 
 </details>
 

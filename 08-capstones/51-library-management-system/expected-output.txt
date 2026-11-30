@@ -1,0 +1,42 @@
+1. ISBN-13 and its check digit
+   check digit of 978013110362 : 7
+   normalised                  : 9780131103627
+   refused: '9780131103628' has a wrong check digit
+   refused: '97801311036' is not 13 digits
+   refused: '978-0-13-11036X-7' is not 13 digits
+
+2. Books and members
+   free copies of Learn Python after adding one more: 3
+   search 'python': ['Learn Python']
+
+3. Borrowing, and the limits
+   borrowed on 2026-06-01 due 2026-06-15
+   a fourth book         -> AlreadyBorrowed: Asha already has 'Learn Python'
+   the same book twice   -> NoCopyAvailable: no copy of 'SQL for Testers' is free for Ravi
+   an unknown book       -> UnknownBook: no book with ISBN 9789999999991
+
+4. Returning: on time, then late
+   Asha returns Learn Python on day 10, fine: 0
+   she returns SQL for Testers on day 20 (6 days late), fine: 150
+   and The C Programming Language on day 50 (36 days late), fine: 900 (the cap)
+
+5. Fines block borrowing until they are paid
+   Asha owes: 1050 cents
+   refused: BorrowingBlocked
+   she pays 6.00, and still owes 450
+   now she can borrow: 2026-08-04
+
+6. Reservations: first in line gets the next copy
+   Meera reserves SQL for Testers, place: 1
+   Asha reserves it too, place: 2
+   Asha tries to jump the queue -> NoCopyAvailable
+   Meera borrows it, her due date: 2026-08-04 | Asha's place now: 1
+
+7. Renewing
+   Ravi renews Learn Python: due 2026-08-04 -> 2026-08-11
+   renew a second time       -> a loan can be renewed only once
+   renew a book with a queue -> someone is waiting for this book
+
+8. The overdue report
+   Meera   SQL for Testers                26 days
+   Ravi    Learn Python                   19 days

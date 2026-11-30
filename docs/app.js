@@ -14,7 +14,7 @@
     { id: 5, label: '05', name: 'Real-World Python', blurb: 'JSON, CSV, SQLite, HTTP, command-line tools and packaging.', level: 2 },
     { id: 6, label: '06', name: 'Quality', blurb: 'pytest, test doubles, type checking and linting.', level: 2 },
     { id: 7, label: '07', name: 'Concurrency', blurb: 'Threads, asyncio and multiprocessing.', level: 3 },
-    { id: 8, label: 'C', name: 'Capstones', blurb: 'Five systems built from everything above.', level: 3 }
+    { id: 8, label: '08', name: 'Capstones', blurb: 'Five systems built from everything above.', level: 3 }
   ];
 
   function P(no, phase, title, concepts, project, ready, href) {
@@ -70,9 +70,9 @@
     P(46, 7, 'Parallel Data Processing', ['multiprocessing'], true, true, 'program-46.html'),
     P(47, 8, 'Enterprise Banking System', ['SQLite', 'Transactions', 'Tests'], false, true, 'program-47.html'),
     P(48, 8, 'E-commerce Order Management', ['Dataclasses', 'Strategy', 'Tests'], false, true, 'program-48.html'),
-    P(49, 8, 'Employee Management System', ['CRUD', 'datetime', 'Tests'], false),
-    P(50, 8, 'Concurrent Order Processing System', ['asyncio', 'Thread safety'], false),
-    P(51, 8, 'Library Management System', ['Solo build', 'Grading rubric'], false)
+    P(49, 8, 'Employee Management System', ['CRUD', 'datetime', 'Tests'], false, true, 'program-49.html'),
+    P(50, 8, 'Concurrent Order Processing System', ['asyncio', 'Thread safety'], false, true, 'program-50.html'),
+    P(51, 8, 'Library Management System', ['Solo build', 'Grading rubric'], false, true, 'program-51.html')
   ];
 
   var levelNames = ['Beginner', 'Intermediate', 'Advanced'];
