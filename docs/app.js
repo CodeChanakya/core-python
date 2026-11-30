@@ -68,8 +68,8 @@
     P(44, 7, 'Background Report Generator', ['Threads', 'ThreadPoolExecutor'], false, true, 'program-44.html'),
     P(45, 7, 'Async Web Fetcher', ['asyncio', 'await'], false, true, 'program-45.html'),
     P(46, 7, 'Parallel Data Processing', ['multiprocessing'], true, true, 'program-46.html'),
-    P(47, 8, 'Enterprise Banking System', ['SQLite', 'Transactions', 'Tests'], false),
-    P(48, 8, 'E-commerce Order Management', ['Dataclasses', 'Strategy', 'Tests'], false),
+    P(47, 8, 'Enterprise Banking System', ['SQLite', 'Transactions', 'Tests'], false, true, 'program-47.html'),
+    P(48, 8, 'E-commerce Order Management', ['Dataclasses', 'Strategy', 'Tests'], false, true, 'program-48.html'),
     P(49, 8, 'Employee Management System', ['CRUD', 'datetime', 'Tests'], false),
     P(50, 8, 'Concurrent Order Processing System', ['asyncio', 'Thread safety'], false),
     P(51, 8, 'Library Management System', ['Solo build', 'Grading rubric'], false)

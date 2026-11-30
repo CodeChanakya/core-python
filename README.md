@@ -7,7 +7,7 @@
 
 <p align="center">
   <img alt="Python 3.12 or newer" src="https://img.shields.io/badge/Python-3.12%2B-B83A0E">
-  <img alt="Programs ready" src="https://img.shields.io/badge/programs%20ready-46%20of%2051-0F766E">
+  <img alt="Programs ready" src="https://img.shields.io/badge/programs%20ready-48%20of%2051-0F766E">
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-0E1726">
   <a href="https://github.com/codechanakya/core-python/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/codechanakya/core-python/actions/workflows/ci.yml/badge.svg"></a>
 </p>
@@ -24,7 +24,7 @@
 
 It follows a fixed path: smallest building block first, then the next idea that depends on it, until you can design, write and test a small system yourself.
 
-> **Status:** Phases 1 to 7 (Programs 1 to 46) are ready. The rest are planned and appear below as they are built. Every ready program lists the Python versions and platform it was run on. Programs 1 to 40 need nothing beyond Python itself. From Phase 6 on, the tests use `pytest` (Phase 7 needs nothing else), and Program 43 uses `mypy` and `ruff`: install them once with `python3 -m pip install -r requirements-dev.txt`.
+> **Status:** Phases 1 to 7 (Programs 1 to 46) and the first two capstones of Phase 8 (Programs 47 and 48) are ready. The rest are planned and appear below as they are built. Every ready program lists the Python versions and platform it was run on. Programs 1 to 40 need nothing beyond Python itself. From Phase 6 on, the tests use `pytest` (Phase 7 needs nothing else), and Program 43 uses `mypy` and `ruff`: install them once with `python3 -m pip install -r requirements-dev.txt`.
 
 ## Start here
 
@@ -139,6 +139,8 @@ Each ready program has a flow diagram in three layers: a story in everyday words
   </tr>
   <tr>
     <td align="center" valign="top"><a href="07-concurrency/46-parallel-data-processing"><img alt="Flow of Program 46, Parallel Data Processing, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-46.svg" width="290"></a><br><b>46 · Parallel Data Processing</b></td>
+    <td align="center" valign="top"><a href="08-capstones/47-enterprise-banking-system"><img alt="Flow of Program 47, Enterprise Banking System, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-47.svg" width="290"></a><br><b>47 · Enterprise Banking System</b></td>
+    <td align="center" valign="top"><a href="08-capstones/48-ecommerce-order-management"><img alt="Flow of Program 48, E-commerce Order Management, in 5 steps. The steps are listed in text below the picture." src="docs/flows/program-48.svg" width="290"></a><br><b>48 · E-commerce Order Management</b></td>
   </tr>
 </table>
 
@@ -254,8 +256,8 @@ Colour code: slate is input, teal is work, amber is a check, violet is stored da
 
 | No. | Program | Concepts | Status |
 |---|---|---|---|
-| 47 | Enterprise Banking System | SQLite, Transactions, Tests | Planned |
-| 48 | E-commerce Order Management | Dataclasses, Strategy, Tests | Planned |
+| 47 | [Enterprise Banking System](08-capstones/47-enterprise-banking-system) | SQLite, Transactions, Tests | Ready |
+| 48 | [E-commerce Order Management](08-capstones/48-ecommerce-order-management) | Dataclasses, Strategy, Tests | Ready |
 | 49 | Employee Management System | CRUD, datetime, Tests | Planned |
 | 50 | Concurrent Order Processing System | asyncio, Thread safety | Planned |
 | 51 | Library Management System | Solo build, Grading rubric | Planned |
