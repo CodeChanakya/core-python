@@ -1,6 +1,6 @@
 # 48 · E-commerce Order Management
 
-**Phase C · Capstones** &nbsp;|&nbsp; **Level:** Advanced &nbsp;|&nbsp; **Python:** 3.12 or newer
+**Phase 08 · Capstones** &nbsp;|&nbsp; **Level:** Advanced &nbsp;|&nbsp; **Python:** 3.12 or newer
 
 Concepts: frozen and mutable `dataclass`es with validation in `__post_init__`, `Enum` states and a transition table, the **strategy pattern** for discounts and shipping, the observer pattern for events, snapshotting prices into an order, all-or-nothing stock reservation, integer-cent percentage maths, and a test suite that walks every legal and illegal step of an order life cycle.
 

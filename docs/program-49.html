@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Employee Management System | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 08 · Capstones · Program 49 of 51</p>
+    <h1>Employee Management System</h1>
+    <div class="tags">
+      <span class="tag">Advanced</span>
+      <span class="chip" style="background:#fff">CRUD</span>
+      <span class="chip" style="background:#fff">repository pattern</span>
+      <span class="chip" style="background:#fff">datetime</span>
+      <span class="chip" style="background:#fff">Capstone</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>Every company keeps records about people: who they are, where they work, who they report to, what they earn and when they started. Four things go wrong again and again: <b>dates</b> (is someone hired next year? when is their anniversary if they started on 29 February?), <b>duplicates</b> (two people with one email), <b>loops</b> (A manages B who manages A), and <b>data loss</b> (a file half-written when the power goes).</p>
+        <p>This capstone is an employee system with full CRUD: hire, read, update, terminate and delete. The data sits behind a <b>repository</b> with two implementations, one in memory and one in a JSON file, and a single test suite is run against both. Employees are immutable records, so an update makes a new record. The clock is passed in, so every date rule is tested on exact days. The JSON file is written to a temporary file and then swapped into place, so a crash never leaves half a file.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-49.svg"><img src="flows/program-49.svg" alt="Flow of Program 49, Employee Management System, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A filing cabinet with a strict clerk. Records are typed forms that cannot be altered once filed; a change means a new form replaces the old one. The clerk checks the date on the wall before every entry.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>The repository pattern hides storage behind five methods, so one parametrised fixture runs the whole suite on both stores. Records are frozen dataclasses; dataclasses.replace re-runs __post_init__, so an update cannot skip validation. Dates stay datetime.date inside the program, with an injected clock for determinism; 29 February is mapped to 28 February in common years. Files are replaced atomically with a temporary file in the same directory and os.replace.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>A request</b> (input): Hire, update, terminate or delete, with the fields as plain values.</li><li><b>Rules and dates</b> (check): Email free, date not in the future, manager active and no loop.</li><li><b>Build a new record</b> (work): dataclasses.replace makes a changed copy, and validation runs again.</li><li><b>Store it</b> (store): Memory or a JSON file written to a temporary file and swapped in.</li><li><b>Answers</b> (result): Search, tenure, anniversaries, headcount, payroll and the org chart.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Eight demos: hiring, searching, updating, refused changes, an org chart, dates, termination and a file that survives a restart.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/hr/models.py</b><span class="d">The frozen <code class="mono">Employee</code> record and how it is validated.</span></span></li>
+          <li><span class="badge">3</span><span><b>src/hr/repository.py</b><span class="d">The in-memory and JSON stores, with the same methods.</span></span></li>
+          <li><span class="badge">4</span><span><b>src/hr/service.py</b><span class="d">All the business rules: CRUD, tenure, anniversaries, payroll and the org chart.</span></span></li>
+          <li><span class="badge">5</span><span><b>src/hr/dates.py</b><span class="d">Date helpers: end of month, leap years, completed years and months.</span></span></li>
+          <li><span class="badge">6</span><span><b>tests/conftest.py</b><span class="d">One fixture that gives every test both kinds of store.</span></span></li>
+          <li><span class="badge">7</span><span><b>tests/test_dates.py</b><span class="d">The tricky days: 29 February, month ends and year wraps.</span></span></li>
+          <li><span class="badge">8</span><span><b>broken/</b><span class="d">Dates as text, a manager loop and a file written in place.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/hr/models.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;The Employee record. It is frozen: to change someone you make a NEW record with dataclasses.replace.&quot;&quot;&quot;</span>
+<span class="k">import</span> re
+<span class="k">from</span> dataclasses <span class="k">import</span> dataclass
+<span class="k">from</span> datetime <span class="k">import</span> date
+
+<span class="k">from</span> .errors <span class="k">import</span> InvalidEmployee
+
+EMAIL = re.compile(<span class="n">r&quot;^[^@\s]+@[^@\s]+\.[^@\s]+$&quot;</span>)
+
+
+@dataclass(frozen=<span class="k">True</span>)
+<span class="k">class</span> <span class="t">Employee</span>:
+    id: <span class="t">int</span> | <span class="k">None</span>
+    name: <span class="t">str</span>
+    email: <span class="t">str</span>
+    department: <span class="t">str</span>
+    title: <span class="t">str</span>
+    salary_cents: <span class="t">int</span>
+    hired: date
+    manager_id: <span class="t">int</span> | <span class="k">None</span> = <span class="k">None</span>
+    terminated: date | <span class="k">None</span> = <span class="k">None</span>
+
+    <span class="k">def</span> <span class="t">__post_init__</span>(<span class="k">self</span>):
+        <span class="k">for</span> label <span class="k">in</span> (<span class="n">&quot;name&quot;</span>, <span class="n">&quot;department&quot;</span>, <span class="n">&quot;title&quot;</span>):
+            value = getattr(<span class="k">self</span>, label)
+            <span class="k">if</span> <span class="k">not</span> isinstance(value, <span class="t">str</span>) <span class="k">or</span> <span class="k">not</span> value.strip():
+                <span class="k">raise</span> InvalidEmployee(f&quot;{label} must not be blank&quot;)
+        <span class="k">if</span> <span class="k">not</span> isinstance(<span class="k">self</span>.email, <span class="t">str</span>) <span class="k">or</span> <span class="k">not</span> EMAIL.match(<span class="k">self</span>.email):
+            <span class="k">raise</span> InvalidEmployee(f&quot;{<span class="k">self</span>.email!r} is not an email address&quot;)
+        <span class="k">if</span> isinstance(<span class="k">self</span>.salary_cents, <span class="t">bool</span>) <span class="k">or</span> <span class="k">not</span> isinstance(<span class="k">self</span>.salary_cents, <span class="t">int</span>) <span class="k">or</span> <span class="k">self</span>.salary_cents &lt;= <span class="n">0</span>:
+            <span class="k">raise</span> InvalidEmployee(<span class="n">&quot;salary must be a whole number of cents above zero&quot;</span>)
+        <span class="k">if</span> <span class="k">not</span> isinstance(<span class="k">self</span>.hired, date):
+            <span class="k">raise</span> InvalidEmployee(<span class="n">&quot;hired must be a date&quot;</span>)
+        <span class="k">if</span> <span class="k">self</span>.terminated <span class="k">is</span> <span class="k">not</span> <span class="k">None</span> <span class="k">and</span> <span class="k">self</span>.terminated &lt; <span class="k">self</span>.hired:
+            <span class="k">raise</span> InvalidEmployee(<span class="n">&quot;an employee cannot leave before being hired&quot;</span>)
+
+    @property
+    <span class="k">def</span> <span class="t">active</span>(<span class="k">self</span>):
+        <span class="k">return</span> <span class="k">self</span>.terminated <span class="k">is</span> <span class="k">None</span>
+
+    <span class="k">def</span> <span class="t">to_dict</span>(<span class="k">self</span>):
+        data = <span class="t">dict</span>(<span class="k">self</span>.__dict__)
+        data[<span class="n">&quot;hired&quot;</span>] = <span class="k">self</span>.hired.isoformat()
+        data[<span class="n">&quot;terminated&quot;</span>] = <span class="k">self</span>.terminated.isoformat() <span class="k">if</span> <span class="k">self</span>.terminated <span class="k">else</span> <span class="k">None</span>
+        <span class="k">return</span> data
+
+    @classmethod
+    <span class="k">def</span> <span class="t">from_dict</span>(cls, data):
+        data = <span class="t">dict</span>(data)
+        data[<span class="n">&quot;hired&quot;</span>] = date.fromisoformat(data[<span class="n">&quot;hired&quot;</span>])
+        data[<span class="n">&quot;terminated&quot;</span>] = date.fromisoformat(data[<span class="n">&quot;terminated&quot;</span>]) <span class="k">if</span> data.get(<span class="n">&quot;terminated&quot;</span>) <span class="k">else</span> <span class="k">None</span>
+        <span class="k">return</span> cls(**data)</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/hr/repository.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Two stores with the same five methods: add, get, save, delete, all. The service does not care which one it has.&quot;&quot;&quot;</span>
+<span class="k">import</span> json
+<span class="k">import</span> os
+<span class="k">import</span> tempfile
+<span class="k">from</span> dataclasses <span class="k">import</span> replace
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+<span class="k">from</span> .errors <span class="k">import</span> EmployeeNotFound
+<span class="k">from</span> .models <span class="k">import</span> Employee
+
+
+<span class="k">class</span> <span class="t">InMemoryRepository</span>:
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>):
+        <span class="k">self</span>._rows = {}
+        <span class="k">self</span>._next_id = <span class="n">1</span>
+
+    <span class="k">def</span> <span class="t">add</span>(<span class="k">self</span>, employee):
+        <span class="n">&quot;&quot;&quot;Store a NEW employee, give them the next id, and return the stored record.&quot;&quot;&quot;</span>
+        stored = replace(employee, id=<span class="k">self</span>._next_id)
+        <span class="k">self</span>._rows[stored.id] = stored
+        <span class="k">self</span>._next_id += <span class="n">1</span>
+        <span class="k">return</span> stored
+
+    <span class="k">def</span> <span class="t">get</span>(<span class="k">self</span>, employee_id):
+        <span class="k">try</span>:
+            <span class="k">return</span> <span class="k">self</span>._rows[employee_id]
+        <span class="k">except</span> <span class="t">KeyError</span>:
+            <span class="k">raise</span> EmployeeNotFound(employee_id) <span class="k">from</span> <span class="k">None</span>
+
+    <span class="k">def</span> <span class="t">save</span>(<span class="k">self</span>, employee):
+        <span class="n">&quot;&quot;&quot;Replace an existing record.&quot;&quot;&quot;</span>
+        <span class="k">self</span>.get(employee.id)
+        <span class="k">self</span>._rows[employee.id] = employee
+        <span class="k">return</span> employee
+
+    <span class="k">def</span> <span class="t">delete</span>(<span class="k">self</span>, employee_id):
+        <span class="k">self</span>.get(employee_id)
+        <span class="k">del</span> <span class="k">self</span>._rows[employee_id]
+
+    <span class="k">def</span> <span class="t">all</span>(<span class="k">self</span>):
+        <span class="k">return</span> [<span class="k">self</span>._rows[key] <span class="k">for</span> key <span class="k">in</span> sorted(<span class="k">self</span>._rows)]
+
+
+<span class="k">class</span> <span class="t">JsonRepository</span>(InMemoryRepository):
+    <span class="n">&quot;&quot;&quot;The same, kept in a JSON file. Every change rewrites the file, through a temporary file, so it is never half written.&quot;&quot;&quot;</span>
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, path):
+        super().__init__()
+        <span class="k">self</span>.path = Path(path)
+        <span class="k">if</span> <span class="k">self</span>.path.exists():
+            data = json.loads(<span class="k">self</span>.path.read_text(encoding=<span class="n">&quot;utf-8&quot;</span>))
+            <span class="k">self</span>._rows = {row[<span class="n">&quot;id&quot;</span>]: Employee.from_dict(row) <span class="k">for</span> row <span class="k">in</span> data[<span class="n">&quot;employees&quot;</span>]}
+            <span class="k">self</span>._next_id = data[<span class="n">&quot;next_id&quot;</span>]
+
+    <span class="k">def</span> <span class="t">_write</span>(<span class="k">self</span>):
+        payload = {<span class="n">&quot;next_id&quot;</span>: <span class="k">self</span>._next_id, <span class="n">&quot;employees&quot;</span>: [employee.to_dict() <span class="k">for</span> employee <span class="k">in</span> <span class="k">self</span>.all()]}
+        descriptor, temporary = tempfile.mkstemp(dir=<span class="k">self</span>.path.parent, prefix=<span class="k">self</span>.path.name, suffix=<span class="n">&quot;.tmp&quot;</span>)
+        <span class="k">try</span>:
+            <span class="k">with</span> os.fdopen(descriptor, <span class="n">&quot;w&quot;</span>, encoding=<span class="n">&quot;utf-8&quot;</span>) <span class="k">as</span> handle:
+                json.dump(payload, handle, indent=<span class="n">2</span>)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temporary, <span class="k">self</span>.path)          <span class="c"># one step: the file is the old one or the new one, never in between</span>
+        <span class="k">except</span> <span class="t">BaseException</span>:
+            Path(temporary).unlink(missing_ok=<span class="k">True</span>)
+            <span class="k">raise</span>
+
+    <span class="k">def</span> <span class="t">add</span>(<span class="k">self</span>, employee):
+        stored = super().add(employee)
+        <span class="k">self</span>._write()
+        <span class="k">return</span> stored
+
+    <span class="k">def</span> <span class="t">save</span>(<span class="k">self</span>, employee):
+        stored = super().save(employee)
+        <span class="k">self</span>._write()
+        <span class="k">return</span> stored
+
+    <span class="k">def</span> <span class="t">delete</span>(<span class="k">self</span>, employee_id):
+        super().delete(employee_id)
+        <span class="k">self</span>._write()</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/hr/service.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;The rules. The repository only stores; everything that says what is allowed is here.&quot;&quot;&quot;</span>
+<span class="k">from</span> collections <span class="k">import</span> defaultdict
+<span class="k">from</span> dataclasses <span class="k">import</span> replace
+<span class="k">from</span> datetime <span class="k">import</span> date, timedelta
+
+<span class="k">from</span> .dates <span class="k">import</span> anniversary_in, tenure
+<span class="k">from</span> .errors <span class="k">import</span> AlreadyTerminated, DuplicateEmail, HasReports, InvalidEmployee
+<span class="k">from</span> .models <span class="k">import</span> Employee
+
+CHANGEABLE = {<span class="n">&quot;name&quot;</span>, <span class="n">&quot;email&quot;</span>, <span class="n">&quot;department&quot;</span>, <span class="n">&quot;title&quot;</span>, <span class="n">&quot;salary_cents&quot;</span>, <span class="n">&quot;manager_id&quot;</span>}
+
+
+<span class="k">class</span> <span class="t">EmployeeService</span>:
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, repository, today=date.today):
+        <span class="k">self</span>.repo = repository
+        <span class="k">self</span>.today = today                          <span class="c"># a function, so a test can say what day it is</span>
+
+    <span class="c"># ---- create ----------------------------------------------------------------------------------</span>
+    <span class="k">def</span> <span class="t">hire</span>(<span class="k">self</span>, name, email, department, title, salary_cents, hired=<span class="k">None</span>, manager_id=<span class="k">None</span>):
+        today = <span class="k">self</span>.today()
+        hired = hired <span class="k">or</span> today
+        <span class="k">if</span> hired &gt; today:
+            <span class="k">raise</span> InvalidEmployee(f&quot;hire date {hired} is in the future&quot;)
+        email = email.strip().lower() <span class="k">if</span> isinstance(email, <span class="t">str</span>) <span class="k">else</span> email
+        employee = Employee(<span class="k">None</span>, name.strip() <span class="k">if</span> isinstance(name, <span class="t">str</span>) <span class="k">else</span> name, email, department, title, salary_cents, hired, manager_id)
+        <span class="k">self</span>._check_email_free(email)
+        <span class="k">if</span> manager_id <span class="k">is</span> <span class="k">not</span> <span class="k">None</span> <span class="k">and</span> <span class="k">not</span> <span class="k">self</span>.repo.get(manager_id).active:
+            <span class="k">raise</span> InvalidEmployee(<span class="n">&quot;the manager has left the company&quot;</span>)
+        <span class="k">return</span> <span class="k">self</span>.repo.add(employee)
+
+    <span class="k">def</span> <span class="t">_check_email_free</span>(<span class="k">self</span>, email, ignore_id=<span class="k">None</span>):
+        <span class="k">for</span> other <span class="k">in</span> <span class="k">self</span>.repo.all():
+            <span class="k">if</span> other.email == email <span class="k">and</span> other.id != ignore_id:
+                <span class="k">raise</span> DuplicateEmail(email)
+
+    <span class="c"># ---- read ------------------------------------------------------------------------------------</span>
+    <span class="k">def</span> <span class="t">get</span>(<span class="k">self</span>, employee_id):
+        <span class="k">return</span> <span class="k">self</span>.repo.get(employee_id)
+
+    <span class="k">def</span> <span class="t">search</span>(<span class="k">self</span>, department=<span class="k">None</span>, name_contains=<span class="k">None</span>, active_only=<span class="k">True</span>):
+        found = []
+        <span class="k">for</span> employee <span class="k">in</span> <span class="k">self</span>.repo.all():
+            <span class="k">if</span> active_only <span class="k">and</span> <span class="k">not</span> employee.active:
+                <span class="k">continue</span>
+            <span class="k">if</span> department <span class="k">is</span> <span class="k">not</span> <span class="k">None</span> <span class="k">and</span> employee.department.lower() != department.lower():
+                <span class="k">continue</span>
+            <span class="k">if</span> name_contains <span class="k">is</span> <span class="k">not</span> <span class="k">None</span> <span class="k">and</span> name_contains.lower() <span class="k">not</span> <span class="k">in</span> employee.name.lower():
+                <span class="k">continue</span>
+            found.append(employee)
+        <span class="k">return</span> sorted(found, key=<span class="k">lambda</span> employee: (employee.name.lower(), employee.id))
+
+    <span class="k">def</span> <span class="t">direct_reports</span>(<span class="k">self</span>, employee_id, active_only=<span class="k">True</span>):
+        <span class="k">self</span>.repo.get(employee_id)
+        <span class="k">return</span> sorted((e <span class="k">for</span> e <span class="k">in</span> <span class="k">self</span>.repo.all() <span class="k">if</span> e.manager_id == employee_id <span class="k">and</span> (e.active <span class="k">or</span> <span class="k">not</span> active_only)),
+                      key=<span class="k">lambda</span> employee: (employee.name.lower(), employee.id))
+
+    <span class="c"># ---- update ----------------------------------------------------------------------------------</span>
+    <span class="k">def</span> <span class="t">update</span>(<span class="k">self</span>, employee_id, **changes):
+        employee = <span class="k">self</span>.repo.get(employee_id)
+        unknown = <span class="t">set</span>(changes) - CHANGEABLE
+        <span class="k">if</span> unknown:
+            <span class="k">raise</span> InvalidEmployee(f&quot;cannot change: {<span class="n">&#x27;, &#x27;</span>.join(sorted(unknown))}&quot;)
+        <span class="k">if</span> <span class="k">not</span> employee.active:
+            <span class="k">raise</span> InvalidEmployee(<span class="n">&quot;an employee who has left cannot be changed&quot;</span>)
+        <span class="k">if</span> <span class="n">&quot;email&quot;</span> <span class="k">in</span> changes <span class="k">and</span> isinstance(changes[<span class="n">&quot;email&quot;</span>], <span class="t">str</span>):
+            changes[<span class="n">&quot;email&quot;</span>] = changes[<span class="n">&quot;email&quot;</span>].strip().lower()
+            <span class="k">self</span>._check_email_free(changes[<span class="n">&quot;email&quot;</span>], ignore_id=employee_id)
+        <span class="k">if</span> <span class="n">&quot;manager_id&quot;</span> <span class="k">in</span> changes <span class="k">and</span> changes[<span class="n">&quot;manager_id&quot;</span>] <span class="k">is</span> <span class="k">not</span> <span class="k">None</span>:
+            <span class="k">self</span>._check_manager(employee_id, changes[<span class="n">&quot;manager_id&quot;</span>])
+        <span class="k">return</span> <span class="k">self</span>.repo.save(replace(employee, **changes))      <span class="c"># replace() builds a new record, and __post_init__ checks it</span>
+
+    <span class="k">def</span> <span class="t">_check_manager</span>(<span class="k">self</span>, employee_id, manager_id):
+        boss = <span class="k">self</span>.repo.get(manager_id)
+        <span class="k">if</span> <span class="k">not</span> boss.active:
+            <span class="k">raise</span> InvalidEmployee(<span class="n">&quot;the manager has left the company&quot;</span>)
+        <span class="k">while</span> boss <span class="k">is</span> <span class="k">not</span> <span class="k">None</span>:                      <span class="c"># walk UP the chain: if we meet the employee, it would be a loop</span>
+            <span class="k">if</span> boss.id == employee_id:
+                <span class="k">raise</span> InvalidEmployee(<span class="n">&quot;that would make a management loop&quot;</span>)
+            boss = <span class="k">self</span>.repo.get(boss.manager_id) <span class="k">if</span> boss.manager_id <span class="k">is</span> <span class="k">not</span> <span class="k">None</span> <span class="k">else</span> <span class="k">None</span>
+
+    <span class="k">def</span> <span class="t">give_raise</span>(<span class="k">self</span>, employee_id, percent):
+        <span class="k">if</span> isinstance(percent, <span class="t">bool</span>) <span class="k">or</span> <span class="k">not</span> isinstance(percent, <span class="t">int</span>) <span class="k">or</span> <span class="k">not</span> <span class="n">0</span> &lt; percent &lt;= <span class="n">100</span>:
+            <span class="k">raise</span> InvalidEmployee(<span class="n">&quot;a raise is a whole percentage above 0 and up to 100&quot;</span>)
+        employee = <span class="k">self</span>.repo.get(employee_id)
+        <span class="k">return</span> <span class="k">self</span>.update(employee_id, salary_cents=(employee.salary_cents * (<span class="n">100</span> + percent) + <span class="n">50</span>) // <span class="n">100</span>)
+
+    <span class="k">def</span> <span class="t">terminate</span>(<span class="k">self</span>, employee_id, on=<span class="k">None</span>):
+        employee = <span class="k">self</span>.repo.get(employee_id)
+        <span class="k">if</span> <span class="k">not</span> employee.active:
+            <span class="k">raise</span> AlreadyTerminated(employee_id)
+        reports = <span class="k">self</span>.direct_reports(employee_id)
+        <span class="k">if</span> reports:
+            <span class="k">raise</span> HasReports(employee_id, [report.name <span class="k">for</span> report <span class="k">in</span> reports])
+        <span class="k">return</span> <span class="k">self</span>.repo.save(replace(employee, terminated=on <span class="k">or</span> <span class="k">self</span>.today()))
+
+    <span class="c"># ---- delete ----------------------------------------------------------------------------------</span>
+    <span class="k">def</span> <span class="t">delete</span>(<span class="k">self</span>, employee_id):
+        <span class="n">&quot;&quot;&quot;Erase the record completely. Refused while any record (even a former employee&#x27;s) still names this person as manager.&quot;&quot;&quot;</span>
+        <span class="k">self</span>.repo.get(employee_id)
+        reports = <span class="k">self</span>.direct_reports(employee_id, active_only=<span class="k">False</span>)
+        <span class="k">if</span> reports:
+            <span class="k">raise</span> HasReports(employee_id, [report.name <span class="k">for</span> report <span class="k">in</span> reports])
+        <span class="k">self</span>.repo.delete(employee_id)
+
+    <span class="c"># ---- dates -----------------------------------------------------------------------------------</span>
+    <span class="k">def</span> <span class="t">tenure</span>(<span class="k">self</span>, employee_id, on=<span class="k">None</span>):
+        employee = <span class="k">self</span>.repo.get(employee_id)
+        end = on <span class="k">or</span> employee.terminated <span class="k">or</span> <span class="k">self</span>.today()
+        <span class="k">return</span> tenure(employee.hired, end)
+
+    <span class="k">def</span> <span class="t">upcoming_anniversaries</span>(<span class="k">self</span>, days=<span class="n">30</span>, on=<span class="k">None</span>):
+        <span class="n">&quot;&quot;&quot;[(employee, date, years)] for active people whose work anniversary falls from `on` to `on + days`, soonest first.&quot;&quot;&quot;</span>
+        start = on <span class="k">or</span> <span class="k">self</span>.today()
+        end = start + timedelta(days=days)
+        found = []
+        <span class="k">for</span> employee <span class="k">in</span> <span class="k">self</span>.repo.all():
+            <span class="k">if</span> <span class="k">not</span> employee.active:
+                <span class="k">continue</span>
+            <span class="k">for</span> year <span class="k">in</span> <span class="t">range</span>(start.year, end.year + <span class="n">1</span>):
+                day = anniversary_in(employee.hired, year)
+                <span class="k">if</span> start &lt;= day &lt;= end <span class="k">and</span> year &gt; employee.hired.year:
+                    found.append((employee, day, year - employee.hired.year))
+        <span class="k">return</span> sorted(found, key=<span class="k">lambda</span> item: (item[<span class="n">1</span>], item[<span class="n">0</span>].name.lower()))
+
+    <span class="c"># ---- reports ---------------------------------------------------------------------------------</span>
+    <span class="k">def</span> <span class="t">headcount</span>(<span class="k">self</span>):
+        counts = defaultdict(<span class="t">int</span>)
+        <span class="k">for</span> employee <span class="k">in</span> <span class="k">self</span>.repo.all():
+            <span class="k">if</span> employee.active:
+                counts[employee.department] += <span class="n">1</span>
+        <span class="k">return</span> <span class="t">dict</span>(sorted(counts.items()))
+
+    <span class="k">def</span> <span class="t">payroll_cents</span>(<span class="k">self</span>, department=<span class="k">None</span>):
+        <span class="k">return</span> sum(e.salary_cents <span class="k">for</span> e <span class="k">in</span> <span class="k">self</span>.repo.all() <span class="k">if</span> e.active <span class="k">and</span> (department <span class="k">is</span> <span class="k">None</span> <span class="k">or</span> e.department == department))
+
+    <span class="k">def</span> <span class="t">org_chart</span>(<span class="k">self</span>, root_id=<span class="k">None</span>):
+        <span class="n">&quot;&quot;&quot;A text tree. With no root it shows everyone who has no manager.&quot;&quot;&quot;</span>
+        people = [e <span class="k">for</span> e <span class="k">in</span> <span class="k">self</span>.repo.all() <span class="k">if</span> e.active]
+        children = defaultdict(<span class="t">list</span>)
+        <span class="k">for</span> employee <span class="k">in</span> people:
+            children[employee.manager_id].append(employee)
+        <span class="k">for</span> group <span class="k">in</span> children.values():
+            group.sort(key=<span class="k">lambda</span> employee: (employee.name.lower(), employee.id))
+        lines = []
+
+        <span class="k">def</span> <span class="t">walk</span>(employee, depth):
+            lines.append(f&quot;{<span class="n">&#x27;  &#x27;</span> * depth}{employee.name} ({employee.title})&quot;)
+            <span class="k">for</span> child <span class="k">in</span> children[employee.id]:
+                walk(child, depth + <span class="n">1</span>)
+
+        <span class="k">for</span> top <span class="k">in</span> ([<span class="k">self</span>.repo.get(root_id)] <span class="k">if</span> root_id <span class="k">is</span> <span class="k">not</span> <span class="k">None</span> <span class="k">else</span> children[<span class="k">None</span>]):
+            walk(top, <span class="n">0</span>)
+        <span class="k">return</span> <span class="n">&quot;\n&quot;</span>.join(lines)</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>tests/conftest.py</b></div>
+<pre class="code"><span class="k">from</span> datetime <span class="k">import</span> date
+
+<span class="k">import</span> pytest
+
+<span class="k">from</span> hr <span class="k">import</span> EmployeeService, InMemoryRepository, JsonRepository
+
+TODAY = date(<span class="n">2026</span>, <span class="n">6</span>, <span class="n">15</span>)
+
+
+@pytest.fixture(params=[<span class="n">&quot;memory&quot;</span>, <span class="n">&quot;json&quot;</span>])
+<span class="k">def</span> <span class="t">repo</span>(request, tmp_path):
+    <span class="n">&quot;&quot;&quot;Every test that uses `repo` (or `hr`) runs twice: once on each kind of store.&quot;&quot;&quot;</span>
+    <span class="k">return</span> InMemoryRepository() <span class="k">if</span> request.param == <span class="n">&quot;memory&quot;</span> <span class="k">else</span> JsonRepository(tmp_path / <span class="n">&quot;staff.json&quot;</span>)
+
+
+@pytest.fixture
+<span class="k">def</span> <span class="t">hr</span>(repo):
+    <span class="k">return</span> EmployeeService(repo, today=<span class="k">lambda</span>: TODAY)
+
+
+@pytest.fixture
+<span class="k">def</span> <span class="t">team</span>(hr):
+    <span class="n">&quot;&quot;&quot;CEO (1) -&gt; CTO (2) -&gt; two engineers (3, 4); and a salesperson (5) under the CEO.&quot;&quot;&quot;</span>
+    hr.hire(<span class="n">&quot;Meera Rao&quot;</span>, <span class="n">&quot;meera@example.com&quot;</span>, <span class="n">&quot;Management&quot;</span>, <span class="n">&quot;CEO&quot;</span>, <span class="n">2_500_000</span>, hired=date(<span class="n">2015</span>, <span class="n">3</span>, <span class="n">1</span>))
+    hr.hire(<span class="n">&quot;Dev Shah&quot;</span>, <span class="n">&quot;dev@example.com&quot;</span>, <span class="n">&quot;Engineering&quot;</span>, <span class="n">&quot;CTO&quot;</span>, <span class="n">1_800_000</span>, hired=date(<span class="n">2018</span>, <span class="n">2</span>, <span class="n">28</span>), manager_id=<span class="n">1</span>)
+    hr.hire(<span class="n">&quot;Asha Nair&quot;</span>, <span class="n">&quot;asha@example.com&quot;</span>, <span class="n">&quot;Engineering&quot;</span>, <span class="n">&quot;Engineer&quot;</span>, <span class="n">950_000</span>, hired=date(<span class="n">2020</span>, <span class="n">2</span>, <span class="n">29</span>), manager_id=<span class="n">2</span>)
+    hr.hire(<span class="n">&quot;Ravi Iyer&quot;</span>, <span class="n">&quot;ravi@example.com&quot;</span>, <span class="n">&quot;Engineering&quot;</span>, <span class="n">&quot;Tester&quot;</span>, <span class="n">720_000</span>, hired=date(<span class="n">2023</span>, <span class="n">6</span>, <span class="n">20</span>), manager_id=<span class="n">2</span>)
+    hr.hire(<span class="n">&quot;Kiran Das&quot;</span>, <span class="n">&quot;kiran@example.com&quot;</span>, <span class="n">&quot;Sales&quot;</span>, <span class="n">&quot;Account Manager&quot;</span>, <span class="n">680_000</span>, hired=date(<span class="n">2026</span>, <span class="n">1</span>, <span class="n">12</span>), manager_id=<span class="n">1</span>)
+    <span class="k">return</span> hr</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Eight demos of the employee system. &#x27;Today&#x27; is fixed at 15 June 2026, so every run prints the same.&quot;&quot;&quot;</span>
+<span class="k">import</span> sys
+<span class="k">import</span> tempfile
+<span class="k">from</span> datetime <span class="k">import</span> date
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+sys.path.insert(<span class="n">0</span>, <span class="t">str</span>(Path(__file__).resolve().parent))
+
+<span class="k">from</span> hr <span class="k">import</span> EmployeeService, HRError, InMemoryRepository, JsonRepository
+<span class="k">from</span> hr.dates <span class="k">import</span> anniversary_in
+
+TODAY = date(<span class="n">2026</span>, <span class="n">6</span>, <span class="n">15</span>)
+
+
+<span class="k">def</span> <span class="t">pay</span>(cents):
+    <span class="k">return</span> f&quot;{cents // <span class="n">100</span>:,}.{cents % <span class="n">100</span>:02d}&quot;
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    hr = EmployeeService(InMemoryRepository(), today=<span class="k">lambda</span>: TODAY)
+
+    print(<span class="n">&quot;1. Hire a small company&quot;</span>)
+    ceo = hr.hire(<span class="n">&quot;Meera Rao&quot;</span>, <span class="n">&quot;Meera@Example.com&quot;</span>, <span class="n">&quot;Management&quot;</span>, <span class="n">&quot;CEO&quot;</span>, <span class="n">25_000_00</span>, hired=date(<span class="n">2015</span>, <span class="n">3</span>, <span class="n">1</span>))
+    cto = hr.hire(<span class="n">&quot;Dev Shah&quot;</span>, <span class="n">&quot;dev@example.com&quot;</span>, <span class="n">&quot;Engineering&quot;</span>, <span class="n">&quot;CTO&quot;</span>, <span class="n">18_000_00</span>, hired=date(<span class="n">2018</span>, <span class="n">2</span>, <span class="n">28</span>), manager_id=ceo.id)
+    asha = hr.hire(<span class="n">&quot;Asha Nair&quot;</span>, <span class="n">&quot;asha@example.com&quot;</span>, <span class="n">&quot;Engineering&quot;</span>, <span class="n">&quot;Engineer&quot;</span>, <span class="n">9_500_00</span>, hired=date(<span class="n">2020</span>, <span class="n">2</span>, <span class="n">29</span>), manager_id=cto.id)
+    ravi = hr.hire(<span class="n">&quot;Ravi Iyer&quot;</span>, <span class="n">&quot;ravi@example.com&quot;</span>, <span class="n">&quot;Engineering&quot;</span>, <span class="n">&quot;Tester&quot;</span>, <span class="n">7_200_00</span>, hired=date(<span class="n">2023</span>, <span class="n">6</span>, <span class="n">20</span>), manager_id=cto.id)
+    hr.hire(<span class="n">&quot;Kiran Das&quot;</span>, <span class="n">&quot;kiran@example.com&quot;</span>, <span class="n">&quot;Sales&quot;</span>, <span class="n">&quot;Account Manager&quot;</span>, <span class="n">6_800_00</span>, hired=date(<span class="n">2026</span>, <span class="n">1</span>, <span class="n">12</span>), manager_id=ceo.id)
+    print(<span class="n">&quot;   ids, in the order they were hired:&quot;</span>, [employee.id <span class="k">for</span> employee <span class="k">in</span> hr.repo.all()])
+    print(<span class="n">&quot;   emails are stored in lower case:&quot;</span>, hr.get(ceo.id).email)
+    print()
+
+    print(<span class="n">&quot;2. Read and search&quot;</span>)
+    print(<span class="n">&quot;   Engineering:&quot;</span>, [employee.name <span class="k">for</span> employee <span class="k">in</span> hr.search(department=<span class="n">&quot;engineering&quot;</span>)])
+    print(<span class="n">&quot;   names containing &#x27;AN&#x27;, any case:&quot;</span>, [employee.name <span class="k">for</span> employee <span class="k">in</span> hr.search(name_contains=<span class="n">&quot;AN&quot;</span>)])
+    print(<span class="n">&quot;   headcount:&quot;</span>, hr.headcount())
+    print(<span class="n">&quot;   payroll of Engineering:&quot;</span>, pay(hr.payroll_cents(<span class="n">&quot;Engineering&quot;</span>)))
+    print()
+
+    print(<span class="n">&quot;3. Update: records are frozen, so an update makes a new record&quot;</span>)
+    before = hr.get(ravi.id)
+    after = hr.update(ravi.id, title=<span class="n">&quot;Senior Tester&quot;</span>)
+    print(<span class="n">&quot;   title before and after:&quot;</span>, before.title, <span class="n">&quot;-&gt;&quot;</span>, after.title, <span class="n">&quot;| different objects:&quot;</span>, before <span class="k">is</span> <span class="k">not</span> after)
+    raised = hr.give_raise(ravi.id, <span class="n">10</span>)
+    print(<span class="n">&quot;   a 10% raise on 7,200.00:&quot;</span>, pay(before.salary_cents), <span class="n">&quot;-&gt;&quot;</span>, pay(raised.salary_cents))
+    print()
+
+    print(<span class="n">&quot;4. Changes that must be refused&quot;</span>)
+    <span class="k">for</span> label, action <span class="k">in</span> [(<span class="n">&quot;same email, other case&quot;</span>, <span class="k">lambda</span>: hr.hire(<span class="n">&quot;X&quot;</span>, <span class="n">&quot;ASHA@example.com&quot;</span>, <span class="n">&quot;Sales&quot;</span>, <span class="n">&quot;Rep&quot;</span>, <span class="n">100</span>)),
+                          (<span class="n">&quot;hired next year&quot;</span>, <span class="k">lambda</span>: hr.hire(<span class="n">&quot;Y&quot;</span>, <span class="n">&quot;y@example.com&quot;</span>, <span class="n">&quot;Sales&quot;</span>, <span class="n">&quot;Rep&quot;</span>, <span class="n">100</span>, hired=date(<span class="n">2027</span>, <span class="n">1</span>, <span class="n">1</span>))),
+                          (<span class="n">&quot;make the CEO report to Asha&quot;</span>, <span class="k">lambda</span>: hr.update(ceo.id, manager_id=asha.id)),
+                          (<span class="n">&quot;change the id&quot;</span>, <span class="k">lambda</span>: hr.update(ravi.id, id=<span class="n">99</span>)),
+                          (<span class="n">&quot;let the CTO leave&quot;</span>, <span class="k">lambda</span>: hr.terminate(cto.id)),
+                          (<span class="n">&quot;delete the CTO&quot;</span>, <span class="k">lambda</span>: hr.delete(cto.id))]:
+        <span class="k">try</span>:
+            action()
+        <span class="k">except</span> HRError <span class="k">as</span> error:
+            print(f&quot;   {label:&lt;29}-&gt; {<span class="t">type</span>(error).__name__}: {error}&quot;)
+    print()
+
+    print(<span class="n">&quot;5. The org chart&quot;</span>)
+    print(hr.org_chart())
+    print()
+
+    print(<span class="n">&quot;6. Dates, with today = 2026-06-15&quot;</span>)
+    <span class="k">for</span> employee <span class="k">in</span> (ceo, asha, ravi):
+        years, months = hr.tenure(employee.id)
+        print(f&quot;   {employee.name:&lt;10} hired {employee.hired}: {years} years, {months} months&quot;)
+    print(<span class="n">&quot;   anniversaries in the next 30 days:&quot;</span>)
+    <span class="k">for</span> employee, day, years <span class="k">in</span> hr.upcoming_anniversaries(<span class="n">30</span>):
+        print(f&quot;     {day}  {employee.name} ({years} years)&quot;)
+    print(<span class="n">&quot;   Asha started on 29 Feb 2020. Her anniversaries:&quot;</span>, anniversary_in(asha.hired, <span class="n">2027</span>), <span class="n">&quot;(common year) and&quot;</span>, anniversary_in(asha.hired, <span class="n">2028</span>), <span class="n">&quot;(leap year)&quot;</span>)
+    print()
+
+    print(<span class="n">&quot;7. Leaving the company&quot;</span>)
+    hr.terminate(ravi.id, on=date(<span class="n">2026</span>, <span class="n">6</span>, <span class="n">1</span>))
+    print(<span class="n">&quot;   Ravi&#x27;s tenure is counted up to the day he left:&quot;</span>, hr.tenure(ravi.id))
+    print(<span class="n">&quot;   headcount now:&quot;</span>, hr.headcount(), <span class="n">&quot;| still searchable with active_only=False:&quot;</span>, len(hr.search(active_only=<span class="k">False</span>)))
+    <span class="k">try</span>:
+        hr.update(ravi.id, title=<span class="n">&quot;Boss&quot;</span>)
+    <span class="k">except</span> HRError <span class="k">as</span> error:
+        print(<span class="n">&quot;   changing a former employee -&gt;&quot;</span>, error)
+    print()
+
+    print(<span class="n">&quot;8. A JSON file survives a restart, and no temporary file is left behind&quot;</span>)
+    <span class="k">with</span> tempfile.TemporaryDirectory() <span class="k">as</span> folder:
+        path = Path(folder) / <span class="n">&quot;staff.json&quot;</span>
+        first = EmployeeService(JsonRepository(path), today=<span class="k">lambda</span>: TODAY)
+        one = first.hire(<span class="n">&quot;Meera Rao&quot;</span>, <span class="n">&quot;meera@example.com&quot;</span>, <span class="n">&quot;Management&quot;</span>, <span class="n">&quot;CEO&quot;</span>, <span class="n">25_000_00</span>, hired=date(<span class="n">2015</span>, <span class="n">3</span>, <span class="n">1</span>))
+        first.give_raise(one.id, <span class="n">4</span>)
+        second = EmployeeService(JsonRepository(path), today=<span class="k">lambda</span>: TODAY)
+        print(<span class="n">&quot;   after reopening:&quot;</span>, second.get(one.id).name, pay(second.get(one.id).salary_cents), second.get(one.id).hired)
+        print(<span class="n">&quot;   next id continues:&quot;</span>, second.hire(<span class="n">&quot;Dev Shah&quot;</span>, <span class="n">&quot;dev@example.com&quot;</span>, <span class="n">&quot;Engineering&quot;</span>, <span class="n">&quot;CTO&quot;</span>, <span class="n">100_00</span>).id)
+        print(<span class="n">&quot;   files in the folder:&quot;</span>, sorted(p.name <span class="k">for</span> p <span class="k">in</span> Path(folder).iterdir()))
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+1. Hire a small company
+   ids, in the order they were hired: [1, 2, 3, 4, 5]
+   emails are stored in lower case: meera@example.com
+
+2. Read and search
+   Engineering: [&#x27;Asha Nair&#x27;, &#x27;Dev Shah&#x27;, &#x27;Ravi Iyer&#x27;]
+   names containing &#x27;AN&#x27;, any case: [&#x27;Kiran Das&#x27;]
+   headcount: {&#x27;Engineering&#x27;: 3, &#x27;Management&#x27;: 1, &#x27;Sales&#x27;: 1}
+   payroll of Engineering: 34,700.00
+
+3. Update: records are frozen, so an update makes a new record
+   title before and after: Tester -&gt; Senior Tester | different objects: True
+   a 10% raise on 7,200.00: 7,200.00 -&gt; 7,920.00
+
+4. Changes that must be refused
+   same email, other case       -&gt; DuplicateEmail: asha@example.com is already used
+   hired next year              -&gt; InvalidEmployee: hire date 2027-01-01 is in the future
+   make the CEO report to Asha  -&gt; InvalidEmployee: that would make a management loop
+   change the id                -&gt; InvalidEmployee: cannot change: id
+   let the CTO leave            -&gt; HasReports: employee 2 still has reports: Asha Nair, Ravi Iyer
+   delete the CTO               -&gt; HasReports: employee 2 still has reports: Asha Nair, Ravi Iyer
+
+5. The org chart
+Meera Rao (CEO)
+  Dev Shah (CTO)
+    Asha Nair (Engineer)
+    Ravi Iyer (Senior Tester)
+  Kiran Das (Account Manager)
+
+6. Dates, with today = 2026-06-15
+   Meera Rao  hired 2015-03-01: 11 years, 3 months
+   Asha Nair  hired 2020-02-29: 6 years, 3 months
+   Ravi Iyer  hired 2023-06-20: 2 years, 11 months
+   anniversaries in the next 30 days:
+     2026-06-20  Ravi Iyer (3 years)
+   Asha started on 29 Feb 2020. Her anniversaries: 2027-02-28 (common year) and 2028-02-29 (leap year)
+
+7. Leaving the company
+   Ravi&#x27;s tenure is counted up to the day he left: (2, 11)
+   headcount now: {&#x27;Engineering&#x27;: 2, &#x27;Management&#x27;: 1, &#x27;Sales&#x27;: 1} | still searchable with active_only=False: 5
+   changing a former employee -&gt; an employee who has left cannot be changed
+
+8. A JSON file survives a restart, and no temporary file is left behind
+   after reopening: Meera Rao 26,000.00 2015-03-01
+   next id continues: 2
+   files in the folder: [&#x27;staff.json&#x27;]
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 177 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Run <code class="mono">main.py</code>. Section 3 shows <code class="mono">before is not after</code> after an update. Why does <code class="mono">dataclasses.replace</code> make a new record, and what does that protect you from?</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">years_between(start, end)</code>: completed years, so 2020-02-29 to 2021-02-28 is 0. No loops are needed.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">next_anniversary(hired, on)</code> that returns the first anniversary on or after <code class="mono">on</code>, treating 29 February as 28 February in a common year.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Add <code class="mono">EmployeeService.transfer(id, department, manager_id)</code> that changes both together, or neither. Add tests that run on both stores.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">business_days_between(start, end)</code>: Monday to Friday days from <code class="mono">start</code> up to but not including <code class="mono">end</code>.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Add a <code class="mono">history</code> list to every record (who changed what, on which day) and keep it in the JSON file. A record must never lose its history.</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: dates kept as text, a manager loop, and a file written in place. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">08-capstones/49-employee-management-system</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Install the tools first: python3 -m pip install -r requirements-dev.txt</span></div>
+      </div>
+      <a class="navcard" href="program-50.html"><span class="k2">Next</span><span class="v">50 Concurrent Order Processing System</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>
