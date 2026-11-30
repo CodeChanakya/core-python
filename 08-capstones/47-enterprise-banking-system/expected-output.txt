@@ -1,0 +1,47 @@
+1. Money is cents, and text is parsed without a float
+   parse_amount('12.50'   ) = 1250
+   parse_amount('7'       ) = 700
+   parse_amount('1,234.5' ) = 123450
+   parse_amount('0.05'    ) = 5
+   parse_amount('12.345'  ) refused: amount has more than 2 decimal places
+   parse_amount('-3'      ) refused: amount must be more than zero
+   parse_amount('abc'     ) refused: 'abc' is not an amount
+   format_cents(123456789) = 1,234,567.89
+
+2. Open accounts, deposit, withdraw
+   Asha's account: 1 | Ravi's account: 2
+   deposit 25.50 into Asha's: 125.50
+   withdraw 10.00 from Asha's: 115.50
+
+3. A transfer
+   Asha now has 75.50 and Ravi has 40.00
+   money in the bank: 115.50
+
+4. Things that must fail, and what is left behind
+   overdraw Ravi by 1.00   -> InsufficientFunds: account 2 has 4000 cents, 4100 wanted
+   transfer to account 99  -> AccountNotFound: account 99 does not exist
+   transfer to yourself    -> SameAccount: cannot transfer to the same account
+   balances unchanged: 75.50 40.00
+
+5. A transfer that dies halfway is undone completely
+   the second half failed: disk full
+   Asha's balance, Ravi's balance and Asha's history length are the same as before: True
+
+6. The audit re-adds the whole ledger
+   problems found: []
+   after someone edits a balance by hand:
+    - account 2: balance 4500 but the ledger adds up to 4000
+    - account 2: last ledger line says 4000, balance is 4500
+
+7. A statement, and text that tries to inject SQL
+Statement for account 2, owner Ravi
+  open                0.00        0.00
+  transfer_in        40.00       40.00 (with 1)
+  balance: 40.00
+   the owner is stored as plain text: Robert'); DROP TABLE accounts;--
+   the accounts table is still there: 3 accounts
+
+8. A file database survives a restart
+   after reopening, Meera has: 250.00
+   audit: []
+   (error details: wanted 1000000000 cents)

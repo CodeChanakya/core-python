@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-commerce Order Management | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase 08 · Capstones · Program 48 of 51</p>
+    <h1>E-commerce Order Management</h1>
+    <div class="tags">
+      <span class="tag">Advanced</span>
+      <span class="chip" style="background:#fff">dataclasses</span>
+      <span class="chip" style="background:#fff">Enum state machine</span>
+      <span class="chip" style="background:#fff">strategy pattern</span>
+      <span class="chip" style="background:#fff">Capstone</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>An online shop sells things it has in stock, at prices that change, with discounts that stack and a delivery charge that depends on the basket. An order then walks through a life cycle: it is <b>new</b>, then <b>paid</b>, then <b>shipped</b>, then <b>delivered</b>, and until it ships it can be <b>cancelled</b>. Every step has rules, and every rule is a place for a bug: selling the same last item twice, charging today&#x27;s price for yesterday&#x27;s order, shipping something unpaid.</p>
+        <p>This capstone builds that shop in plain Python. Products, lines and customers are <b>dataclasses</b>. The order&#x27;s status is an <b>Enum</b> with a table of allowed moves. Discounts and shipping are <b>strategies</b>: small objects with the same method, which the pricing engine can combine in any mix. Stock is reserved <b>all or nothing</b>. Listeners (the <b>observer</b> pattern) hear about every change. The tests cover all the rules, and a table-driven test tries every pair of statuses.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-48.svg"><img src="flows/program-48.svg" alt="Flow of Program 48, E-commerce Order Management, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A shop counter with a clipboard. A customer asks for items; the clerk checks the shelves for all of them at once, writes the prices on the slip, works out the total, and then the slip moves along a line: paid, packed, delivered.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>The status is a finite state machine: an Enum plus a dict from state to the frozenset of allowed targets, so legality is data and one parametrised test can try every pair. Pricing uses the strategy pattern (duck-typed objects with one method) so rules compose without if-chains; percentages use integer arithmetic with half-up rounding, and the discount total is capped at the subtotal. Reservation validates everything before mutating anything, which gives all-or-nothing behaviour without needing a rollback.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>Customer and items</b> (input): Who is buying, and a list of (sku, quantity).</li><li><b>Reserve all or nothing</b> (check): Every item must be in stock, or none is taken.</li><li><b>Price with strategies</b> (work): Discounts and shipping rules are combined into a quote.</li><li><b>The order and its status</b> (store): Prices are copied in. A table says which moves are allowed.</li><li><b>Events and revenue</b> (result): Listeners hear every change, and revenue counts only money kept.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Eight demos: a quote with three discounts, free shipping, an oversell attempt, a whole life cycle, refused moves, a cancellation and the event log.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/shop/models.py</b><span class="d">The dataclasses, the <code class="mono">Status</code> Enum and the table of allowed moves.</span></span></li>
+          <li><span class="badge">3</span><span><b>src/shop/pricing.py</b><span class="d">Discount and shipping strategies, and the engine that combines them.</span></span></li>
+          <li><span class="badge">4</span><span><b>src/shop/catalog.py</b><span class="d">Stock, and reserving several items all or nothing.</span></span></li>
+          <li><span class="badge">5</span><span><b>src/shop/orders.py</b><span class="d">The <code class="mono">OrderService</code>: place, pay, ship, deliver, cancel, and the listeners.</span></span></li>
+          <li><span class="badge">6</span><span><b>tests/test_lifecycle.py</b><span class="d">Every pair of statuses, tried.</span></span></li>
+          <li><span class="badge">7</span><span><b>tests/test_pricing.py</b><span class="d">Each strategy alone, then combined, with the rounding rules.</span></span></li>
+          <li><span class="badge">8</span><span><b>broken/</b><span class="d">Selling the last item twice, a price that changes under a paid order, and a status set to anything.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/shop/models.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;The things the shop talks about. Prices are whole cents.&quot;&quot;&quot;</span>
+<span class="k">from</span> dataclasses <span class="k">import</span> dataclass, field
+<span class="k">from</span> enum <span class="k">import</span> Enum
+
+TIERS = (<span class="n">&quot;standard&quot;</span>, <span class="n">&quot;silver&quot;</span>, <span class="n">&quot;gold&quot;</span>)
+
+
+<span class="k">class</span> <span class="t">Status</span>(Enum):
+    NEW = <span class="n">&quot;new&quot;</span>
+    PAID = <span class="n">&quot;paid&quot;</span>
+    SHIPPED = <span class="n">&quot;shipped&quot;</span>
+    DELIVERED = <span class="n">&quot;delivered&quot;</span>
+    CANCELLED = <span class="n">&quot;cancelled&quot;</span>
+
+
+<span class="c"># The whole life cycle in one table: from each status, the statuses an order may move to.</span>
+ALLOWED = {
+    Status.NEW: frozenset({Status.PAID, Status.CANCELLED}),
+    Status.PAID: frozenset({Status.SHIPPED, Status.CANCELLED}),
+    Status.SHIPPED: frozenset({Status.DELIVERED}),
+    Status.DELIVERED: frozenset(),
+    Status.CANCELLED: frozenset(),
+}
+
+
+@dataclass(frozen=<span class="k">True</span>)
+<span class="k">class</span> <span class="t">Product</span>:
+    sku: <span class="t">str</span>
+    name: <span class="t">str</span>
+    price_cents: <span class="t">int</span>
+
+    <span class="k">def</span> <span class="t">__post_init__</span>(<span class="k">self</span>):
+        <span class="k">if</span> <span class="k">not</span> <span class="k">self</span>.sku.strip() <span class="k">or</span> <span class="k">not</span> <span class="k">self</span>.name.strip():
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;a product needs a sku and a name&quot;</span>)
+        <span class="k">if</span> isinstance(<span class="k">self</span>.price_cents, <span class="t">bool</span>) <span class="k">or</span> <span class="k">not</span> isinstance(<span class="k">self</span>.price_cents, <span class="t">int</span>) <span class="k">or</span> <span class="k">self</span>.price_cents &lt;= <span class="n">0</span>:
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;price_cents must be a whole number above zero&quot;</span>)
+
+
+@dataclass(frozen=<span class="k">True</span>)
+<span class="k">class</span> <span class="t">Customer</span>:
+    name: <span class="t">str</span>
+    tier: <span class="t">str</span> = <span class="n">&quot;standard&quot;</span>
+
+    <span class="k">def</span> <span class="t">__post_init__</span>(<span class="k">self</span>):
+        <span class="k">if</span> <span class="k">not</span> <span class="k">self</span>.name.strip():
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;a customer needs a name&quot;</span>)
+        <span class="k">if</span> <span class="k">self</span>.tier <span class="k">not</span> <span class="k">in</span> TIERS:
+            <span class="k">raise</span> <span class="t">ValueError</span>(f&quot;tier must be one of {<span class="n">&#x27;, &#x27;</span>.join(TIERS)}&quot;)
+
+
+@dataclass(frozen=<span class="k">True</span>)
+<span class="k">class</span> <span class="t">Line</span>:
+    <span class="n">&quot;&quot;&quot;One row of an order. It COPIES the name and price when the order is placed, so later price changes cannot touch it.&quot;&quot;&quot;</span>
+    sku: <span class="t">str</span>
+    name: <span class="t">str</span>
+    unit_cents: <span class="t">int</span>
+    qty: <span class="t">int</span>
+
+    @property
+    <span class="k">def</span> <span class="t">total_cents</span>(<span class="k">self</span>):
+        <span class="k">return</span> <span class="k">self</span>.unit_cents * <span class="k">self</span>.qty
+
+
+@dataclass(frozen=<span class="k">True</span>)
+<span class="k">class</span> <span class="t">Quote</span>:
+    <span class="n">&quot;&quot;&quot;What an order costs, and why.&quot;&quot;&quot;</span>
+    subtotal_cents: <span class="t">int</span>
+    discounts: <span class="t">tuple</span>          <span class="c"># of (name, cents) pairs</span>
+    shipping_cents: <span class="t">int</span>
+    total_cents: <span class="t">int</span>
+
+
+@dataclass(frozen=<span class="k">True</span>)
+<span class="k">class</span> <span class="t">Event</span>:
+    <span class="n">&quot;&quot;&quot;Told to every listener when an order changes status. `old` is None for a new order.&quot;&quot;&quot;</span>
+    order_id: <span class="t">str</span>
+    old: Status | <span class="k">None</span>
+    new: Status
+
+
+@dataclass
+<span class="k">class</span> <span class="t">Order</span>:
+    id: <span class="t">str</span>
+    customer: Customer
+    lines: <span class="t">tuple</span>
+    quote: Quote
+    status: Status = Status.NEW
+    history: <span class="t">list</span> = field(default_factory=<span class="t">list</span>)       <span class="c"># the statuses it has been in, in order</span>
+
+    <span class="k">def</span> <span class="t">__post_init__</span>(<span class="k">self</span>):
+        <span class="k">self</span>.history.append(<span class="k">self</span>.status)</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/shop/pricing.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Strategies: small objects that all answer the same question, so the engine can mix them freely.
+
+A discount strategy has `name` and `amount(lines, customer, subtotal_cents) -&gt; cents off`.
+A shipping strategy has `cost(amount_after_discounts_cents) -&gt; cents`.
+&quot;&quot;&quot;</span>
+<span class="k">from</span> .models <span class="k">import</span> Quote
+
+
+<span class="k">def</span> <span class="t">percent_of</span>(cents, percent):
+    <span class="n">&quot;&quot;&quot;percent% of an amount, rounded half up, using whole numbers only: percent_of(1099, 10) = 110.&quot;&quot;&quot;</span>
+    <span class="k">if</span> cents &lt; <span class="n">0</span> <span class="k">or</span> <span class="k">not</span> <span class="n">0</span> &lt;= percent &lt;= <span class="n">100</span>:
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="n">&quot;cents must not be negative and percent must be between 0 and 100&quot;</span>)
+    <span class="k">return</span> (cents * percent + <span class="n">50</span>) // <span class="n">100</span>
+
+
+<span class="k">class</span> <span class="t">BulkDiscount</span>:
+    <span class="n">&quot;&quot;&quot;`percent`% off every line where at least `min_qty` of the same product are bought.&quot;&quot;&quot;</span>
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, min_qty, percent):
+        <span class="k">self</span>.min_qty, <span class="k">self</span>.percent = min_qty, percent
+        <span class="k">self</span>.name = f&quot;bulk {percent}% on {min_qty}+&quot;
+
+    <span class="k">def</span> <span class="t">amount</span>(<span class="k">self</span>, lines, customer, subtotal_cents):
+        <span class="k">return</span> sum(percent_of(line.total_cents, <span class="k">self</span>.percent) <span class="k">for</span> line <span class="k">in</span> lines <span class="k">if</span> line.qty &gt;= <span class="k">self</span>.min_qty)
+
+
+<span class="k">class</span> <span class="t">TierDiscount</span>:
+    <span class="n">&quot;&quot;&quot;A percentage of the whole subtotal that depends on the customer&#x27;s tier.&quot;&quot;&quot;</span>
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, percent_by_tier):
+        <span class="k">self</span>.percent_by_tier = <span class="t">dict</span>(percent_by_tier)
+        <span class="k">self</span>.name = <span class="n">&quot;loyalty&quot;</span>
+
+    <span class="k">def</span> <span class="t">amount</span>(<span class="k">self</span>, lines, customer, subtotal_cents):
+        <span class="k">return</span> percent_of(subtotal_cents, <span class="k">self</span>.percent_by_tier.get(customer.tier, <span class="n">0</span>))
+
+
+<span class="k">class</span> <span class="t">CouponOff</span>:
+    <span class="n">&quot;&quot;&quot;A fixed amount off, only when the subtotal reaches `min_spend_cents`.&quot;&quot;&quot;</span>
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, code, cents, min_spend_cents=<span class="n">0</span>):
+        <span class="k">self</span>.code, <span class="k">self</span>.cents, <span class="k">self</span>.min_spend_cents = code, cents, min_spend_cents
+        <span class="k">self</span>.name = f&quot;coupon {code}&quot;
+
+    <span class="k">def</span> <span class="t">amount</span>(<span class="k">self</span>, lines, customer, subtotal_cents):
+        <span class="k">return</span> <span class="k">self</span>.cents <span class="k">if</span> subtotal_cents &gt;= <span class="k">self</span>.min_spend_cents <span class="k">else</span> <span class="n">0</span>
+
+
+<span class="k">class</span> <span class="t">FlatShipping</span>:
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, cents):
+        <span class="k">self</span>.cents = cents
+
+    <span class="k">def</span> <span class="t">cost</span>(<span class="k">self</span>, amount_cents):
+        <span class="k">return</span> <span class="k">self</span>.cents
+
+
+<span class="k">class</span> <span class="t">FreeShippingOver</span>:
+    <span class="n">&quot;&quot;&quot;Shipping is free when the goods (after discounts) cost at least `threshold_cents`.&quot;&quot;&quot;</span>
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, threshold_cents, otherwise_cents):
+        <span class="k">self</span>.threshold_cents, <span class="k">self</span>.otherwise_cents = threshold_cents, otherwise_cents
+
+    <span class="k">def</span> <span class="t">cost</span>(<span class="k">self</span>, amount_cents):
+        <span class="k">return</span> <span class="n">0</span> <span class="k">if</span> amount_cents &gt;= <span class="k">self</span>.threshold_cents <span class="k">else</span> <span class="k">self</span>.otherwise_cents
+
+
+<span class="k">def</span> <span class="t">price_order</span>(lines, customer, discounts=(), shipping=<span class="k">None</span>):
+    <span class="n">&quot;&quot;&quot;Combine the strategies into a Quote.
+
+    Every discount looks at the ORIGINAL prices. Their sum is capped at the subtotal, so the goods never cost less than nothing.
+    Shipping is decided on what is left to pay for the goods.
+    &quot;&quot;&quot;</span>
+    subtotal = sum(line.total_cents <span class="k">for</span> line <span class="k">in</span> lines)
+    applied, remaining = [], subtotal
+    <span class="k">for</span> rule <span class="k">in</span> discounts:
+        cents = min(rule.amount(lines, customer, subtotal), remaining)
+        <span class="k">if</span> cents &gt; <span class="n">0</span>:
+            applied.append((rule.name, cents))
+            remaining -= cents
+    delivery = shipping.cost(remaining) <span class="k">if</span> shipping <span class="k">is</span> <span class="k">not</span> <span class="k">None</span> <span class="k">and</span> lines <span class="k">else</span> <span class="n">0</span>
+    <span class="k">return</span> Quote(subtotal, <span class="t">tuple</span>(applied), delivery, remaining + delivery)</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/shop/orders.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;The OrderService: it places orders and moves them through their life cycle.&quot;&quot;&quot;</span>
+<span class="k">from</span> .catalog <span class="k">import</span> check_qty
+<span class="k">from</span> .errors <span class="k">import</span> EmptyOrder, InvalidTransition, OrderNotFound, PaymentMismatch
+<span class="k">from</span> .models <span class="k">import</span> ALLOWED, Event, Line, Order, Status
+<span class="k">from</span> .pricing <span class="k">import</span> price_order
+
+_REVENUE = {Status.PAID, Status.SHIPPED, Status.DELIVERED}
+
+
+<span class="k">class</span> <span class="t">OrderService</span>:
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, catalog, discounts=(), shipping=<span class="k">None</span>, listeners=()):
+        <span class="k">self</span>.catalog = catalog
+        <span class="k">self</span>.discounts = <span class="t">tuple</span>(discounts)
+        <span class="k">self</span>.shipping = shipping
+        <span class="k">self</span>.listeners = <span class="t">list</span>(listeners)
+        <span class="k">self</span>.listener_errors = []                 <span class="c"># a broken listener must not undo an order, so its errors are kept here</span>
+        <span class="k">self</span>._orders = {}
+        <span class="k">self</span>._counter = <span class="n">0</span>
+
+    <span class="c"># ---- helpers ---------------------------------------------------------------------------------</span>
+    <span class="k">def</span> <span class="t">_emit</span>(<span class="k">self</span>, order, old):
+        event = Event(order.id, old, order.status)
+        <span class="k">for</span> listener <span class="k">in</span> <span class="k">self</span>.listeners:
+            <span class="k">try</span>:
+                listener(event)
+            <span class="k">except</span> <span class="t">Exception</span> <span class="k">as</span> error:                    <span class="c"># noqa: BLE001  (the whole point is to keep going)</span>
+                <span class="k">self</span>.listener_errors.append((event, error))
+
+    <span class="k">def</span> <span class="t">_move</span>(<span class="k">self</span>, order_id, new):
+        order = <span class="k">self</span>.get(order_id)
+        <span class="k">if</span> new <span class="k">not</span> <span class="k">in</span> ALLOWED[order.status]:
+            <span class="k">raise</span> InvalidTransition(order.id, order.status, new)
+        old, order.status = order.status, new
+        order.history.append(new)
+        <span class="k">self</span>._emit(order, old)
+        <span class="k">return</span> order
+
+    @staticmethod
+    <span class="k">def</span> <span class="t">_wanted</span>(order):
+        <span class="k">return</span> {line.sku: line.qty <span class="k">for</span> line <span class="k">in</span> order.lines}
+
+    <span class="c"># ---- the life cycle --------------------------------------------------------------------------</span>
+    <span class="k">def</span> <span class="t">place_order</span>(<span class="k">self</span>, customer, items):
+        <span class="n">&quot;&quot;&quot;`items` is a list of (sku, qty). Repeated skus are merged. Stock is reserved, prices are copied into the order.&quot;&quot;&quot;</span>
+        wanted = {}
+        <span class="k">for</span> sku, qty <span class="k">in</span> items:
+            wanted[sku] = wanted.get(sku, <span class="n">0</span>) + check_qty(qty)
+        <span class="k">if</span> <span class="k">not</span> wanted:
+            <span class="k">raise</span> EmptyOrder(<span class="n">&quot;an order needs at least one item&quot;</span>)
+        lines = []
+        <span class="k">for</span> sku, qty <span class="k">in</span> wanted.items():
+            product = <span class="k">self</span>.catalog.product(sku)
+            lines.append(Line(product.sku, product.name, product.price_cents, qty))
+        <span class="k">self</span>.catalog.reserve(wanted)                   <span class="c"># may raise InsufficientStock: then nothing was taken</span>
+        <span class="k">self</span>._counter += <span class="n">1</span>
+        order = Order(f&quot;ORD-{<span class="k">self</span>._counter:04d}&quot;, customer, <span class="t">tuple</span>(lines), price_order(lines, customer, <span class="k">self</span>.discounts, <span class="k">self</span>.shipping))
+        <span class="k">self</span>._orders[order.id] = order
+        <span class="k">self</span>._emit(order, <span class="k">None</span>)
+        <span class="k">return</span> order
+
+    <span class="k">def</span> <span class="t">pay</span>(<span class="k">self</span>, order_id, paid_cents):
+        order = <span class="k">self</span>.get(order_id)
+        <span class="k">if</span> order.status <span class="k">is</span> Status.NEW <span class="k">and</span> paid_cents != order.quote.total_cents:
+            <span class="k">raise</span> PaymentMismatch(order.id, order.quote.total_cents, paid_cents)
+        <span class="k">return</span> <span class="k">self</span>._move(order_id, Status.PAID)
+
+    <span class="k">def</span> <span class="t">ship</span>(<span class="k">self</span>, order_id):
+        <span class="k">return</span> <span class="k">self</span>._move(order_id, Status.SHIPPED)
+
+    <span class="k">def</span> <span class="t">deliver</span>(<span class="k">self</span>, order_id):
+        <span class="k">return</span> <span class="k">self</span>._move(order_id, Status.DELIVERED)
+
+    <span class="k">def</span> <span class="t">cancel</span>(<span class="k">self</span>, order_id):
+        <span class="n">&quot;&quot;&quot;Cancel an order that has not shipped. The stock goes back. Returns the cents to refund (0 if it was never paid).&quot;&quot;&quot;</span>
+        order = <span class="k">self</span>.get(order_id)
+        was_paid = order.status <span class="k">is</span> Status.PAID
+        <span class="k">self</span>._move(order_id, Status.CANCELLED)
+        <span class="k">self</span>.catalog.release(<span class="k">self</span>._wanted(order))
+        <span class="k">return</span> order.quote.total_cents <span class="k">if</span> was_paid <span class="k">else</span> <span class="n">0</span>
+
+    <span class="c"># ---- looking ---------------------------------------------------------------------------------</span>
+    <span class="k">def</span> <span class="t">get</span>(<span class="k">self</span>, order_id):
+        <span class="k">try</span>:
+            <span class="k">return</span> <span class="k">self</span>._orders[order_id]
+        <span class="k">except</span> <span class="t">KeyError</span>:
+            <span class="k">raise</span> OrderNotFound(order_id) <span class="k">from</span> <span class="k">None</span>
+
+    <span class="k">def</span> <span class="t">orders_for</span>(<span class="k">self</span>, customer_name):
+        <span class="k">return</span> [order <span class="k">for</span> order <span class="k">in</span> <span class="k">self</span>._orders.values() <span class="k">if</span> order.customer.name == customer_name]
+
+    <span class="k">def</span> <span class="t">in_status</span>(<span class="k">self</span>, status):
+        <span class="k">return</span> [order <span class="k">for</span> order <span class="k">in</span> <span class="k">self</span>._orders.values() <span class="k">if</span> order.status <span class="k">is</span> status]
+
+    <span class="k">def</span> <span class="t">revenue_cents</span>(<span class="k">self</span>):
+        <span class="n">&quot;&quot;&quot;Money kept: orders that are paid, shipped or delivered.&quot;&quot;&quot;</span>
+        <span class="k">return</span> sum(order.quote.total_cents <span class="k">for</span> order <span class="k">in</span> <span class="k">self</span>._orders.values() <span class="k">if</span> order.status <span class="k">in</span> _REVENUE)</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>tests/test_lifecycle.py</b></div>
+<pre class="code"><span class="k">import</span> itertools
+
+<span class="k">import</span> pytest
+
+<span class="k">from</span> shop <span class="k">import</span> (ALLOWED, EmptyOrder, InsufficientStock, InvalidQuantity, InvalidTransition, OrderNotFound,
+                  PaymentMismatch, Status, UnknownProduct)
+
+DRIVERS = {
+    Status.NEW: <span class="k">lambda</span> service, order: <span class="k">None</span>,
+    Status.PAID: <span class="k">lambda</span> service, order: service.pay(order.id, order.quote.total_cents),
+    Status.SHIPPED: <span class="k">lambda</span> service, order: (service.pay(order.id, order.quote.total_cents), service.ship(order.id)),
+    Status.DELIVERED: <span class="k">lambda</span> service, order: (service.pay(order.id, order.quote.total_cents), service.ship(order.id),
+                                              service.deliver(order.id)),
+    Status.CANCELLED: <span class="k">lambda</span> service, order: service.cancel(order.id),
+}
+MOVES = {
+    Status.PAID: <span class="k">lambda</span> service, order: service.pay(order.id, order.quote.total_cents),
+    Status.SHIPPED: <span class="k">lambda</span> service, order: service.ship(order.id),
+    Status.DELIVERED: <span class="k">lambda</span> service, order: service.deliver(order.id),
+    Status.CANCELLED: <span class="k">lambda</span> service, order: service.cancel(order.id),
+}
+
+
+<span class="k">def</span> <span class="t">new_order</span>(service, customer):
+    <span class="k">return</span> service.place_order(customer, [(<span class="n">&quot;MS-2&quot;</span>, <span class="n">1</span>)])
+
+
+@pytest.mark.parametrize(<span class="n">&quot;start, target&quot;</span>, [(a, b) <span class="k">for</span> a, b <span class="k">in</span> itertools.product(Status, repeat=<span class="n">2</span>) <span class="k">if</span> b <span class="k">is</span> <span class="k">not</span> Status.NEW], ids=<span class="k">lambda</span> status: status.value)
+<span class="k">def</span> <span class="t">test_every_pair_of_statuses</span>(service, ravi, start, target):
+    <span class="n">&quot;&quot;&quot;20 combinations (nothing ever moves back to new): the move works exactly when the table says it may, else nothing changes.&quot;&quot;&quot;</span>
+    order = new_order(service, ravi)
+    DRIVERS[start](service, order)
+    <span class="k">assert</span> order.status <span class="k">is</span> start
+    before = <span class="t">list</span>(order.history)
+    <span class="k">if</span> target <span class="k">in</span> ALLOWED[start]:
+        MOVES[target](service, order)
+        <span class="k">assert</span> order.status <span class="k">is</span> target
+        <span class="k">assert</span> order.history == [*before, target]
+    <span class="k">else</span>:
+        <span class="k">with</span> pytest.raises(InvalidTransition) <span class="k">as</span> caught:
+            MOVES[target](service, order)
+        <span class="k">assert</span> (caught.value.old, caught.value.new) == (start, target)
+        <span class="k">assert</span> order.status <span class="k">is</span> start <span class="k">and</span> order.history == before
+
+
+<span class="k">def</span> <span class="t">test_the_happy_path</span>(service, ravi):
+    order = new_order(service, ravi)
+    service.pay(order.id, order.quote.total_cents)
+    service.ship(order.id)
+    service.deliver(order.id)
+    <span class="k">assert</span> order.history == [Status.NEW, Status.PAID, Status.SHIPPED, Status.DELIVERED]
+
+
+<span class="k">def</span> <span class="t">test_order_numbers_count_up</span>(service, ravi):
+    <span class="k">assert</span> [new_order(service, ravi).id <span class="k">for</span> _ <span class="k">in</span> <span class="t">range</span>(<span class="n">3</span>)] == [<span class="n">&quot;ORD-0001&quot;</span>, <span class="n">&quot;ORD-0002&quot;</span>, <span class="n">&quot;ORD-0003&quot;</span>]
+
+
+@pytest.mark.parametrize(<span class="n">&quot;paid&quot;</span>, [<span class="n">0</span>, <span class="n">1</span>, <span class="n">2_499</span>, <span class="n">2_501</span>, <span class="n">10_000</span>])
+<span class="k">def</span> <span class="t">test_paying_the_wrong_amount</span>(service, ravi, paid):
+    order = new_order(service, ravi)                 <span class="c"># a mouse is 20.00 plus 5.00 shipping</span>
+    <span class="k">assert</span> order.quote.total_cents == <span class="n">2_500</span>
+    <span class="k">with</span> pytest.raises(PaymentMismatch) <span class="k">as</span> caught:
+        service.pay(order.id, paid)
+    <span class="k">assert</span> (caught.value.expected, caught.value.paid) == (<span class="n">2_500</span>, paid)
+    <span class="k">assert</span> order.status <span class="k">is</span> Status.NEW
+
+
+<span class="k">def</span> <span class="t">test_paying_twice_is_an_invalid_move_not_a_payment_error</span>(service, ravi):
+    order = new_order(service, ravi)
+    service.pay(order.id, order.quote.total_cents)
+    <span class="k">with</span> pytest.raises(InvalidTransition):
+        service.pay(order.id, <span class="n">1</span>)
+
+
+<span class="k">def</span> <span class="t">test_placing_an_order_reserves_the_stock</span>(service, catalog, ravi):
+    service.place_order(ravi, [(<span class="n">&quot;MS-2&quot;</span>, <span class="n">2</span>), (<span class="n">&quot;CB-3&quot;</span>, <span class="n">7</span>)])
+    <span class="k">assert</span> (catalog.available(<span class="n">&quot;MS-2&quot;</span>), catalog.available(<span class="n">&quot;CB-3&quot;</span>)) == (<span class="n">3</span>, <span class="n">93</span>)
+
+
+<span class="k">def</span> <span class="t">test_repeated_skus_are_merged</span>(service, ravi):
+    order = service.place_order(ravi, [(<span class="n">&quot;MS-2&quot;</span>, <span class="n">1</span>), (<span class="n">&quot;CB-3&quot;</span>, <span class="n">2</span>), (<span class="n">&quot;MS-2&quot;</span>, <span class="n">2</span>)])
+    <span class="k">assert</span> [(line.sku, line.qty) <span class="k">for</span> line <span class="k">in</span> order.lines] == [(<span class="n">&quot;MS-2&quot;</span>, <span class="n">3</span>), (<span class="n">&quot;CB-3&quot;</span>, <span class="n">2</span>)]
+
+
+<span class="k">def</span> <span class="t">test_an_oversell_reserves_nothing_and_creates_no_order</span>(service, catalog, ravi):
+    <span class="k">with</span> pytest.raises(InsufficientStock):
+        service.place_order(ravi, [(<span class="n">&quot;KB-1&quot;</span>, <span class="n">2</span>), (<span class="n">&quot;MS-2&quot;</span>, <span class="n">6</span>)])
+    <span class="k">assert</span> (catalog.available(<span class="n">&quot;KB-1&quot;</span>), catalog.available(<span class="n">&quot;MS-2&quot;</span>)) == (<span class="n">10</span>, <span class="n">5</span>)
+    <span class="k">assert</span> service.orders_for(<span class="n">&quot;Ravi&quot;</span>) == []
+    <span class="k">assert</span> new_order(service, ravi).id == <span class="n">&quot;ORD-0001&quot;</span>           <span class="c"># the failed attempt did not use up a number</span>
+
+
+<span class="k">def</span> <span class="t">test_the_last_item_cannot_be_sold_twice</span>(service, ravi, asha):
+    service.place_order(ravi, [(<span class="n">&quot;MS-2&quot;</span>, <span class="n">5</span>)])
+    <span class="k">with</span> pytest.raises(InsufficientStock):
+        service.place_order(asha, [(<span class="n">&quot;MS-2&quot;</span>, <span class="n">1</span>)])
+
+
+@pytest.mark.parametrize(<span class="n">&quot;items, error&quot;</span>, [([], EmptyOrder), ([(<span class="n">&quot;NOPE&quot;</span>, <span class="n">1</span>)], UnknownProduct), ([(<span class="n">&quot;MS-2&quot;</span>, <span class="n">0</span>)], InvalidQuantity),
+                                          ([(<span class="n">&quot;MS-2&quot;</span>, -<span class="n">2</span>)], InvalidQuantity), ([(<span class="n">&quot;MS-2&quot;</span>, <span class="n">1.5</span>)], InvalidQuantity)])
+<span class="k">def</span> <span class="t">test_bad_orders</span>(service, catalog, ravi, items, error):
+    <span class="k">with</span> pytest.raises(error):
+        service.place_order(ravi, items)
+    <span class="k">assert</span> catalog.available(<span class="n">&quot;MS-2&quot;</span>) == <span class="n">5</span>
+
+
+<span class="k">def</span> <span class="t">test_the_price_is_copied_into_the_order</span>(service, catalog, ravi):
+    order = new_order(service, ravi)
+    catalog.set_price(<span class="n">&quot;MS-2&quot;</span>, <span class="n">9_999</span>)
+    <span class="k">assert</span> order.lines[<span class="n">0</span>].unit_cents == <span class="n">2_000</span>
+    service.pay(order.id, <span class="n">2_500</span>)                              <span class="c"># still the old price: the payment is accepted</span>
+    <span class="k">assert</span> new_order(service, ravi).lines[<span class="n">0</span>].unit_cents == <span class="n">9_999</span>
+
+
+<span class="k">def</span> <span class="t">test_cancelling_a_new_order_returns_the_stock_and_refunds_nothing</span>(service, catalog, ravi):
+    order = service.place_order(ravi, [(<span class="n">&quot;MS-2&quot;</span>, <span class="n">2</span>)])
+    <span class="k">assert</span> service.cancel(order.id) == <span class="n">0</span>
+    <span class="k">assert</span> catalog.available(<span class="n">&quot;MS-2&quot;</span>) == <span class="n">5</span>
+
+
+<span class="k">def</span> <span class="t">test_cancelling_a_paid_order_refunds_it</span>(service, catalog, ravi):
+    order = service.place_order(ravi, [(<span class="n">&quot;MS-2&quot;</span>, <span class="n">2</span>)])
+    service.pay(order.id, order.quote.total_cents)
+    <span class="k">assert</span> service.cancel(order.id) == order.quote.total_cents == <span class="n">4_500</span>
+    <span class="k">assert</span> catalog.available(<span class="n">&quot;MS-2&quot;</span>) == <span class="n">5</span>
+
+
+<span class="k">def</span> <span class="t">test_a_cancelled_order_cannot_return_stock_twice</span>(service, catalog, ravi):
+    order = service.place_order(ravi, [(<span class="n">&quot;MS-2&quot;</span>, <span class="n">2</span>)])
+    service.cancel(order.id)
+    <span class="k">with</span> pytest.raises(InvalidTransition):
+        service.cancel(order.id)
+    <span class="k">assert</span> catalog.available(<span class="n">&quot;MS-2&quot;</span>) == <span class="n">5</span>
+
+
+<span class="k">def</span> <span class="t">test_a_shipped_order_cannot_be_cancelled</span>(service, catalog, ravi):
+    order = service.place_order(ravi, [(<span class="n">&quot;MS-2&quot;</span>, <span class="n">2</span>)])
+    service.pay(order.id, order.quote.total_cents)
+    service.ship(order.id)
+    <span class="k">with</span> pytest.raises(InvalidTransition):
+        service.cancel(order.id)
+    <span class="k">assert</span> catalog.available(<span class="n">&quot;MS-2&quot;</span>) == <span class="n">3</span>
+
+
+<span class="k">def</span> <span class="t">test_an_unknown_order</span>(service):
+    <span class="k">for</span> action <span class="k">in</span> (service.get, service.ship, service.deliver, service.cancel):
+        <span class="k">with</span> pytest.raises(OrderNotFound, match=<span class="n">&quot;ORD-0099&quot;</span>):
+            action(<span class="n">&quot;ORD-0099&quot;</span>)
+    <span class="k">with</span> pytest.raises(OrderNotFound):
+        service.pay(<span class="n">&quot;ORD-0099&quot;</span>, <span class="n">1</span>)
+
+
+<span class="k">def</span> <span class="t">test_revenue_counts_only_money_kept</span>(service, ravi, asha):
+    first, second, third, fourth = (service.place_order(ravi, [(<span class="n">&quot;MS-2&quot;</span>, <span class="n">1</span>)]) <span class="k">for</span> _ <span class="k">in</span> <span class="t">range</span>(<span class="n">4</span>))
+    service.pay(first.id, <span class="n">2_500</span>)
+    service.pay(second.id, <span class="n">2_500</span>)
+    service.ship(second.id)
+    service.pay(third.id, <span class="n">2_500</span>)
+    service.cancel(third.id)
+    <span class="k">assert</span> service.revenue_cents() == <span class="n">5_000</span>                    <span class="c"># first (paid) and second (shipped); third refunded, fourth unpaid</span>
+    <span class="k">assert</span> fourth.status <span class="k">is</span> Status.NEW
+
+
+<span class="k">def</span> <span class="t">test_finding_orders</span>(service, ravi, asha):
+    mine = service.place_order(asha, [(<span class="n">&quot;CB-3&quot;</span>, <span class="n">1</span>)])
+    service.place_order(ravi, [(<span class="n">&quot;CB-3&quot;</span>, <span class="n">1</span>)])
+    <span class="k">assert</span> service.orders_for(<span class="n">&quot;Asha&quot;</span>) == [mine]
+    <span class="k">assert</span> service.in_status(Status.NEW) != [] <span class="k">and</span> service.in_status(Status.PAID) == []</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Eight demos of the shop. Everything printed is the same on every run.&quot;&quot;&quot;</span>
+<span class="k">import</span> sys
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+sys.path.insert(<span class="n">0</span>, <span class="t">str</span>(Path(__file__).resolve().parent))
+
+<span class="k">from</span> shop <span class="k">import</span> (BulkDiscount, Catalog, Customer, CouponOff, FreeShippingOver, InvalidTransition, OrderService,
+                  PaymentMismatch, Product, ShopError, Status, TierDiscount, percent_of)
+
+
+<span class="k">def</span> <span class="t">money</span>(cents):
+    <span class="k">return</span> f&quot;{cents // <span class="n">100</span>}.{cents % <span class="n">100</span>:02d}&quot;
+
+
+<span class="k">def</span> <span class="t">make_shop</span>(events=<span class="k">None</span>):
+    catalog = Catalog()
+    <span class="k">for</span> sku, name, price, stock <span class="k">in</span> [(<span class="n">&quot;KB-1&quot;</span>, <span class="n">&quot;Keyboard&quot;</span>, <span class="n">4999</span>, <span class="n">10</span>), (<span class="n">&quot;MS-2&quot;</span>, <span class="n">&quot;Mouse&quot;</span>, <span class="n">1999</span>, <span class="n">25</span>),
+                                    (<span class="n">&quot;CB-3&quot;</span>, <span class="n">&quot;Cable&quot;</span>, <span class="n">599</span>, <span class="n">100</span>), (<span class="n">&quot;MN-4&quot;</span>, <span class="n">&quot;Monitor&quot;</span>, <span class="n">15999</span>, <span class="n">3</span>)]:
+        catalog.add(Product(sku, name, price), stock)
+    discounts = [BulkDiscount(<span class="n">10</span>, <span class="n">10</span>), TierDiscount({<span class="n">&quot;silver&quot;</span>: <span class="n">5</span>, <span class="n">&quot;gold&quot;</span>: <span class="n">10</span>}), CouponOff(<span class="n">&quot;WELCOME5&quot;</span>, <span class="n">500</span>, <span class="n">5000</span>)]
+    <span class="k">return</span> OrderService(catalog, discounts, FreeShippingOver(<span class="n">7500</span>, <span class="n">499</span>), listeners=[events.append] <span class="k">if</span> events <span class="k">is</span> <span class="k">not</span> <span class="k">None</span> <span class="k">else</span> [])
+
+
+<span class="k">def</span> <span class="t">show_quote</span>(order):
+    quote = order.quote
+    print(f&quot;   {order.id} for {order.customer.name} ({order.customer.tier})&quot;)
+    <span class="k">for</span> line <span class="k">in</span> order.lines:
+        print(f&quot;     {line.qty:&gt;3} x {line.name:&lt;9}{money(line.unit_cents):&gt;8} = {money(line.total_cents):&gt;8}&quot;)
+    print(f&quot;     subtotal{money(quote.subtotal_cents):&gt;29}&quot;)
+    <span class="k">for</span> name, cents <span class="k">in</span> quote.discounts:
+        print(f&quot;     - {name:&lt;24}{money(cents):&gt;9}&quot;)
+    print(f&quot;     shipping{money(quote.shipping_cents):&gt;29}&quot;)
+    print(f&quot;     TOTAL{money(quote.total_cents):&gt;32}&quot;)
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    events = []
+    shop = make_shop(events)
+    asha, ravi = Customer(<span class="n">&quot;Asha&quot;</span>, <span class="n">&quot;gold&quot;</span>), Customer(<span class="n">&quot;Ravi&quot;</span>)
+
+    print(<span class="n">&quot;1. A quote with three discounts (each looks at the original prices)&quot;</span>)
+    first = shop.place_order(asha, [(<span class="n">&quot;CB-3&quot;</span>, <span class="n">10</span>), (<span class="n">&quot;KB-1&quot;</span>, <span class="n">1</span>)])
+    show_quote(first)
+    print(<span class="n">&quot;   rounding is half up, in whole cents: 10% of 10.99 =&quot;</span>, money(percent_of(<span class="n">1099</span>, <span class="n">10</span>)))
+    print()
+
+    print(<span class="n">&quot;2. A small basket pays for delivery; a big one does not&quot;</span>)
+    small = shop.place_order(ravi, [(<span class="n">&quot;CB-3&quot;</span>, <span class="n">2</span>)])
+    show_quote(small)
+    print()
+
+    print(<span class="n">&quot;3. Placing an order reserved the stock&quot;</span>)
+    print(<span class="n">&quot;   cables left:&quot;</span>, shop.catalog.available(<span class="n">&quot;CB-3&quot;</span>), <span class="n">&quot;(100 - 10 - 2) | keyboards left:&quot;</span>, shop.catalog.available(<span class="n">&quot;KB-1&quot;</span>))
+    print()
+
+    print(<span class="n">&quot;4. Selling more than there is: nothing at all is reserved&quot;</span>)
+    <span class="k">try</span>:
+        shop.place_order(ravi, [(<span class="n">&quot;MS-2&quot;</span>, <span class="n">5</span>), (<span class="n">&quot;MN-4&quot;</span>, <span class="n">4</span>)])
+    <span class="k">except</span> ShopError <span class="k">as</span> error:
+        print(<span class="n">&quot;   refused:&quot;</span>, error)
+    print(<span class="n">&quot;   mice left:&quot;</span>, shop.catalog.available(<span class="n">&quot;MS-2&quot;</span>), <span class="n">&quot;| monitors left:&quot;</span>, shop.catalog.available(<span class="n">&quot;MN-4&quot;</span>))
+    print()
+
+    print(<span class="n">&quot;5. The whole life cycle&quot;</span>)
+    shop.pay(first.id, first.quote.total_cents)
+    shop.ship(first.id)
+    shop.deliver(first.id)
+    print(<span class="n">&quot;   &quot;</span>, <span class="n">&quot; -&gt; &quot;</span>.join(status.value <span class="k">for</span> status <span class="k">in</span> first.history))
+    print()
+
+    print(<span class="n">&quot;6. Moves that are not allowed&quot;</span>)
+    <span class="k">for</span> label, action <span class="k">in</span> [(<span class="n">&quot;pay the wrong amount&quot;</span>, <span class="k">lambda</span>: shop.pay(small.id, <span class="n">1</span>)),
+                          (<span class="n">&quot;ship before paying&quot;</span>, <span class="k">lambda</span>: shop.ship(small.id)),
+                          (<span class="n">&quot;cancel a delivered order&quot;</span>, <span class="k">lambda</span>: shop.cancel(first.id))]:
+        <span class="k">try</span>:
+            action()
+        <span class="k">except</span> (InvalidTransition, PaymentMismatch) <span class="k">as</span> error:
+            print(f&quot;   {label:&lt;26}-&gt; {<span class="t">type</span>(error).__name__}: {error}&quot;)
+    print()
+
+    print(<span class="n">&quot;7. Cancelling a paid order refunds it and puts the stock back&quot;</span>)
+    shop.pay(small.id, small.quote.total_cents)
+    refund = shop.cancel(small.id)
+    print(<span class="n">&quot;   refund:&quot;</span>, money(refund), <span class="n">&quot;| cables left:&quot;</span>, shop.catalog.available(<span class="n">&quot;CB-3&quot;</span>), <span class="n">&quot;| status:&quot;</span>, small.status.value)
+    print()
+
+    print(<span class="n">&quot;8. Events heard by a listener, and the money kept&quot;</span>)
+    <span class="k">for</span> event <span class="k">in</span> events:
+        old = event.old.value <span class="k">if</span> event.old <span class="k">else</span> <span class="n">&quot;-&quot;</span>
+        print(f&quot;   {event.order_id}: {old:&lt;10}-&gt; {event.new.value}&quot;)
+    print(<span class="n">&quot;   revenue:&quot;</span>, money(shop.revenue_cents()), <span class="n">&quot;| delivered orders:&quot;</span>, len(shop.in_status(Status.DELIVERED)))
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+1. A quote with three discounts (each looks at the original prices)
+   ORD-0001 for Asha (gold)
+      10 x Cable        5.99 =    59.90
+       1 x Keyboard    49.99 =    49.99
+     subtotal                       109.89
+     - bulk 10% on 10+              5.99
+     - loyalty                     10.99
+     - coupon WELCOME5              5.00
+     shipping                         0.00
+     TOTAL                           87.91
+   rounding is half up, in whole cents: 10% of 10.99 = 1.10
+
+2. A small basket pays for delivery; a big one does not
+   ORD-0002 for Ravi (standard)
+       2 x Cable        5.99 =    11.98
+     subtotal                        11.98
+     shipping                         4.99
+     TOTAL                           16.97
+
+3. Placing an order reserved the stock
+   cables left: 88 (100 - 10 - 2) | keyboards left: 9
+
+4. Selling more than there is: nothing at all is reserved
+   refused: MN-4: 3 in stock, 4 wanted
+   mice left: 25 | monitors left: 3
+
+5. The whole life cycle
+    new -&gt; paid -&gt; shipped -&gt; delivered
+
+6. Moves that are not allowed
+   pay the wrong amount      -&gt; PaymentMismatch: order ORD-0002 costs 1697 cents, 1 paid
+   ship before paying        -&gt; InvalidTransition: order ORD-0002 cannot go from new to shipped
+   cancel a delivered order  -&gt; InvalidTransition: order ORD-0001 cannot go from delivered to cancelled
+
+7. Cancelling a paid order refunds it and puts the stock back
+   refund: 16.97 | cables left: 90 | status: cancelled
+
+8. Events heard by a listener, and the money kept
+   ORD-0001: -         -&gt; new
+   ORD-0002: -         -&gt; new
+   ORD-0001: new       -&gt; paid
+   ORD-0001: paid      -&gt; shipped
+   ORD-0001: shipped   -&gt; delivered
+   ORD-0002: new       -&gt; paid
+   ORD-0002: paid      -&gt; cancelled
+   revenue: 87.91 | delivered orders: 1
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 115 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Run <code class="mono">main.py</code>. Section 4 tries to buy 5 mice and 4 monitors, but only 3 monitors exist. Why are the mice not reserved either? Which method guarantees that?</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">percent_of(cents, percent)</code> with whole numbers only, rounding half up. 10% of 10.95 must be 1.10.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">three_for_two(unit_prices)</code>: in every group of three items, the cheapest is free. Return the cents taken off. Think about which items to group together.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Add <code class="mono">Status.RETURNED</code>, reachable from <code class="mono">DELIVERED</code> only, and <code class="mono">OrderService.return_order</code> that restocks and refunds. Update the table and the lifecycle tests.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">reachable(table, start)</code>: every status you can get to from <code class="mono">start</code> by following the transition table.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Make <code class="mono">place_order</code> safe to retry: it takes a <code class="mono">request_id</code>, and a second call with the same id returns the first order instead of creating another and reserving more stock.</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: selling the last item twice, a price that changes under an order, and a status kept as free text. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">08-capstones/48-ecommerce-order-management</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Install the tools first: python3 -m pip install -r requirements-dev.txt</span></div>
+      </div>
+      <a class="navcard" href="program-49.html"><span class="k2">Next</span><span class="v">49 Employee Management System</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

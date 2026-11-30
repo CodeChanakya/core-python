@@ -1,0 +1,46 @@
+1. Hire a small company
+   ids, in the order they were hired: [1, 2, 3, 4, 5]
+   emails are stored in lower case: meera@example.com
+
+2. Read and search
+   Engineering: ['Asha Nair', 'Dev Shah', 'Ravi Iyer']
+   names containing 'AN', any case: ['Kiran Das']
+   headcount: {'Engineering': 3, 'Management': 1, 'Sales': 1}
+   payroll of Engineering: 34,700.00
+
+3. Update: records are frozen, so an update makes a new record
+   title before and after: Tester -> Senior Tester | different objects: True
+   a 10% raise on 7,200.00: 7,200.00 -> 7,920.00
+
+4. Changes that must be refused
+   same email, other case       -> DuplicateEmail: asha@example.com is already used
+   hired next year              -> InvalidEmployee: hire date 2027-01-01 is in the future
+   make the CEO report to Asha  -> InvalidEmployee: that would make a management loop
+   change the id                -> InvalidEmployee: cannot change: id
+   let the CTO leave            -> HasReports: employee 2 still has reports: Asha Nair, Ravi Iyer
+   delete the CTO               -> HasReports: employee 2 still has reports: Asha Nair, Ravi Iyer
+
+5. The org chart
+Meera Rao (CEO)
+  Dev Shah (CTO)
+    Asha Nair (Engineer)
+    Ravi Iyer (Senior Tester)
+  Kiran Das (Account Manager)
+
+6. Dates, with today = 2026-06-15
+   Meera Rao  hired 2015-03-01: 11 years, 3 months
+   Asha Nair  hired 2020-02-29: 6 years, 3 months
+   Ravi Iyer  hired 2023-06-20: 2 years, 11 months
+   anniversaries in the next 30 days:
+     2026-06-20  Ravi Iyer (3 years)
+   Asha started on 29 Feb 2020. Her anniversaries: 2027-02-28 (common year) and 2028-02-29 (leap year)
+
+7. Leaving the company
+   Ravi's tenure is counted up to the day he left: (2, 11)
+   headcount now: {'Engineering': 2, 'Management': 1, 'Sales': 1} | still searchable with active_only=False: 5
+   changing a former employee -> an employee who has left cannot be changed
+
+8. A JSON file survives a restart, and no temporary file is left behind
+   after reopening: Meera Rao 26,000.00 2015-03-01
+   next id continues: 2
+   files in the folder: ['staff.json']

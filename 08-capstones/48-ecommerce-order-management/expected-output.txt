@@ -1,0 +1,46 @@
+1. A quote with three discounts (each looks at the original prices)
+   ORD-0001 for Asha (gold)
+      10 x Cable        5.99 =    59.90
+       1 x Keyboard    49.99 =    49.99
+     subtotal                       109.89
+     - bulk 10% on 10+              5.99
+     - loyalty                     10.99
+     - coupon WELCOME5              5.00
+     shipping                         0.00
+     TOTAL                           87.91
+   rounding is half up, in whole cents: 10% of 10.99 = 1.10
+
+2. A small basket pays for delivery; a big one does not
+   ORD-0002 for Ravi (standard)
+       2 x Cable        5.99 =    11.98
+     subtotal                        11.98
+     shipping                         4.99
+     TOTAL                           16.97
+
+3. Placing an order reserved the stock
+   cables left: 88 (100 - 10 - 2) | keyboards left: 9
+
+4. Selling more than there is: nothing at all is reserved
+   refused: MN-4: 3 in stock, 4 wanted
+   mice left: 25 | monitors left: 3
+
+5. The whole life cycle
+    new -> paid -> shipped -> delivered
+
+6. Moves that are not allowed
+   pay the wrong amount      -> PaymentMismatch: order ORD-0002 costs 1697 cents, 1 paid
+   ship before paying        -> InvalidTransition: order ORD-0002 cannot go from new to shipped
+   cancel a delivered order  -> InvalidTransition: order ORD-0001 cannot go from delivered to cancelled
+
+7. Cancelling a paid order refunds it and puts the stock back
+   refund: 16.97 | cables left: 90 | status: cancelled
+
+8. Events heard by a listener, and the money kept
+   ORD-0001: -         -> new
+   ORD-0002: -         -> new
+   ORD-0001: new       -> paid
+   ORD-0001: paid      -> shipped
+   ORD-0001: shipped   -> delivered
+   ORD-0002: new       -> paid
+   ORD-0002: paid      -> cancelled
+   revenue: 87.91 | delivered orders: 1
