@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enterprise Banking System | Core Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>/* sticky header, kept inline so it works even if style.css is cached */.site-header{position:sticky;top:0;z-index:100;background:#F2F4F0}html{scroll-padding-top:88px}</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="brace">{</span><span>Core Python</span><span class="brace">}</span><span class="by">by CodeChanakya</span></a>
+    <span class="navlinks"><a class="text-link" href="flows.html">Flow gallery</a><a class="text-link" href="index.html#programs">All programs</a></span>
+  </div>
+</header>
+
+<main>
+<section class="hero program-hero">
+  <div class="wrap">
+    <p class="crumbs">Phase C · Capstones · Program 47 of 51</p>
+    <h1>Enterprise Banking System</h1>
+    <div class="tags">
+      <span class="tag">Advanced</span>
+      <span class="chip" style="background:#fff">sqlite3</span>
+      <span class="chip" style="background:#fff">transactions</span>
+      <span class="chip" style="background:#fff">ledger</span>
+      <span class="chip" style="background:#fff">Capstone</span>
+      <span class="chip" style="background:#fff">Python 3.12 or newer</span>
+    </div>
+  </div>
+</section>
+
+<section class="program-body">
+  <div class="wrap">
+    <div class="program-main">
+      <section>
+        <h2>The problem</h2>
+        <p>A bank has one rule above all the others: <b>money never appears and never disappears</b>. A transfer takes money from one account and puts it in another, and if anything goes wrong in the middle, it must be as if the transfer never began.</p>
+        <p>This capstone is a small bank on top of <b>SQLite</b>, the database that ships inside Python. It keeps accounts and an append-only <b>ledger</b> (one row for every change of every balance). Deposits, withdrawals and transfers run inside <b>transactions</b>, so a failure rolls everything back. Amounts are whole <b>cents</b>, never floats. An <b>audit</b> re-adds the whole ledger and checks it against the balances. The tests attack the code on purpose: a transfer that dies halfway, an overdraft, a closed account, text that tries to inject SQL, and a few hundred random operations with the audit run at the end.</p>
+      </section>
+<!--flow-->
+      <section id="flow">
+        <h2>See the flow</h2>
+        <p>The whole program as one picture. Read it top to bottom; the colour of each card says what kind of step it is.</p>
+        <figure class="flow-fig">
+          <a href="flows/program-47.svg"><img src="flows/program-47.svg" alt="Flow of Program 47, Enterprise Banking System, in 5 steps. The steps are listed in text below the picture." loading="lazy"></a>
+          <figcaption>Click the picture to open it full size.</figcaption>
+        </figure>
+        <div class="layers">
+          <div class="card"><h3>If you are new to coding</h3><p>A cashier behind a glass screen with a ledger book. Every deal is written in the book. If the cashier is interrupted halfway through a transfer, the whole page is torn out and the money is back where it was.</p></div>
+          <div class="card"><h3>If you are learning</h3><p>Follow the numbered cards from top to bottom. Open the file named on each card, run the program, and match its output to the last card.</p></div>
+          <div class="card"><h3>If you are experienced</h3><p>SQLite gives atomic transactions: in Python&#x27;s sqlite3, a DML statement opens a transaction, and with conn: commits on success or rolls back on an exception. The guarded UPDATE ... WHERE balance_cents &gt;= ? makes check-and-change one statement, CHECK and FOREIGN KEY constraints are a second line of defence inside the database, and an audit that recomputes balances from the ledger gives a test oracle that is independent of the code under test.</p></div>
+        </div>
+        <details class="flow-text"><summary>Text version of the flow</summary><ol><li><b>Text and ids</b> (input): An amount like &quot;12.50&quot; and the numbers of two accounts.</li><li><b>Check before touching</b> (check): Amounts, accounts that exist and are open, the same account twice.</li><li><b>One transaction</b> (work): Guarded debit, ledger line, credit, ledger line, all inside with conn:.</li><li><b>The ledger</b> (store): Every change of every balance is a row that is never edited.</li><li><b>Audit and statement</b> (result): The audit adds the ledger up again and lists any difference.</li></ol></details>
+      </section>
+<!--/flow-->
+      <section>
+        <h2>Read in this order</h2>
+        <ol class="files">
+          <li><span class="badge">1</span><span><b>src/main.py</b><span class="d">Eight demos: accounts, a transfer, a transfer that fails and rolls back, the audit, SQL safety and a file that survives a restart.</span></span></li>
+          <li><span class="badge">2</span><span><b>src/bank/money.py</b><span class="d">Parsing &quot;12.50&quot; into 1250 cents without a float.</span></span></li>
+          <li><span class="badge">3</span><span><b>src/bank/db.py</b><span class="d">The schema. The database itself refuses a negative balance.</span></span></li>
+          <li><span class="badge">4</span><span><b>src/bank/service.py</b><span class="d">The <code class="mono">Bank</code> class: every change is one transaction.</span></span></li>
+          <li><span class="badge">5</span><span><b>src/bank/errors.py</b><span class="d">One base exception and five specific ones.</span></span></li>
+          <li><span class="badge">6</span><span><b>tests/test_atomicity.py</b><span class="d">A trigger that fails the second half of a transfer, to prove the first half is undone.</span></span></li>
+          <li><span class="badge">7</span><span><b>tests/test_audit.py</b><span class="d">Random operations, then the audit.</span></span></li>
+          <li><span class="badge">8</span><span><b>broken/</b><span class="d">Float money, SQL built with an f-string, and a transfer without a transaction.</span></span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>The code</h2>
+<div class="code-panel flat">
+<div class="code-head"><b>src/bank/money.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Money is a whole number of cents. Text such as &quot;12.50&quot; is parsed with Decimal, never with float.&quot;&quot;&quot;</span>
+<span class="k">from</span> decimal <span class="k">import</span> Decimal, InvalidOperation
+
+<span class="k">from</span> .errors <span class="k">import</span> InvalidAmount
+
+MAX_CENTS = <span class="n">10</span>**<span class="n">12</span>                               <span class="c"># ten billion in the currency: a sanity limit</span>
+
+
+<span class="k">def</span> <span class="t">parse_amount</span>(text):
+    <span class="n">&quot;&quot;&quot;&#x27;12.50&#x27; -&gt; 1250, &#x27;7&#x27; -&gt; 700, &#x27;0.05&#x27; -&gt; 5. Rejects negatives, zero, 3 decimals, junk, NaN and infinity.&quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="k">not</span> isinstance(text, <span class="t">str</span>):
+        <span class="k">raise</span> InvalidAmount(f&quot;amount must be text, not {<span class="t">type</span>(text).__name__}&quot;)
+    cleaned = text.strip().replace(<span class="n">&quot;,&quot;</span>, <span class="n">&quot;&quot;</span>)
+    <span class="k">try</span>:
+        value = Decimal(cleaned)
+    <span class="k">except</span> InvalidOperation:
+        <span class="k">raise</span> InvalidAmount(f&quot;{text!r} is not an amount&quot;) <span class="k">from</span> <span class="k">None</span>
+    <span class="k">if</span> <span class="k">not</span> value.is_finite():
+        <span class="k">raise</span> InvalidAmount(f&quot;{text!r} is not an amount&quot;)
+    <span class="k">if</span> value &lt;= <span class="n">0</span>:
+        <span class="k">raise</span> InvalidAmount(<span class="n">&quot;amount must be more than zero&quot;</span>)
+    cents = value * <span class="n">100</span>
+    <span class="k">if</span> cents != cents.to_integral_value():
+        <span class="k">raise</span> InvalidAmount(<span class="n">&quot;amount has more than 2 decimal places&quot;</span>)
+    <span class="k">if</span> cents &gt; MAX_CENTS:
+        <span class="k">raise</span> InvalidAmount(<span class="n">&quot;amount is too large&quot;</span>)
+    <span class="k">return</span> <span class="t">int</span>(cents)
+
+
+<span class="k">def</span> <span class="t">check_cents</span>(cents):
+    <span class="n">&quot;&quot;&quot;Return `cents` if it is a positive int (a bool is not accepted), otherwise raise InvalidAmount.&quot;&quot;&quot;</span>
+    <span class="k">if</span> isinstance(cents, <span class="t">bool</span>) <span class="k">or</span> <span class="k">not</span> isinstance(cents, <span class="t">int</span>):
+        <span class="k">raise</span> InvalidAmount(f&quot;cents must be a whole number, not {<span class="t">type</span>(cents).__name__}&quot;)
+    <span class="k">if</span> cents &lt;= <span class="n">0</span>:
+        <span class="k">raise</span> InvalidAmount(<span class="n">&quot;amount must be more than zero&quot;</span>)
+    <span class="k">if</span> cents &gt; MAX_CENTS:
+        <span class="k">raise</span> InvalidAmount(<span class="n">&quot;amount is too large&quot;</span>)
+    <span class="k">return</span> cents
+
+
+<span class="k">def</span> <span class="t">format_cents</span>(cents):
+    <span class="n">&quot;&quot;&quot;1250 -&gt; &#x27;12.50&#x27;, 123456789 -&gt; &#x27;1,234,567.89&#x27;, -5 -&gt; &#x27;-0.05&#x27;.&quot;&quot;&quot;</span>
+    sign = <span class="n">&quot;-&quot;</span> <span class="k">if</span> cents &lt; <span class="n">0</span> <span class="k">else</span> <span class="n">&quot;&quot;</span>
+    whole, part = divmod(abs(cents), <span class="n">100</span>)
+    <span class="k">return</span> f&quot;{sign}{whole:,}.{part:02d}&quot;</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/bank/db.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;The database: two tables, and rules the database itself enforces.&quot;&quot;&quot;</span>
+<span class="k">import</span> sqlite3
+
+SCHEMA = <span class="n">&quot;&quot;&quot;
+CREATE TABLE IF NOT EXISTS accounts (
+    id            INTEGER PRIMARY KEY,
+    owner         TEXT    NOT NULL CHECK (length(trim(owner)) &gt; 0),
+    balance_cents INTEGER NOT NULL DEFAULT 0 CHECK (balance_cents &gt;= 0),
+    status        TEXT    NOT NULL DEFAULT &#x27;open&#x27; CHECK (status IN (&#x27;open&#x27;, &#x27;closed&#x27;))
+);
+CREATE TABLE IF NOT EXISTS ledger (
+    id             INTEGER PRIMARY KEY,
+    account_id     INTEGER NOT NULL REFERENCES accounts (id),
+    kind           TEXT    NOT NULL CHECK (kind IN (&#x27;open&#x27;, &#x27;deposit&#x27;, &#x27;withdraw&#x27;, &#x27;transfer_out&#x27;, &#x27;transfer_in&#x27;, &#x27;fee&#x27;, &#x27;close&#x27;)),
+    delta_cents    INTEGER NOT NULL,
+    balance_after  INTEGER NOT NULL CHECK (balance_after &gt;= 0),
+    counterpart_id INTEGER REFERENCES accounts (id),
+    note           TEXT    NOT NULL DEFAULT &#x27;&#x27;
+);
+CREATE INDEX IF NOT EXISTS ledger_by_account ON ledger (account_id, id);
+&quot;&quot;&quot;</span>
+
+
+<span class="k">def</span> <span class="t">connect</span>(path=<span class="n">&quot;:memory:&quot;</span>):
+    <span class="n">&quot;&quot;&quot;Open (and if needed create) a bank database. Rows can be read by column name.&quot;&quot;&quot;</span>
+    conn = sqlite3.connect(path)
+    conn.row_factory = sqlite3.Row
+    conn.execute(<span class="n">&quot;PRAGMA foreign_keys = ON&quot;</span>)      <span class="c"># SQLite ignores foreign keys unless you ask, once per connection</span>
+    conn.executescript(SCHEMA)
+    <span class="k">return</span> conn</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/bank/service.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;The Bank. Every operation that changes anything is ONE transaction: all of it happens, or none of it.&quot;&quot;&quot;</span>
+<span class="k">from</span> dataclasses <span class="k">import</span> dataclass
+
+<span class="k">from</span> .errors <span class="k">import</span> AccountClosed, AccountNotFound, BankError, InsufficientFunds, SameAccount
+<span class="k">from</span> .money <span class="k">import</span> check_cents, format_cents
+
+
+@dataclass(frozen=<span class="k">True</span>)
+<span class="k">class</span> <span class="t">Entry</span>:
+    <span class="n">&quot;&quot;&quot;One line of an account&#x27;s history.&quot;&quot;&quot;</span>
+    kind: <span class="t">str</span>
+    delta_cents: <span class="t">int</span>
+    balance_after: <span class="t">int</span>
+    counterpart_id: <span class="t">int</span> | <span class="k">None</span>
+    note: <span class="t">str</span>
+
+
+<span class="k">class</span> <span class="t">Bank</span>:
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="k">self</span>, conn):
+        <span class="k">self</span>.conn = conn
+
+    <span class="c"># ---- reading ---------------------------------------------------------------------------------</span>
+    <span class="k">def</span> <span class="t">_account</span>(<span class="k">self</span>, account_id):
+        row = <span class="k">self</span>.conn.execute(<span class="n">&quot;SELECT id, owner, balance_cents, status FROM accounts WHERE id = ?&quot;</span>, (account_id,)).fetchone()
+        <span class="k">if</span> row <span class="k">is</span> <span class="k">None</span>:
+            <span class="k">raise</span> AccountNotFound(account_id)
+        <span class="k">return</span> row
+
+    <span class="k">def</span> <span class="t">_open_account</span>(<span class="k">self</span>, account_id):
+        row = <span class="k">self</span>._account(account_id)
+        <span class="k">if</span> row[<span class="n">&quot;status&quot;</span>] != <span class="n">&quot;open&quot;</span>:
+            <span class="k">raise</span> AccountClosed(account_id)
+        <span class="k">return</span> row
+
+    <span class="k">def</span> <span class="t">balance</span>(<span class="k">self</span>, account_id):
+        <span class="k">return</span> <span class="k">self</span>._account(account_id)[<span class="n">&quot;balance_cents&quot;</span>]
+
+    <span class="k">def</span> <span class="t">owner</span>(<span class="k">self</span>, account_id):
+        <span class="k">return</span> <span class="k">self</span>._account(account_id)[<span class="n">&quot;owner&quot;</span>]
+
+    <span class="k">def</span> <span class="t">is_open</span>(<span class="k">self</span>, account_id):
+        <span class="k">return</span> <span class="k">self</span>._account(account_id)[<span class="n">&quot;status&quot;</span>] == <span class="n">&quot;open&quot;</span>
+
+    <span class="k">def</span> <span class="t">history</span>(<span class="k">self</span>, account_id):
+        <span class="k">self</span>._account(account_id)
+        rows = <span class="k">self</span>.conn.execute(
+            <span class="n">&quot;SELECT kind, delta_cents, balance_after, counterpart_id, note FROM ledger WHERE account_id = ? ORDER BY id&quot;</span>,
+            (account_id,))
+        <span class="k">return</span> [Entry(**<span class="t">dict</span>(row)) <span class="k">for</span> row <span class="k">in</span> rows]
+
+    <span class="k">def</span> <span class="t">total_held</span>(<span class="k">self</span>):
+        <span class="n">&quot;&quot;&quot;All the money in all the accounts, in cents.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="k">self</span>.conn.execute(<span class="n">&quot;SELECT COALESCE(SUM(balance_cents), 0) FROM accounts&quot;</span>).fetchone()[<span class="n">0</span>]
+
+    <span class="k">def</span> <span class="t">statement</span>(<span class="k">self</span>, account_id):
+        lines = [f&quot;Statement for account {account_id}, owner {<span class="k">self</span>.owner(account_id)}&quot;]
+        <span class="k">for</span> entry <span class="k">in</span> <span class="k">self</span>.history(account_id):
+            other = f&quot; (with {entry.counterpart_id})&quot; <span class="k">if</span> entry.counterpart_id <span class="k">else</span> <span class="n">&quot;&quot;</span>
+            lines.append(f&quot;  {entry.kind:&lt;12}{format_cents(entry.delta_cents):&gt;12}{format_cents(entry.balance_after):&gt;12}{other}&quot;)
+        lines.append(f&quot;  balance: {format_cents(<span class="k">self</span>.balance(account_id))}&quot;)
+        <span class="k">return</span> <span class="n">&quot;\n&quot;</span>.join(lines)
+
+    <span class="c"># ---- changing --------------------------------------------------------------------------------</span>
+    <span class="k">def</span> <span class="t">_record</span>(<span class="k">self</span>, account_id, kind, delta, counterpart=<span class="k">None</span>, note=<span class="n">&quot;&quot;</span>):
+        <span class="n">&quot;&quot;&quot;Add one ledger line. It reads the balance as it is NOW, inside the current transaction.&quot;&quot;&quot;</span>
+        balance = <span class="k">self</span>.conn.execute(<span class="n">&quot;SELECT balance_cents FROM accounts WHERE id = ?&quot;</span>, (account_id,)).fetchone()[<span class="n">0</span>]
+        <span class="k">self</span>.conn.execute(
+            <span class="n">&quot;INSERT INTO ledger (account_id, kind, delta_cents, balance_after, counterpart_id, note) VALUES (?, ?, ?, ?, ?, ?)&quot;</span>,
+            (account_id, kind, delta, balance, counterpart, note))
+        <span class="k">return</span> balance
+
+    <span class="k">def</span> <span class="t">open_account</span>(<span class="k">self</span>, owner, opening_cents=<span class="n">0</span>):
+        <span class="k">if</span> <span class="k">not</span> isinstance(owner, <span class="t">str</span>) <span class="k">or</span> <span class="k">not</span> owner.strip():
+            <span class="k">raise</span> BankError(<span class="n">&quot;an account needs an owner name&quot;</span>)
+        <span class="k">if</span> opening_cents:
+            check_cents(opening_cents)
+        <span class="k">with</span> <span class="k">self</span>.conn:                               <span class="c"># commit if the block ends normally, roll back if it raises</span>
+            cursor = <span class="k">self</span>.conn.execute(<span class="n">&quot;INSERT INTO accounts (owner, balance_cents) VALUES (?, ?)&quot;</span>, (owner.strip(), opening_cents))
+            account_id = cursor.lastrowid
+            <span class="k">self</span>._record(account_id, <span class="n">&quot;open&quot;</span>, opening_cents)
+        <span class="k">return</span> account_id
+
+    <span class="k">def</span> <span class="t">deposit</span>(<span class="k">self</span>, account_id, cents, note=<span class="n">&quot;&quot;</span>):
+        check_cents(cents)
+        <span class="k">with</span> <span class="k">self</span>.conn:
+            <span class="k">self</span>._open_account(account_id)
+            <span class="k">self</span>.conn.execute(<span class="n">&quot;UPDATE accounts SET balance_cents = balance_cents + ? WHERE id = ?&quot;</span>, (cents, account_id))
+            <span class="k">return</span> <span class="k">self</span>._record(account_id, <span class="n">&quot;deposit&quot;</span>, cents, note=note)
+
+    <span class="k">def</span> <span class="t">withdraw</span>(<span class="k">self</span>, account_id, cents, note=<span class="n">&quot;&quot;</span>):
+        check_cents(cents)
+        <span class="k">with</span> <span class="k">self</span>.conn:
+            account = <span class="k">self</span>._open_account(account_id)
+            <span class="k">self</span>._take(account_id, cents, account[<span class="n">&quot;balance_cents&quot;</span>])
+            <span class="k">return</span> <span class="k">self</span>._record(account_id, <span class="n">&quot;withdraw&quot;</span>, -cents, note=note)
+
+    <span class="k">def</span> <span class="t">charge_fee</span>(<span class="k">self</span>, account_id, cents, note=<span class="n">&quot;fee&quot;</span>):
+        <span class="n">&quot;&quot;&quot;Like a withdrawal, but recorded as a fee.&quot;&quot;&quot;</span>
+        check_cents(cents)
+        <span class="k">with</span> <span class="k">self</span>.conn:
+            account = <span class="k">self</span>._open_account(account_id)
+            <span class="k">self</span>._take(account_id, cents, account[<span class="n">&quot;balance_cents&quot;</span>])
+            <span class="k">return</span> <span class="k">self</span>._record(account_id, <span class="n">&quot;fee&quot;</span>, -cents, note=note)
+
+    <span class="k">def</span> <span class="t">_take</span>(<span class="k">self</span>, account_id, cents, seen_balance):
+        <span class="n">&quot;&quot;&quot;Remove money only if it is there. The check and the change are ONE statement, so nothing can slip in between.&quot;&quot;&quot;</span>
+        cursor = <span class="k">self</span>.conn.execute(
+            <span class="n">&quot;UPDATE accounts SET balance_cents = balance_cents - ? WHERE id = ? AND balance_cents &gt;= ?&quot;</span>,
+            (cents, account_id, cents))
+        <span class="k">if</span> cursor.rowcount != <span class="n">1</span>:
+            <span class="k">raise</span> InsufficientFunds(account_id, seen_balance, cents)
+
+    <span class="k">def</span> <span class="t">transfer</span>(<span class="k">self</span>, source_id, target_id, cents, note=<span class="n">&quot;&quot;</span>):
+        <span class="n">&quot;&quot;&quot;Move money between two accounts. Returns (new source balance, new target balance).&quot;&quot;&quot;</span>
+        check_cents(cents)
+        <span class="k">if</span> source_id == target_id:
+            <span class="k">raise</span> SameAccount(<span class="n">&quot;cannot transfer to the same account&quot;</span>)
+        <span class="k">with</span> <span class="k">self</span>.conn:
+            source = <span class="k">self</span>._open_account(source_id)
+            <span class="k">self</span>._open_account(target_id)
+            <span class="k">self</span>._take(source_id, cents, source[<span class="n">&quot;balance_cents&quot;</span>])
+            out = <span class="k">self</span>._record(source_id, <span class="n">&quot;transfer_out&quot;</span>, -cents, counterpart=target_id, note=note)
+            <span class="k">self</span>.conn.execute(<span class="n">&quot;UPDATE accounts SET balance_cents = balance_cents + ? WHERE id = ?&quot;</span>, (cents, target_id))
+            incoming = <span class="k">self</span>._record(target_id, <span class="n">&quot;transfer_in&quot;</span>, cents, counterpart=source_id, note=note)
+        <span class="k">return</span> out, incoming
+
+    <span class="k">def</span> <span class="t">close_account</span>(<span class="k">self</span>, account_id):
+        <span class="k">with</span> <span class="k">self</span>.conn:
+            account = <span class="k">self</span>._open_account(account_id)
+            <span class="k">if</span> account[<span class="n">&quot;balance_cents&quot;</span>] != <span class="n">0</span>:
+                <span class="k">raise</span> BankError(f&quot;account {account_id} still holds {format_cents(account[<span class="n">&#x27;balance_cents&#x27;</span>])}: withdraw or transfer it first&quot;)
+            <span class="k">self</span>.conn.execute(<span class="n">&quot;UPDATE accounts SET status = &#x27;closed&#x27; WHERE id = ?&quot;</span>, (account_id,))
+            <span class="k">self</span>._record(account_id, <span class="n">&quot;close&quot;</span>, <span class="n">0</span>)
+
+    <span class="c"># ---- checking --------------------------------------------------------------------------------</span>
+    <span class="k">def</span> <span class="t">audit</span>(<span class="k">self</span>):
+        <span class="n">&quot;&quot;&quot;Re-add the whole ledger and compare it with the balances. Returns a list of problems: [] means the books balance.&quot;&quot;&quot;</span>
+        problems = []
+        sums = <span class="k">self</span>.conn.execute(
+            <span class="n">&quot;SELECT a.id, a.balance_cents, COALESCE(SUM(l.delta_cents), 0) AS total, COUNT(l.id) AS lines &quot;</span>
+            <span class="n">&quot;FROM accounts a LEFT JOIN ledger l ON l.account_id = a.id GROUP BY a.id ORDER BY a.id&quot;</span>)
+        <span class="k">for</span> row <span class="k">in</span> sums:
+            <span class="k">if</span> row[<span class="n">&quot;total&quot;</span>] != row[<span class="n">&quot;balance_cents&quot;</span>]:
+                problems.append(f&quot;account {row[<span class="n">&#x27;id&#x27;</span>]}: balance {row[<span class="n">&#x27;balance_cents&#x27;</span>]} but the ledger adds up to {row[<span class="n">&#x27;total&#x27;</span>]}&quot;)
+            <span class="k">if</span> row[<span class="n">&quot;lines&quot;</span>] == <span class="n">0</span>:
+                problems.append(f&quot;account {row[<span class="n">&#x27;id&#x27;</span>]}: has no ledger lines&quot;)
+        last = <span class="k">self</span>.conn.execute(
+            <span class="n">&quot;SELECT a.id, a.balance_cents, l.balance_after FROM accounts a JOIN ledger l ON l.id = &quot;</span>
+            <span class="n">&quot;(SELECT MAX(id) FROM ledger WHERE account_id = a.id) WHERE l.balance_after != a.balance_cents&quot;</span>)
+        <span class="k">for</span> row <span class="k">in</span> last:
+            problems.append(f&quot;account {row[<span class="n">&#x27;id&#x27;</span>]}: last ledger line says {row[<span class="n">&#x27;balance_after&#x27;</span>]}, balance is {row[<span class="n">&#x27;balance_cents&#x27;</span>]}&quot;)
+        moved = <span class="k">self</span>.conn.execute(
+            <span class="n">&quot;SELECT COALESCE(SUM(delta_cents), 0) FROM ledger WHERE kind IN (&#x27;transfer_out&#x27;, &#x27;transfer_in&#x27;)&quot;</span>).fetchone()[<span class="n">0</span>]
+        <span class="k">if</span> moved != <span class="n">0</span>:
+            problems.append(f&quot;transfers do not cancel out: they add up to {moved}&quot;)
+        <span class="k">return</span> problems</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>tests/test_atomicity.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;A transaction is all or nothing. These tests make the second half of an operation fail, and look at what is left.&quot;&quot;&quot;</span>
+<span class="k">import</span> sqlite3
+
+<span class="k">import</span> pytest
+
+TRIGGER = (<span class="n">&quot;CREATE TRIGGER explode BEFORE INSERT ON ledger WHEN NEW.note = &#x27;explode&#x27; AND NEW.kind = &#x27;{kind}&#x27; &quot;</span>
+           <span class="n">&quot;BEGIN SELECT RAISE(ABORT, &#x27;disk full&#x27;); END&quot;</span>)
+
+
+<span class="k">def</span> <span class="t">snapshot</span>(bank):
+    accounts = [<span class="t">tuple</span>(row) <span class="k">for</span> row <span class="k">in</span> bank.conn.execute(<span class="n">&quot;SELECT id, balance_cents, status FROM accounts ORDER BY id&quot;</span>)]
+    ledger = [<span class="t">tuple</span>(row) <span class="k">for</span> row <span class="k">in</span> bank.conn.execute(<span class="n">&quot;SELECT * FROM ledger ORDER BY id&quot;</span>)]
+    <span class="k">return</span> accounts, ledger
+
+
+<span class="k">def</span> <span class="t">test_a_transfer_that_fails_on_its_last_step_is_undone</span>(two):
+    bank, first, second = two
+    bank.conn.execute(TRIGGER.format(kind=<span class="n">&quot;transfer_in&quot;</span>))
+    before = snapshot(bank)
+    <span class="k">with</span> pytest.raises(sqlite3.DatabaseError, match=<span class="n">&quot;disk full&quot;</span>):
+        bank.transfer(first, second, <span class="n">4_000</span>, note=<span class="n">&quot;explode&quot;</span>)
+    <span class="k">assert</span> snapshot(bank) == before               <span class="c"># balances AND ledger: even the debit and its ledger line are gone</span>
+    <span class="k">assert</span> bank.audit() == []
+
+
+<span class="k">def</span> <span class="t">test_a_transfer_that_fails_on_its_first_ledger_line_is_undone</span>(two):
+    bank, first, second = two
+    bank.conn.execute(TRIGGER.format(kind=<span class="n">&quot;transfer_out&quot;</span>))
+    before = snapshot(bank)
+    <span class="k">with</span> pytest.raises(sqlite3.DatabaseError):
+        bank.transfer(first, second, <span class="n">4_000</span>, note=<span class="n">&quot;explode&quot;</span>)
+    <span class="k">assert</span> snapshot(bank) == before
+
+
+@pytest.mark.parametrize(<span class="n">&quot;operation, kind&quot;</span>, [(<span class="n">&quot;deposit&quot;</span>, <span class="n">&quot;deposit&quot;</span>), (<span class="n">&quot;withdraw&quot;</span>, <span class="n">&quot;withdraw&quot;</span>), (<span class="n">&quot;charge_fee&quot;</span>, <span class="n">&quot;fee&quot;</span>)])
+<span class="k">def</span> <span class="t">test_single_account_operations_are_undone_too</span>(two, operation, kind):
+    bank, first, _ = two
+    bank.conn.execute(TRIGGER.format(kind=kind))
+    before = snapshot(bank)
+    <span class="k">with</span> pytest.raises(sqlite3.DatabaseError):
+        getattr(bank, operation)(first, <span class="n">100</span>, note=<span class="n">&quot;explode&quot;</span>)
+    <span class="k">assert</span> snapshot(bank) == before
+
+
+<span class="k">def</span> <span class="t">test_opening_an_account_that_fails_leaves_no_account</span>(bank):
+    bank.conn.execute(<span class="n">&quot;CREATE TRIGGER no_open BEFORE INSERT ON ledger WHEN NEW.kind = &#x27;open&#x27; BEGIN SELECT RAISE(ABORT, &#x27;disk full&#x27;); END&quot;</span>)
+    <span class="k">with</span> pytest.raises(sqlite3.DatabaseError, match=<span class="n">&quot;disk full&quot;</span>):
+        bank.open_account(<span class="n">&quot;Asha&quot;</span>, <span class="n">500</span>)
+    <span class="k">assert</span> bank.conn.execute(<span class="n">&quot;SELECT COUNT(*) FROM accounts&quot;</span>).fetchone()[<span class="n">0</span>] == <span class="n">0</span>
+
+
+<span class="k">def</span> <span class="t">test_after_a_failure_the_bank_keeps_working</span>(two):
+    bank, first, second = two
+    bank.conn.execute(TRIGGER.format(kind=<span class="n">&quot;transfer_in&quot;</span>))
+    <span class="k">with</span> pytest.raises(sqlite3.DatabaseError):
+        bank.transfer(first, second, <span class="n">4_000</span>, note=<span class="n">&quot;explode&quot;</span>)
+    <span class="k">assert</span> bank.transfer(first, second, <span class="n">4_000</span>, note=<span class="n">&quot;fine&quot;</span>) == (<span class="n">6_000</span>, <span class="n">4_000</span>)
+    <span class="k">assert</span> bank.audit() == []
+
+
+<span class="k">def</span> <span class="t">test_the_database_itself_refuses_a_negative_balance</span>(two):
+    bank, first, _ = two
+    <span class="k">with</span> pytest.raises(sqlite3.IntegrityError, match=<span class="n">&quot;CHECK&quot;</span>):
+        bank.conn.execute(<span class="n">&quot;UPDATE accounts SET balance_cents = -1 WHERE id = ?&quot;</span>, (first,))
+
+
+<span class="k">def</span> <span class="t">test_the_database_refuses_a_ledger_line_for_a_missing_account</span>(bank):
+    <span class="k">with</span> pytest.raises(sqlite3.IntegrityError, match=<span class="n">&quot;FOREIGN KEY&quot;</span>):
+        bank.conn.execute(<span class="n">&quot;INSERT INTO ledger (account_id, kind, delta_cents, balance_after) VALUES (42, &#x27;deposit&#x27;, 1, 1)&quot;</span>)
+
+
+<span class="k">def</span> <span class="t">test_the_database_refuses_an_unknown_status</span>(two):
+    bank, first, _ = two
+    <span class="k">with</span> pytest.raises(sqlite3.IntegrityError):
+        bank.conn.execute(<span class="n">&quot;UPDATE accounts SET status = &#x27;frozen&#x27; WHERE id = ?&quot;</span>, (first,))</pre>
+</div>
+<div class="code-panel flat">
+<div class="code-head"><b>src/main.py</b></div>
+<pre class="code"><span class="n">&quot;&quot;&quot;Eight demos of the bank. Everything printed is the same on every run.&quot;&quot;&quot;</span>
+<span class="k">import</span> sqlite3
+<span class="k">import</span> sys
+<span class="k">import</span> tempfile
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+sys.path.insert(<span class="n">0</span>, <span class="t">str</span>(Path(__file__).resolve().parent))
+
+<span class="k">from</span> bank <span class="k">import</span> Bank, BankError, InsufficientFunds, connect, format_cents, parse_amount
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    bank = Bank(connect())
+    print(<span class="n">&quot;1. Money is cents, and text is parsed without a float&quot;</span>)
+    <span class="k">for</span> text <span class="k">in</span> [<span class="n">&quot;12.50&quot;</span>, <span class="n">&quot;7&quot;</span>, <span class="n">&quot;1,234.5&quot;</span>, <span class="n">&quot;0.05&quot;</span>, <span class="n">&quot;12.345&quot;</span>, <span class="n">&quot;-3&quot;</span>, <span class="n">&quot;abc&quot;</span>]:
+        <span class="k">try</span>:
+            print(f&quot;   parse_amount({text!r:10}) = {parse_amount(text)}&quot;)
+        <span class="k">except</span> BankError <span class="k">as</span> error:
+            print(f&quot;   parse_amount({text!r:10}) refused: {error}&quot;)
+    print(<span class="n">&quot;   format_cents(123456789) =&quot;</span>, format_cents(<span class="n">123456789</span>))
+    print()
+
+    print(<span class="n">&quot;2. Open accounts, deposit, withdraw&quot;</span>)
+    asha = bank.open_account(<span class="n">&quot;Asha&quot;</span>, parse_amount(<span class="n">&quot;100&quot;</span>))
+    ravi = bank.open_account(<span class="n">&quot;Ravi&quot;</span>)
+    print(<span class="n">&quot;   Asha&#x27;s account:&quot;</span>, asha, <span class="n">&quot;| Ravi&#x27;s account:&quot;</span>, ravi)
+    print(<span class="n">&quot;   deposit 25.50 into Asha&#x27;s:&quot;</span>, format_cents(bank.deposit(asha, parse_amount(<span class="n">&quot;25.50&quot;</span>))))
+    print(<span class="n">&quot;   withdraw 10.00 from Asha&#x27;s:&quot;</span>, format_cents(bank.withdraw(asha, parse_amount(<span class="n">&quot;10&quot;</span>))))
+    print()
+
+    print(<span class="n">&quot;3. A transfer&quot;</span>)
+    out, incoming = bank.transfer(asha, ravi, parse_amount(<span class="n">&quot;40&quot;</span>), note=<span class="n">&quot;rent share&quot;</span>)
+    print(<span class="n">&quot;   Asha now has&quot;</span>, format_cents(out), <span class="n">&quot;and Ravi has&quot;</span>, format_cents(incoming))
+    print(<span class="n">&quot;   money in the bank:&quot;</span>, format_cents(bank.total_held()))
+    print()
+
+    print(<span class="n">&quot;4. Things that must fail, and what is left behind&quot;</span>)
+    <span class="k">for</span> label, action <span class="k">in</span> [(<span class="n">&quot;overdraw Ravi by 1.00&quot;</span>, <span class="k">lambda</span>: bank.withdraw(ravi, parse_amount(<span class="n">&quot;41&quot;</span>))),
+                          (<span class="n">&quot;transfer to account 99&quot;</span>, <span class="k">lambda</span>: bank.transfer(asha, <span class="n">99</span>, parse_amount(<span class="n">&quot;1&quot;</span>))),
+                          (<span class="n">&quot;transfer to yourself&quot;</span>, <span class="k">lambda</span>: bank.transfer(asha, asha, parse_amount(<span class="n">&quot;1&quot;</span>)))]:
+        <span class="k">try</span>:
+            action()
+        <span class="k">except</span> BankError <span class="k">as</span> error:
+            print(f&quot;   {label:&lt;24}-&gt; {<span class="t">type</span>(error).__name__}: {error}&quot;)
+    print(<span class="n">&quot;   balances unchanged:&quot;</span>, format_cents(bank.balance(asha)), format_cents(bank.balance(ravi)))
+    print()
+
+    print(<span class="n">&quot;5. A transfer that dies halfway is undone completely&quot;</span>)
+    bank.conn.execute(<span class="n">&quot;CREATE TRIGGER explode BEFORE INSERT ON ledger WHEN NEW.note = &#x27;explode&#x27; &quot;</span>
+                      <span class="n">&quot;AND NEW.kind = &#x27;transfer_in&#x27; BEGIN SELECT RAISE(ABORT, &#x27;disk full&#x27;); END&quot;</span>)
+    before = (bank.balance(asha), bank.balance(ravi), len(bank.history(asha)))
+    <span class="k">try</span>:
+        bank.transfer(asha, ravi, parse_amount(<span class="n">&quot;10&quot;</span>), note=<span class="n">&quot;explode&quot;</span>)
+    <span class="k">except</span> sqlite3.DatabaseError <span class="k">as</span> error:
+        print(<span class="n">&quot;   the second half failed:&quot;</span>, error)
+    after = (bank.balance(asha), bank.balance(ravi), len(bank.history(asha)))
+    print(<span class="n">&quot;   Asha&#x27;s balance, Ravi&#x27;s balance and Asha&#x27;s history length are the same as before:&quot;</span>, before == after)
+    bank.conn.execute(<span class="n">&quot;DROP TRIGGER explode&quot;</span>)
+    print()
+
+    print(<span class="n">&quot;6. The audit re-adds the whole ledger&quot;</span>)
+    print(<span class="n">&quot;   problems found:&quot;</span>, bank.audit())
+    bank.conn.execute(<span class="n">&quot;UPDATE accounts SET balance_cents = balance_cents + 500 WHERE id = ?&quot;</span>, (ravi,))
+    bank.conn.commit()
+    print(<span class="n">&quot;   after someone edits a balance by hand:&quot;</span>)
+    <span class="k">for</span> problem <span class="k">in</span> bank.audit():
+        print(<span class="n">&quot;    -&quot;</span>, problem)
+    bank.conn.execute(<span class="n">&quot;UPDATE accounts SET balance_cents = balance_cents - 500 WHERE id = ?&quot;</span>, (ravi,))
+    bank.conn.commit()
+    print()
+
+    print(<span class="n">&quot;7. A statement, and text that tries to inject SQL&quot;</span>)
+    print(bank.statement(ravi))
+    evil = bank.open_account(<span class="n">&quot;Robert&#x27;); DROP TABLE accounts;--&quot;</span>)
+    print(<span class="n">&quot;   the owner is stored as plain text:&quot;</span>, bank.owner(evil))
+    print(<span class="n">&quot;   the accounts table is still there:&quot;</span>, bank.conn.execute(<span class="n">&quot;SELECT COUNT(*) FROM accounts&quot;</span>).fetchone()[<span class="n">0</span>], <span class="n">&quot;accounts&quot;</span>)
+    print()
+
+    print(<span class="n">&quot;8. A file database survives a restart&quot;</span>)
+    <span class="k">with</span> tempfile.TemporaryDirectory() <span class="k">as</span> folder:
+        path = Path(folder) / <span class="n">&quot;bank.db&quot;</span>
+        first = connect(path)
+        account = Bank(first).open_account(<span class="n">&quot;Meera&quot;</span>, parse_amount(<span class="n">&quot;250&quot;</span>))
+        first.close()
+        second = Bank(connect(path))
+        print(<span class="n">&quot;   after reopening, Meera has:&quot;</span>, format_cents(second.balance(account)))
+        print(<span class="n">&quot;   audit:&quot;</span>, second.audit())
+        second.conn.close()
+    <span class="k">try</span>:
+        bank.withdraw(asha, <span class="n">10</span>**<span class="n">9</span>)
+    <span class="k">except</span> InsufficientFunds <span class="k">as</span> error:
+        print(<span class="n">&quot;   (error details: wanted&quot;</span>, error.wanted, <span class="n">&quot;cents)&quot;</span>)
+
+
+<span class="k">if</span> __name__ == <span class="n">&quot;__main__&quot;</span>:
+    main()</pre>
+</div>
+<p class="small">Only the key files are shown. The rest are in the repository.</p>
+      </section>
+      <section>
+        <h2>Run it</h2>
+        <div class="code-panel flat">
+<pre class="code"><span class="p">$</span> ./run.sh --check
+1. Money is cents, and text is parsed without a float
+   parse_amount(&#x27;12.50&#x27;   ) = 1250
+   parse_amount(&#x27;7&#x27;       ) = 700
+   parse_amount(&#x27;1,234.5&#x27; ) = 123450
+   parse_amount(&#x27;0.05&#x27;    ) = 5
+   parse_amount(&#x27;12.345&#x27;  ) refused: amount has more than 2 decimal places
+   parse_amount(&#x27;-3&#x27;      ) refused: amount must be more than zero
+   parse_amount(&#x27;abc&#x27;     ) refused: &#x27;abc&#x27; is not an amount
+   format_cents(123456789) = 1,234,567.89
+
+2. Open accounts, deposit, withdraw
+   Asha&#x27;s account: 1 | Ravi&#x27;s account: 2
+   deposit 25.50 into Asha&#x27;s: 125.50
+   withdraw 10.00 from Asha&#x27;s: 115.50
+
+3. A transfer
+   Asha now has 75.50 and Ravi has 40.00
+   money in the bank: 115.50
+
+4. Things that must fail, and what is left behind
+   overdraw Ravi by 1.00   -&gt; InsufficientFunds: account 2 has 4000 cents, 4100 wanted
+   transfer to account 99  -&gt; AccountNotFound: account 99 does not exist
+   transfer to yourself    -&gt; SameAccount: cannot transfer to the same account
+   balances unchanged: 75.50 40.00
+
+5. A transfer that dies halfway is undone completely
+   the second half failed: disk full
+   Asha&#x27;s balance, Ravi&#x27;s balance and Asha&#x27;s history length are the same as before: True
+
+6. The audit re-adds the whole ledger
+   problems found: []
+   after someone edits a balance by hand:
+    - account 2: balance 4500 but the ledger adds up to 4000
+    - account 2: last ledger line says 4000, balance is 4500
+
+7. A statement, and text that tries to inject SQL
+Statement for account 2, owner Ravi
+  open                0.00        0.00
+  transfer_in        40.00       40.00 (with 1)
+  balance: 40.00
+   the owner is stored as plain text: Robert&#x27;); DROP TABLE accounts;--
+   the accounts table is still there: 3 accounts
+
+8. A file database survives a restart
+   after reopening, Meera has: 250.00
+   audit: []
+   (error details: wanted 1000000000 cents)
+OK: output matches expected-output.txt</pre>
+        </div>
+        <p class="small">This is the real output from Python 3.13.18 on Linux. 140 tests pass on Python 3.12 and 3.13 with <span class="mono">./run.sh --test</span>. It has not yet been run on Windows or macOS.</p>
+      </section>
+      <section>
+        <h2>Try it yourself</h2>
+        <ol class="tasks">
+          <li><span class="lv">Beginner</span><span class="tx">Run <code class="mono">main.py</code>. In section 5 the second half of a transfer fails. Explain, in your own words, why the audit and the balances are still fine, and which line of <code class="mono">service.py</code> makes that true.</span></li>
+          <li><span class="lv">Beginner</span><span class="tx">Write <code class="mono">parse_amount(text)</code> yourself: &quot;12.5&quot; gives 1250, and zero, negatives, three decimals and junk are refused. Do not use <code class="mono">float</code>.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">top_balances(conn, count)</code>: the richest accounts, biggest first, ties by id. The count must be a parameter, not pasted into the SQL.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Add <code class="mono">Bank.close_and_pay_out(account_id, target_id)</code> which transfers the whole balance and then closes the account, as ONE transaction. Test it with the trigger trick from <code class="mono">test_atomicity.py</code>.</span></li>
+          <li><span class="lv mid">Intermediate</span><span class="tx">Write <code class="mono">transfer_all_or_nothing(conn, moves)</code> for a list of <code class="mono">(source, target, cents)</code>: if any move fails, none of them happens.</span></li>
+          <li><span class="lv hard">Challenge</span><span class="tx">Open the same file database from two connections. Show a lost update when both read a balance and then write, and fix it with <code class="mono">BEGIN IMMEDIATE</code>.</span></li>
+        </ol>
+        <p class="small">Hints unlock one at a time in the exercises folder. Solutions stay closed until you have tried.</p>
+      </section>
+      <section>
+        <h2>Break it on purpose</h2>
+        <p>Three files: money in a float, SQL built from text, and a transfer that is not one transaction. The README in the broken folder shows the real message of each one.</p>
+      </section>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>In this program</h3>
+        <div class="kv"><span class="k2">Folder</span><span class="v mono">08-capstones/47-enterprise-banking-system</span></div>
+        <div class="kv"><span class="k2">Run</span><span class="v mono">./run.sh --check</span></div>
+        <div class="kv"><span class="k2">Needs</span><span class="v">Python 3.12 or newer. Install the tools first: python3 -m pip install -r requirements-dev.txt</span></div>
+      </div>
+      <a class="navcard" href="program-48.html"><span class="k2">Next</span><span class="v">48 E-commerce Order Management</span></a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Core Python · built by CodeChanakya · <a href="https://codechanakya.github.io/">codechanakya.github.io</a></span>
+    <span class="mono"><a href="https://github.com/codechanakya">github.com/codechanakya</a></span>
+  </div>
+</footer>
+
+</body>
+</html>
